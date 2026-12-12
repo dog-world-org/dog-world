@@ -1,0 +1,293 @@
+# Dog World: Phase 1 implementation plan and tracker
+
+> **Source of truth for Phase 1.** Read `Plan.md` first for the overall plan, including the project rules in its section 0. Update the DONE and PENDING lists, assumptions and risks in this file as work happens.
+
+**Every work session:** (1) read Plan.md and this file; (2) check for dependency updates (`gradle dependencyUpdates`, `npm outdated` in `frontend/`) and upgrade to latest stable, then re-run tests; (3) after each code or config change, add or update unit tests and run the app where possible; (4) update DONE, PENDING, risks and the environment log here.
+
+- Last updated: 2026-12-13
+- Target: Phase 1 working fully on Rishi's machine in about 10 days. Deployment and domain come later.
+- Phase 1 handles **no money**. No legal entity needed.
+
+---
+
+## 1. Scope
+
+**In:**
+1. Accounts: email + password (with email verification), JWT access and refresh tokens, password reset, RBAC (OWNER, ADMIN, USER), saved items, suggestions, download my data, delete account.
+2. Emergency page: Bengaluru 24x7 hospitals (open now, nearest first), rescue and ambulance contacts, helplines, after-hours card, top 5 urgent first aid guides. Works offline after one visit.
+3. First aid knowledge base: symptom search, guides by situation, article page with red flags, steps, don'ts, reviewer and review date.
+4. Toxic food checker ("Is it safe?"): Safe, Caution, Toxic with reasons and symptoms.
+5. Breeds knowledge base with filters; breed page tabs: Overview, Health, Food, Care, Living in India. Indian breeds first.
+6. Directory: hospitals, clinics, rescue groups, ambulances, shelters, helplines; map and list; open now and 24x7 filters; report wrong info.
+7. Street dogs: law and feeder guide; feeding spots approved by GBA (local body elsewhere) on a map, by ward.
+8. Support an NGO: verified partners, buttons to their own donation pages or UPI. Notice: Dog World handles no money.
+9. Shop: curated affiliate links with disclosure.
+10. Search across first aid, foods, breeds and directory.
+11. Legal pages: terms, privacy notice, grievance officer (Rishi), medical disclaimer, about, contact.
+12. Health Card (working name, formerly "pet passport"): a signed-in user adds their dogs; each dog has photo, breed, sex, birth date (or approximate), sterilised, microchip number, vaccinations (name, date given, next due, vet), deworming and tick or flea treatments (date, product, next due), allergies (linked to the food checker), conditions, medicines, weight log, regular vet and emergency contact. A "due soon" list on My account and the home page (no email needed). A printable one-page card (browser print to PDF) to carry to the vet or when travelling. Private to the owner by default.
+13. Admin panel: dashboard, content editors, suggestion queue, users and roles, site settings, revisions.
+
+**Out (later phases):** Health Card email or WhatsApp reminders, adoption, foster, lost and found, cruelty reports, donation cases, blood donors, volunteers, Hindi, phone OTP, payments, relocation, live dispatch, two-step verification, audit log, Google sign-in (later, optional).
+
+## 2. Pages and routes
+
+Every page shares the header (logo, menu, search, red Emergency button, sign in) and footer (about, contact, grievance officer, terms, privacy, disclaimer). Mobile bottom bar: Home, First aid, Find a vet, Breeds, More.
+
+| Page | Route | Contents (top to bottom) |
+| --- | --- | --- |
+| Home | `/` | Emergency card ("Call a 24x7 vet", "First aid now"); search; tiles (First aid, Breeds, Find a vet, Feeding spots); quick food checker; featured Indian breed; partner NGOs strip; mission and how to help |
+| Emergency | `/emergency` | City picker (Bengaluru default, remembered); open-now hospitals with call, WhatsApp, directions; rescue and ambulance contacts; helplines; after-hours card; top 5 first aid guides (poisoning, road accident, heatstroke, bleeding, choking) |
+| First aid home | `/first-aid` | Symptom search; "go to a vet now if" list; topics by situation; disclaimer banner |
+| First aid article | `/first-aid/:slug` | Red-flag box; steps; what not to do; when it can wait; illustration or video; related; reviewed by (vet name, registration number); review date; sources; sticky call bar on mobile |
+| Food checker | `/is-it-safe` | Search; verdict with why, symptoms, link to poisoning guide; A to Z list |
+| Breeds | `/breeds` | Filters (size, energy, coat, apartment, heat, Indian); cards |
+| Breed page | `/breeds/:slug` | Hero; quick facts; tabs Overview, Health, Food, Care, Living in India; adopt-don't-shop note; sources |
+| Directory | `/directory` | Map/list toggle; filters (type, open now, 24x7, area); cards with verified badge, hours, call, WhatsApp, directions, last verified, report wrong info |
+| Directory entry | `/directory/:slug` | Details, services, hours by day, photos, map, verified by and when, suggest an edit |
+| Street dog guide | `/street-dogs` | Feeder rights and duties; RWA duties (ABC Rules 2023); Supreme Court orders explained; reporting cruelty (BNS s.325, police complaint steps); helplines; sources |
+| Feeding spots | `/street-dogs/feeding-spots` | Map and list of approved spots by ward, with approving body, source and date |
+| Support an NGO | `/support` | Partner NGOs, what they do, area, donation page or UPI buttons; no-money notice; Indian donors only unless NGO is FCRA-registered |
+| Shop | `/shop` | Categories; product cards linking to partner stores; affiliate disclosure |
+| Search | `/search?q=` | Results grouped by type |
+| Auth | `/signup`, `/signin`, `/verify-email`, `/reset` | Email and password; 18+ confirmation; privacy notice |
+| Health Card | `/account/dogs`, `/account/dogs/:id`, `/account/dogs/:id/card` | List of my dogs with due-soon badges; dog page with tabs Overview, Vaccines, Deworming and parasites, Health (allergies, conditions, medicines), Weight, Vet; printable card view |
+| My account | `/account` | Profile; saved items; my suggestions; security (password, sign out everywhere); download my data; delete account |
+| Static | `/about`, `/contact`, `/terms`, `/privacy`, `/grievance`, `/disclaimer` | As named |
+| Admin | `/admin/*` | Dashboard; editors (articles, foods, breeds, directory, feeding spots, NGOs, shop links, vet reviewers, cities); suggestions; users and roles; settings |
+
+## 3. Roles and access rules
+
+| Action | OWNER | ADMIN | USER |
+| --- | --- | --- | --- |
+| Read public pages | Yes | Yes | Yes (also logged out) |
+| Own profile, password, delete own account | Yes | Yes | Yes |
+| Save items, suggest corrections | Yes | Yes | Yes (email verified) |
+| Manage own dogs' Health Cards | Yes | Yes | Yes (own dogs only) |
+| View another user's Health Card | No (private) | No (private) | No |
+| Create, edit, publish content | Yes | Yes | No |
+| Review suggestions | Yes | Yes | No |
+| View users | Yes | Yes, except OWNER private details | No |
+| Disable, enable, delete USER | Yes | Yes | No |
+| Invite, disable, delete ADMIN; USER to ADMIN and back | Yes | Yes | No |
+| Disable, delete, edit an OWNER | Yes, except last active OWNER | No | No |
+| Grant or remove OWNER | Yes, except last active OWNER | No | No |
+| Site settings | Yes | Yes | No |
+
+Enforcement:
+- Checks live in the backend (method security + a central `AccessPolicy` service); the frontend only hides controls.
+- Unit tests must cover every row, especially "ADMIN cannot touch OWNER" and "last OWNER is protected".
+- First OWNER is created at startup, only while no OWNER exists, from `DOGWORLD_BOOTSTRAP_OWNER_EMAIL` and `DOGWORLD_BOOTSTRAP_OWNER_PASSWORD` (at least 10 characters). The password is never logged. Change it after first sign-in once password change exists.
+- Medical articles can only be published with a vet reviewer and review date set.
+
+Sign-in details:
+- Passwords at least 10 characters, checked against a leaked-password list (local list, no external call), hashed with Argon2id (Spring Security `Argon2PasswordEncoder`).
+- Email verification link valid 24 hours; reset link valid 30 minutes; single-use tokens stored hashed.
+- 5 wrong passwords lock the account for 15 minutes; rate limiting on auth endpoints as well.
+- Access token: JWT signed with HS256 (`DOGWORLD_JWT_SECRET`, at least 32 bytes), 15 minutes, claims `iss` (dogworld), `sub` (user id), `email`, `role`, `tv` (token version), `iat`, `exp`. The frontend keeps it in memory only (never localStorage) and sends `Authorization: Bearer`. The `role` claim becomes `ROLE_<role>`.
+- Refresh token: random 256 bits; only its SHA-256 hash is stored (`user_token`, purpose REFRESH). Sent as cookie `dogworld_refresh`: HttpOnly, SameSite=Strict, Secure (except dev), path `/api/v1/auth`. Lasts 30 days with "remember me", otherwise 1 day and until the browser closes. Each use replaces it; using an old one again deletes the whole family. The frontend must run only one refresh at a time.
+- Sign out deletes the current family. Sign out everywhere deletes all of them and raises `app_user.token_version`. Disabling a user, changing a role or resetting a password must do the same (PENDING 5).
+- Admin endpoints check the user, role and `token_version` in the database on every call, so revocation is immediate there. Other endpoints accept an access token until it expires.
+- Google sign-in: later, optional. If added it must issue the same pair of tokens.
+- Two-step verification (TOTP) is deferred to Phase 2 (decision 2026-12-13). Until then, OWNER and ADMIN accounts rely on strong passwords and lock-out.
+- No server sessions (`STATELESS`). CSRF protection is off: API calls use the Bearer header, and the cookie endpoints rely on SameSite=Strict plus an `Origin` header check.
+- Email sending: local dev uses a log-only sender (or Mailpit if installed); real SMTP configured later.
+
+## 4. Data model (Phase 1)
+
+Project rule 7: keep tables few. Similar things share one table with a `type` column; small nested lists are JSONB columns. Phase 1 has **12 tables** (plus Flyway's history table). IDs are `bigint generated always as identity`.
+
+Content tables also have `status` (DRAFT, IN_REVIEW, PUBLISHED, ARCHIVED), `created_at`, `updated_at`, `created_by`, `updated_by`.
+
+| # | Table | Key fields |
+| --- | --- | --- |
+| 1 | `app_user` | email (citext, unique), password_hash, display_name, role (OWNER, ADMIN, USER), status (ACTIVE, DISABLED, DELETED), token_version, email_verified_at, saved_items (JSONB list of {type, id}), adult_confirmed_at, last_login_at, failed_logins, locked_until |
+| 2 | `user_token` | user_id, purpose (VERIFY_EMAIL, RESET_PASSWORD, REFRESH), token_hash, expires_at, used_at, family_id and remember_me (REFRESH only) |
+| 3 | `article` | slug, kind (FIRST_AID, LAW_GUIDE, GENERAL), title, summary, situation, red_flags (JSONB list), body_md, reviewer (JSONB: name, registration_no, council), reviewed_at, sources (JSONB list), locale, search_vector |
+| 4 | `food_item` | name, aliases (text[]), verdict (SAFE, CAUTION, TOXIC), why, symptoms, article_id, search_vector |
+| 5 | `breed` | slug, name, is_indian, size, weight_kg (JSONB min/max), lifespan_years (JSONB min/max), energy, coat, climate_fit, apartment_fit, tabs (JSONB: overview, health, food, care, india as Markdown), health_items (JSONB list of {kind: PRONE_DISEASE/ALLERGY/RISKY_FOOD, name, notes}), photos (JSONB), sources (JSONB), search_vector |
+| 6 | `place` | type (HOSPITAL, CLINIC, RESCUE, AMBULANCE, SHELTER, HELPLINE, NGO, FEEDING_SPOT), slug, name, city, area, ward, address, latitude, longitude, phones (text[]), whatsapp, website, hours (JSONB), is_24x7, details (JSONB: services, donation_url, upi_id, fcra_registered, approving_body, source_url, source_date), verified_at, verified_by, verify_method, search_vector |
+| 7 | `dog` | One table for both kinds of dog. kind (OWNED, RESCUE), owner_user_id (OWNED dogs), name, photo, breed_id, sex, birth_date, birth_date_is_approx, sterilised, microchip, city, health (JSONB: vaccinations [{name, given_on, next_due, vet}], parasite_treatments [{type: DEWORMING/TICK_FLEA, product, given_on, next_due}], allergies [], conditions [], medicines [{name, dose, from, to}], weights [{date, kg}], vet {name, phone, clinic}, emergency_contact {name, phone}), next_due_date (computed on save, indexed, for the due-soon list). RESCUE dogs also have: description, current_status (WITH_RESCUER, IN_FOSTER, ADOPTED, RETURNED, DECEASED), rescued_by, placements (JSONB list, newest first: {kind: FOSTER or ADOPTION, person_name, phone, email, area, start_date, end_date, reason_ended, home_check_notes, follow_ups, notes}). **Placements are private: never shown in the UI or exposed by public APIs in Phase 1** (decision 2026-12-13). Health Card data is visible only to its owner. Both hold personal data and fall under DPDP export and erasure. |
+| 8 | `shop_link` | title, category, partner, url, image, price_text, last_checked_at |
+| 9 | `suggestion` | user_id, target_type, target_id, message, status, reviewer_id, reviewed_at |
+| 10 | `content_revision` | target_type, target_id, version, snapshot (JSONB), editor_id, created_at |
+| 11 | `media_file` | storage_key, mime, size_bytes, width, height, uploader_id, visibility |
+| 12 | `site_setting` | key (primary key), value (JSONB) |
+
+Notes:
+- Cities are a plain `city` text column plus a small list in configuration (Bengaluru first), not a table.
+- Search: Postgres full-text (`search_vector` generated columns + GIN indexes). One search query unions article, food_item, breed and place.
+- Nearest: latitude/longitude with a bounding-box filter and Haversine ordering, indexed on (latitude, longitude). Switch to PostGIS only if needed.
+- Later phases should follow the same style (for example one `listing` table for adoption, foster and lost-and-found posts with a `type` column).
+
+## 5. Project structure and build
+
+```
+dog-world/
+  AGENTS.md, CLAUDE.md       # agent instructions (CLAUDE.md imports AGENTS.md)
+  settings.gradle.kts        # includes db, backend, frontend
+  build.gradle.kts           # shared config, versions plugin
+  gradle.properties
+  gradle/libs.versions.toml  # version catalog
+  db/                        # Flyway migrations (src/main/resources/db/migration) + flyway tasks
+  backend/                   # Spring Boot app (package org.dogworld); depends on db and bundles frontend dist
+  frontend/                  # React + TS + Vite; Gradle tasks wrap npm
+  docs/Plan.md, docs/Phase1.md
+```
+
+- No Gradle wrapper. Run with local Gradle: `$GRADLE_HOME/bin/gradle <task>` (or `gradle` if on PATH).
+- Key tasks: `dependencyUpdates` (Gradle versions plugin), `build`, `test`, `:backend:bootRun`, `:backend:bootJar` (includes frontend build), `:frontend:npmInstall`, `:frontend:frontendBuild`, `:frontend:dev`, `:frontend:frontendTest`, `:frontend:lint`, `:frontend:outdated`, `:db:flywayMigrate`, `:db:flywayInfo`, `:db:flywayClean` (dev only), `:db:flywayValidate`.
+- Final artifact: `backend/build/libs/dogworld-<version>.jar`, run with `java -jar`.
+- Spring profiles: `dev` (local Postgres, log email sender, verbose logs), `test` (Testcontainers), `prod` (env vars only).
+- Config via environment variables: `DOGWORLD_DB_URL`, `DOGWORLD_DB_USER`, `DOGWORLD_DB_PASSWORD`, `DOGWORLD_MEDIA_DIR`, `DOGWORLD_BOOTSTRAP_OWNER_EMAIL`, `DOGWORLD_BOOTSTRAP_OWNER_PASSWORD`, `DOGWORLD_JWT_SECRET` (required outside dev and test).
+- Spring serves `index.html` for non-API, non-static routes so React Router works. API under `/api/v1`.
+- Code style (project rule 6): plain controllers, services and repositories; no clever abstractions; short methods; clear names; comments only where the why is not obvious.
+- Performance (project rule 10): paginate every list endpoint; avoid N+1 queries (fetch joins or projections); HTTP caching and gzip/brotli for static assets; cache public read-mostly content (Caffeine) and evict on publish; frontend code-splitting by route.
+- Security (project rules 4 and 5): secure headers (CSP, HSTS in prod, frame-ancestors none), rate limiting on auth endpoints, input validation on every request, parameterised queries only, secrets only from environment, dependency vulnerability check (OWASP dependency-check or `npm audit`) in the build.
+- Ubuntu target (project rule 9): media and logs under `/var/lib/dogworld` and `/var/log/dogworld` in prod; a sample systemd unit and env file under `deploy/` later.
+
+## 6. API sketch (Phase 1)
+
+- Public: `GET /api/v1/articles`, `/articles/{slug}`, `/foods?q=`, `/breeds`, `/breeds/{slug}`, `/directory?type=&openNow=&lat=&lng=`, `/directory/{slug}`, `/feeding-spots?city=`, `/ngos`, `/shop-links`, `/search?q=`, `/cities`, `/settings/public`.
+- Auth: `POST /api/v1/auth/signup`, `/auth/signin`, `/auth/refresh`, `/auth/signout`, `/auth/signout-everywhere`, `/auth/verify-email`, `/auth/reset-request`, `/auth/reset`, `GET /auth/me`.
+- Health Card (owner only): `GET/POST /api/v1/me/dogs`, `GET/PUT/DELETE /api/v1/me/dogs/{id}`, `GET /api/v1/me/dogs/due-soon`.
+- User: `GET/PUT /api/v1/me`, `/me/saved`, `POST /me/suggestions`, `GET /me/export`, `DELETE /me`.
+- Admin (OWNER/ADMIN): CRUD for each content type under `/api/v1/admin/...`, publish/unpublish, revisions, suggestions review, users and roles, settings. No API for rescue `dog` records or placements in Phase 1.
+
+## 7. Launch content targets
+
+- About 10 first aid guides (poisoning, road accident, heatstroke, bleeding, choking, seizures, vomiting and diarrhoea, tick fever signs, eye injury, birthing problems), each reviewed by one of Rishi's vets.
+- About 60 foods and plants in the checker.
+- About 25 breeds: all recognised Indian breeds (Rajapalayam, Chippiparai, Mudhol Hound, Gaddi, Kombai if confirmed) plus INDog and the breeds most common in Bengaluru.
+- About 30 verified directory entries in Bengaluru.
+- GBA-approved feeding spots (need the official list).
+- 3 to 10 partner NGOs with their own donation links.
+- 20 to 40 affiliate shop links (Supertails, Heads Up For Tails on-site only, Amazon).
+
+## 8. DONE
+
+- [x] Ideation (vision, audiences, features, phases) approved 2026-12-13
+- [x] Research report (legal, shop, street dog law, directory, costs, DPDP)
+- [x] Design (sitemap, roles, flows, pages, visual direction, data model) drafted
+- [x] Plan.md and Phase1.md written
+- [x] AGENTS.md (with CLAUDE.md importing it) written
+- [x] 2026-12-13: Skeleton project (PENDING item 1): Gradle multi-module (db, backend, frontend), latest versions, update check tasks, one jar; `gradle build` passes and the jar runs against PostgreSQL 19
+- [x] 2026-12-13: JWT auth: `app_user` and `user_token` (V2), sign-in, refresh with rotation and reuse detection, sign out, sign out everywhere, lock-out, `/auth/me`, first OWNER at startup, admin URL rule
+
+## 9. PENDING
+
+Order is the build order. Days are rough. Item numbers are kept when an item moves to DONE, because code and docs refer to them.
+
+2. [ ] Local setup docs: PostgreSQL database and user, env vars, how to run (day 1)
+3. [ ] Next Flyway migration: suggestion, content_revision, media_file, site_setting (`app_user` and `user_token` are done) (day 1-2)
+4. [ ] Accounts backend, the rest: sign-up, email verification (link logged), password reset and change, leaked-password list (day 2)
+5. [ ] RBAC: permissions, AccessPolicy, OWNER/ADMIN protections, full tests (day 2-3)
+6. [ ] Rate limiting on auth endpoints (day 3)
+8. [ ] Frontend shell: layout, header with Emergency button, footer, bottom bar, routing, theme (colours, dark mode), i18n setup (day 3-4)
+9. [ ] Sign-in and sign-up pages (access token in memory, one refresh at a time) and My account (day 4)
+10. [ ] Next Flyway migration: article, food_item, breed, place, dog, shop_link + search indexes (day 4)
+11. [ ] Health Card: dog records, vaccine and parasite schedules, due-soon list, printable card, tests (day 5)
+12. [ ] Admin panel: dashboard, editors with Markdown preview, publish flow, revisions, users and roles (day 5-6)
+13. [ ] Public pages: first aid, food checker, breeds, directory with Leaflet map, emergency, street dogs, feeding spots, support, shop, search, legal pages (day 6-8)
+14. [ ] Media upload with LocalDiskStorage (resize to WebP, strip EXIF) (day 7)
+15. [ ] PWA: installable, offline cache for emergency and first aid (day 8)
+16. [ ] Seed content entered via admin (Rishi + vets) (parallel, day 4-10)
+17. [ ] Tests: backend unit and Testcontainers, frontend Vitest, Playwright for key flows (ongoing, finish day 9)
+18. [ ] Accessibility and performance pass (WCAG 2.2 AA, Lighthouse 90+) (day 9-10)
+19. [ ] Legal pages text: terms, privacy notice (DPDP-ready), grievance officer, medical disclaimer, affiliate disclosure (day 9)
+20. [ ] Verify directory entries and helplines (1533 under GBA, CARE numbers, 24x7 claims) (Rishi, parallel)
+
+## 10. Assumptions
+
+- Rishi's machine has JDK 25, a local Gradle install at `$GRADLE_HOME` new enough for Java 25 (Gradle 9.x), Node.js LTS with npm, and PostgreSQL. To be confirmed during skeleton setup.
+- PostGIS may not be installed locally; Phase 1 uses lat/long with Haversine until it is.
+- No email server in Phase 1 on Rishi's machine: verification and password-reset links are written to the application log (dev). A real email provider (ZeptoMail SMTP) is plugged in at deployment through config only.
+- Single city (Bengaluru) in the data at launch, but the model supports more cities.
+- English only at launch; all UI text goes through i18n files.
+- Map tiles from OpenStreetMap are fine for low traffic; switch to a tile provider if usage grows (OSM tile usage policy).
+- Content (first aid, breeds, foods) is written originally, reviewed by Rishi's vets, and cites sources by link.
+
+- 2026-12-13: no `psql` or PostgreSQL server is installed on WolferHQ itself; PostgreSQL runs in Docker. Port 5432 is used by another project's container (`opspro-postgres-dev`, PostgreSQL 17), so Dog World should use its own container (README, port 5433).
+- 2026-12-13: PostGIS is not installed.
+- `GRADLE_HOME` is set in `~/.bashrc`; non-interactive shells do not see it, but `gradle` is on PATH.
+
+## 11. Risks and gotchas
+
+- **10-day target is tight for one person.** Content entry and vet review are the long poles, not code. Start content in parallel from day 2.
+- **Medical liability.** No first aid article goes live without a named vet reviewer and date. Disclaimer on every medical page.
+- **Directory accuracy.** Wrong numbers in an emergency are dangerous. Every entry needs verified-by and date; 90-day re-verification warnings.
+- **Feeding spot law.** Only show officially approved spots; unofficial spots could expose feeders to penalties and liability (Supreme Court orders 2025-2026).
+- **ADMIN vs OWNER rules** are easy to get subtly wrong (password reset, session revoke, role change by indirect endpoints). Centralise checks and test every path.
+- **Lock-out risk.** Protect the last OWNER; keep the bootstrap path documented.
+- **Spring Boot 4 / Jakarta / Java 25 compatibility** of some libraries (e.g., older plugins). Prefer libraries with Boot 4 support.
+- **Flyway and PostgreSQL versions:** newest Postgres releases need a matching `flyway-database-postgresql` module version.
+- **Frontend inside jar:** routing fallback to `index.html` must not swallow `/api` or static assets; cache headers for hashed assets.
+- **No Gradle wrapper:** builds depend on the exact local Gradle version; record the version used in this file.
+- **DPDP deadline 13 May 2027:** consent notice, export, erasure, breach plan must be in place before then.
+- **Copyright:** don't copy text or lists from PDSA, ASPCA, Merck; write originals and link.
+- **Affiliate rules:** Heads Up For Tails bans social-media traffic; disclose affiliate links clearly.
+- **Health Card reminders** are in-app only in Phase 1; users who don't open the site won't be reminded. Email or WhatsApp reminders come in Phase 2.
+- **Health Card is not medical advice:** show vaccine schedules as the owner's records, not recommendations, unless vet-reviewed.
+- **Two-step deferred:** OWNER/ADMIN accounts are protected only by password, lock-out and rate limits until Phase 2. Use long unique passwords for admin accounts.
+- **No audit log in Phase 1:** admin changes are not attributed except through `content_revision` (editor and time) and `updated_by`. Added in Phase 2.
+- **Private dog placement data** (adopter and fosterer names, phones) is personal data: never log it, never expose it in public APIs, include it in DPDP export/erasure.
+- **Table count creep:** later phases must reuse tables with a `type` column and JSONB where sensible (project rule 7); review before each new migration.
+- **Always-latest versions** can bring breaking changes; upgrade one thing at a time and run the full test suite after each.
+- **Unverified research items:** 1533 helpline status under GBA, GBA feeding spot list availability, CARE contact numbers.
+
+- **PostgreSQL 19 is newer than Flyway has verified** (Flyway 13.14.0 is verified up to 18). Migrations work, with a warning. If something misbehaves, use PostgreSQL 18.
+- **TypeScript is held at 6.0.x:** typescript-eslint 8.75.0 does not support TypeScript 7 yet. Upgrade when it does.
+- **jsdom is held at 29.x:** jsdom 30 and later need Node 24.15 or newer; WolferHQ has 24.12.0. Upgrade Node, then jsdom.
+- **Flyway version is set by us** (13.14.0), ahead of the 12.11.0 that Spring Boot 4.2.0 manages. Run the tests after every Spring Boot upgrade.
+- **Gradle 10:** the build prints a deprecation warning (`Project.getProperties`) that comes from a plugin, not our scripts.
+- **JWT secret:** anyone who has `DOGWORLD_JWT_SECRET` can make a token for any user. Keep it out of git and logs, use a different one per environment, and changing it signs everyone out of their access tokens.
+- **Stolen tokens:** the access token is short-lived and kept in memory; the refresh cookie cannot be read by scripts, rotates, and reuse ends that sign-in.
+- **Access token revocation:** only admin endpoints check `token_version`; elsewhere a token works until it expires (15 minutes). Check it too on any endpoint where that matters.
+- **Lock-out can be abused** to keep someone out by guessing wrongly on purpose; rate limiting (PENDING 6) reduces this.
+- **Behind a proxy (prod):** Caddy or Nginx must pass the original Host and protocol, or the Origin check refuses sign-in.
+- **bootRun does not serve the React pages** unless the frontend was built into the jar; use `:frontend:dev` while developing.
+
+## 12. Open questions
+
+- May ADMINs manage other ADMINs? (Design: yes.)
+- May one OWNER disable or demote another? (Design: yes, except the last.)
+- Colours: teal and marigold, or Rishi's own colours or logo?
+- Can partner NGOs share real dog photos with permission?
+- Are the launch content targets right?
+- Kannada before Hindi for Phase 2?
+- Final name for the Health Card (alternatives: Care Record, Dog Health Book)?
+
+## 13. Environment log
+
+Recorded 2026-12-13 on WolferHQ.
+
+| Tool or library | Version | Note |
+| --- | --- | --- |
+| Ubuntu | 26.04.1 LTS | |
+| JDK | 25.0.1 (Oracle) | |
+| Gradle | 9.9.2 | 9.9.4 is available |
+| Node.js | 24.12.0 (LTS) | 26.15.0 is the newest LTS |
+| npm | 11.12.1 | |
+| Docker | 29.8.1 | |
+| PostgreSQL | 19.0 (Docker image `postgres:19`) | used by tests; no local server installed |
+| Spring Boot | 4.2.0 | brings Spring Framework 7.1.0, Spring Security 7.2.0, Hibernate 7.4.15 |
+| Spring Modulith | 2.2.0 | |
+| Flyway (library and Gradle plugin) | 13.14.0 | |
+| PostgreSQL JDBC driver | 42.7.15 | |
+| Bouncy Castle (bcprov-jdk18on) | 1.87 | needed for Argon2id |
+| Testcontainers | 2.0.5 | |
+| Gradle versions plugin | 0.67.0 | new plugin id `io.github.ben-manes.versions` |
+| Gradle node plugin | 7.1.0 | |
+| React / React DOM | 19.3.1 | |
+| React Router | 8.5.4 | |
+| TanStack Query | 5.108.7 | |
+| i18next / react-i18next | 27.2.12 / 18.0.3 | |
+| Vite | 8.4.2 | |
+| TypeScript | 6.0.3 | 7.0.2 is available |
+| Tailwind CSS | 4.3.5 | |
+| Vitest / jsdom | 5.1.2 / 29.1.1 | jsdom 31.2.0 is available |
+| Testing Library (react / jest-dom) | 16.3.3 / 8.0.0 | |
+| ESLint / typescript-eslint | 10.17.0 / 8.75.0 | |
+| Prettier | 3.10.2 | |
+| Playwright | 1.66.0 | config only, no tests or browsers yet |
+
+Not added yet (they come with the pages that need them): shadcn/ui, Lucide icons, Leaflet.

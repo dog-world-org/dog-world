@@ -1,0 +1,88 @@
+# Settings for every profile. Without a profile you must set the DOGWORLD_DB_* variables.
+spring:
+  application:
+    name: dogworld
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DOGWORLD_DB_URL}
+    username: ${DOGWORLD_DB_USER}
+    password: ${DOGWORLD_DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: 8080
+  compression:
+    enabled: true
+
+dogworld:
+  media-dir: ${DOGWORLD_MEDIA_DIR:media}
+  # The first OWNER account is created from these two, only while no OWNER exists.
+  bootstrap-owner-email: ${DOGWORLD_BOOTSTRAP_OWNER_EMAIL:}
+  bootstrap-owner-password: ${DOGWORLD_BOOTSTRAP_OWNER_PASSWORD:}
+  jwt:
+    # At least 32 bytes, for example from: openssl rand -base64 48
+    secret: ${DOGWORLD_JWT_SECRET:}
+    issuer: dogworld
+    access-ttl: 15m
+    # How long sign-in lasts with and without "remember me".
+    refresh-ttl: 30d
+    short-refresh-ttl: 1d
+    secure-cookie: true
+    allow-random-secret: false
+
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+  datasource:
+    url: ${DOGWORLD_DB_URL:jdbc:postgresql://localhost:5432/dogworld}
+    username: ${DOGWORLD_DB_USER:dogworld}
+    password: ${DOGWORLD_DB_PASSWORD:dogworld}
+
+server:
+  # Only this computer can reach the dev server.
+  address: 127.0.0.1
+
+dogworld:
+  jwt:
+    # Without DOGWORLD_JWT_SECRET a new secret is made at every start, which signs everyone out.
+    allow-random-secret: true
+    # The dev server has no HTTPS.
+    secure-cookie: false
+
+logging:
+  level:
+    org.dogworld: debug
+
+---
+spring:
+  config:
+    activate:
+      on-profile: test
+# The tests get their database from Testcontainers.
+dogworld:
+  jwt:
+    allow-random-secret: true
+
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+server:
+  # Caddy or Nginx sits in front and handles HTTPS.
+  address: 127.0.0.1
+  forward-headers-strategy: native
+
+dogworld:
+  media-dir: ${DOGWORLD_MEDIA_DIR:/var/lib/dogworld/media}

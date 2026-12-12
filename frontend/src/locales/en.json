@@ -1,0 +1,19 @@
+{
+  "header": {
+    "title": "Dog World",
+    "emergency": "Emergency"
+  },
+  "home": {
+    "heading": "Help for every dog",
+    "intro": "First aid, vets and rescue contacts are coming soon.",
+    "server": {
+      "checking": "Checking the server…",
+      "ok": "Server status: ok",
+      "down": "The server cannot be reached."
+    }
+  },
+  "emergency": {
+    "heading": "Emergency",
+    "placeholder": "Verified emergency contacts are not listed yet. Please call your nearest vet now."
+  }
+}
