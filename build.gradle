@@ -1,0 +1,24 @@
+plugins {
+    id 'base'
+    alias(libs.plugins.versions)
+}
+
+// There is no Gradle wrapper, so make sure the installed Gradle is new enough.
+// When upgrading Gradle, raise minimumGradleVersion in gradle.properties.
+def minimumGradle = providers.gradleProperty('minimumGradleVersion').get()
+if (GradleVersion.current() < GradleVersion.version(minimumGradle)) {
+    throw new GradleException("Gradle ${minimumGradle} or newer is needed, but this is ${GradleVersion.current().version}. " +
+            'Download the latest from https://gradle.org/releases/ and point GRADLE_HOME at it.')
+}
+
+allprojects {
+    group = 'org.dogworld'
+    version = '0.1.0-SNAPSHOT'
+}
+
+// `gradle dependencyUpdates` should only suggest stable releases.
+def unstableVersion = ~/(?i)(alpha|beta|rc|cr|m\d+|milestone|snapshot|preview|eap|dev)([.\-]?\d+)*$/
+
+tasks.named('dependencyUpdates') {
+    rejectVersionIf { unstableVersion.matcher(it.candidate.version).find() }
+}

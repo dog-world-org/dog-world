@@ -7,7 +7,7 @@ Plan and progress: [docs/Plan.md](docs/Plan.md) and [docs/Phase1.md](docs/Phase1
 ## Prerequisites
 
 - JDK 25
-- Gradle 9.x, installed locally (there is no Gradle wrapper). Below, `gradle` means `$GRADLE_HOME/bin/gradle`.
+- The latest Gradle, installed locally (there is no Gradle wrapper; the build refuses versions older than `minimumGradleVersion` in `gradle.properties`). Below, `gradle` means `$GRADLE_HOME/bin/gradle`.
 - Node.js 24 or newer, with npm
 - PostgreSQL 18 or 19
 - Docker, for the database tests (they are skipped without it)

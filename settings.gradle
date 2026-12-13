@@ -11,6 +11,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "dog-world"
+rootProject.name = 'dog-world'
 
-include("db", "backend", "frontend")
+include 'db', 'backend', 'frontend'

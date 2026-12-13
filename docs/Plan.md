@@ -146,6 +146,7 @@ Hard date: DPDP duties start **13 May 2027**. Accounts and stored personal data 
 | 2026-12-13 | Java base package `org.dogworld` (`in` is a reserved word in Java). |
 | 2026-12-13 | Auth: email + password; JWT access tokens (15 min) + rotating refresh tokens in HttpOnly cookie; stateless; Spring Session removed; Google sign-in later, optional. |
 | 2026-12-13 | The first OWNER is created from `DOGWORLD_BOOTSTRAP_OWNER_EMAIL` and `DOGWORLD_BOOTSTRAP_OWNER_PASSWORD`, so no password is ever written to a log. |
+| 2026-12-13 | Gradle build files in simple Groovy DSL, no Kotlin DSL; no wrapper; always the latest Gradle distribution, enforced by `minimumGradleVersion`. |
 
 ## 6. Architecture
 
@@ -155,7 +156,7 @@ Hard date: DPDP duties start **13 May 2027**. Accounts and stored personal data 
 - Backend: Spring Boot (latest stable 4.x): Web MVC, Security with OAuth2 resource server (JWT), Data JPA, Validation, Actuator. Spring Modulith to enforce module boundaries.
 - Database: PostgreSQL (latest stable), Flyway migrations in their own Gradle module. Few tables (project rule 7): similar things share a table with a `type` column, small nested lists live in JSONB. PostGIS for "nearest" queries (added when installed locally). Postgres full-text search, no Elasticsearch.
 - Frontend: React + TypeScript + Vite, React Router, TanStack Query, Tailwind CSS, shadcn/ui (Radix), Lucide icons, Leaflet + OpenStreetMap, i18n from day one.
-- Build: Gradle (Kotlin DSL), multi-module: `db`, `backend`, `frontend`. No wrapper. `bootJar` bundles the frontend build into `static/`. One command gives one jar.
+- Build: Gradle (simple Groovy DSL), multi-module: `db`, `backend`, `frontend`. No wrapper; always the latest Gradle distribution, enforced by `minimumGradleVersion`. `bootJar` bundles the frontend build into `static/`. One command gives one jar.
 - Auth: email + password (Argon2id). Stateless: short-lived JWT access tokens (15 minutes, HS256, `Authorization: Bearer`) and rotating refresh tokens in an HttpOnly, SameSite=Strict cookie; only token hashes are stored. No server sessions. Google sign-in later, optional. Two-step (TOTP) in Phase 2.
 - Jobs: Spring scheduling plus a database outbox; no extra infrastructure.
 - Media: `MediaStorage` interface (`put`, `get`, `delete`, `signedUrl`); `LocalDiskStorage` now (folder outside the jar, e.g. `/var/dogworld/media`), `S3Storage` later. Random file names, type check by content, size caps, WebP resizing, EXIF location stripped, private folder for sensitive files, nightly backups.

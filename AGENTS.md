@@ -29,14 +29,15 @@ These two files are the source of truth. If code and docs disagree, ask Rishi, t
 ## Session checklist
 
 1. Read the two docs above.
-2. Check for updates: `gradle dependencyUpdates` and `npm outdated` (in `frontend/`). Upgrade to latest stable one at a time, re-run tests.
+2. Check for updates: `gradle dependencyUpdates` and `npm outdated` (in `frontend/`). Upgrade to latest stable one at a time, re-run tests. That includes Gradle itself: when a newer release is reported, install it, then raise `minimumGradleVersion` in `gradle.properties`.
 3. Pick the next PENDING item in `docs/Phase1.md`.
 4. Make the change, add or update tests, run `gradle build`, run the app if the change is user-facing.
 5. Update DONE, PENDING, risks and the environment log in `docs/Phase1.md`.
 
 ## Build and run
 
-- No Gradle wrapper. Use the local Gradle: `$GRADLE_HOME/bin/gradle` (or `gradle` on PATH).
+- No Gradle wrapper. Use the local Gradle: `$GRADLE_HOME/bin/gradle` (or `gradle` on PATH), always the latest release. The build refuses anything older than `minimumGradleVersion`.
+- Build files are simple Groovy DSL (`build.gradle`, `settings.gradle`). No Kotlin DSL, `buildSrc` or convention plugins.
 - `gradle build`: builds and tests db, backend and frontend.
 - `gradle :backend:bootRun`: runs the app with the dev profile on http://localhost:8080.
 - `gradle :frontend:dev`: Vite dev server with `/api` proxied to port 8080.

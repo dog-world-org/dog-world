@@ -1,0 +1,47 @@
+import com.github.gradle.node.npm.task.NpmTask
+
+plugins {
+    id 'base'
+    alias(libs.plugins.node)
+}
+
+node {
+    // Use the Node.js installed on this computer.
+    download = false
+    // `npm ci` installs exactly what package-lock.json lists.
+    npmInstallCommand = file('package-lock.json').exists() ? 'ci' : 'install'
+}
+
+def npmScript = { String taskName, String script ->
+    tasks.register(taskName, NpmTask) {
+        dependsOn tasks.named('npmInstall')
+        args = ['run', script]
+    }
+}
+
+def frontendBuild = npmScript('frontendBuild', 'build')
+def frontendTest = npmScript('frontendTest', 'test')
+def lint = npmScript('lint', 'lint')
+npmScript('format', 'format')
+npmScript('dev', 'dev')
+
+frontendBuild.configure {
+    inputs.files(fileTree(projectDir) {
+        exclude 'node_modules', 'dist', 'build', 'test-results', 'playwright-report'
+    })
+    outputs.dir('dist')
+}
+
+tasks.register('outdated', NpmTask) {
+    args = ['outdated']
+    // npm returns an error code when something is outdated; that is not a build failure.
+    ignoreExitValue = true
+}
+
+tasks.named('assemble') {
+    dependsOn frontendBuild
+}
+
+tasks.named('check') {
+    dependsOn frontendTest, lint
+}

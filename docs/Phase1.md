@@ -124,13 +124,13 @@ Notes:
 ```
 dog-world/
   AGENTS.md, CLAUDE.md       # agent instructions (CLAUDE.md imports AGENTS.md)
-  settings.gradle.kts        # includes db, backend, frontend
-  build.gradle.kts           # shared config, versions plugin
-  gradle.properties
+  settings.gradle            # includes db, backend, frontend
+  build.gradle               # shared config, versions plugin, Gradle version check
+  gradle.properties          # minimumGradleVersion
   gradle/libs.versions.toml  # version catalog
-  db/                        # Flyway migrations (src/main/resources/db/migration) + flyway tasks
-  backend/                   # Spring Boot app (package org.dogworld); depends on db and bundles frontend dist
-  frontend/                  # React + TS + Vite; Gradle tasks wrap npm
+  db/                        # build.gradle, Flyway migrations (src/main/resources/db/migration) + flyway tasks
+  backend/                   # build.gradle, Spring Boot app (package org.dogworld); depends on db and bundles frontend dist
+  frontend/                  # build.gradle, React + TS + Vite; Gradle tasks wrap npm
   docs/Plan.md, docs/Phase1.md
 ```
 
@@ -221,7 +221,7 @@ Order is the build order. Days are rough. Item numbers are kept when an item mov
 - **Spring Boot 4 / Jakarta / Java 25 compatibility** of some libraries (e.g., older plugins). Prefer libraries with Boot 4 support.
 - **Flyway and PostgreSQL versions:** newest Postgres releases need a matching `flyway-database-postgresql` module version.
 - **Frontend inside jar:** routing fallback to `index.html` must not swallow `/api` or static assets; cache headers for hashed assets.
-- **No Gradle wrapper:** builds depend on the exact local Gradle version; record the version used in this file.
+- **No Gradle wrapper:** builds depend on the local Gradle; `minimumGradleVersion` in `gradle.properties` rejects older ones. Record the version used in this file.
 - **DPDP deadline 13 May 2027:** consent notice, export, erasure, breach plan must be in place before then.
 - **Copyright:** don't copy text or lists from PDSA, ASPCA, Merck; write originals and link.
 - **Affiliate rules:** Heads Up For Tails bans social-media traffic; disclose affiliate links clearly.
@@ -264,7 +264,7 @@ Recorded 2026-12-13 on WolferHQ.
 | --- | --- | --- |
 | Ubuntu | 26.04.1 LTS | |
 | JDK | 25.0.1 (Oracle) | |
-| Gradle | 9.9.2 | 9.9.4 is available |
+| Gradle | 9.9.4 (`/home/wolfer/software/gradle-9.9.4`) | latest; minimum enforced by `gradle.properties` |
 | Node.js | 24.12.0 (LTS) | 26.15.0 is the newest LTS |
 | npm | 11.12.1 | |
 | Docker | 29.8.1 | |
