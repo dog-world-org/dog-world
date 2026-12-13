@@ -4,6 +4,8 @@ A dog welfare website for India. One Spring Boot jar serves a React app and a RE
 
 Plan and progress: [docs/Plan.md](docs/Plan.md) and [docs/Phase1.md](docs/Phase1.md).
 
+So far: accounts and sign-in, roles, and the Emergency page. The other Phase 1 pages are not built yet.
+
 ## Prerequisites
 
 - JDK 25

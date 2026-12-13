@@ -8,6 +8,22 @@
 - Target: Phase 1 working fully on Rishi's machine in about 10 days. Deployment and domain come later.
 - Phase 1 handles **no money**. No legal entity needed.
 
+## Where we are (2026-12-13)
+
+**Working:** sign-up, sign-in with "remember me", email verification and password reset (email itself is off), My account with signed-in devices, sign out; roles and the user management API; all settings in the database with encrypted secrets; the Emergency page and API; colours, Noto Sans and dark mode.
+
+**Checked:** `gradle build` (226 backend and 89 frontend tests) and 12 checks on PostgreSQL 19 pass. The jar was run by hand against a throwaway database.
+
+**Not started:** first aid, food checker, breeds, directory, street dogs, support, shop, search, legal pages, Health Card, admin panel pages, media upload, offline use.
+
+**Not checked:** real email sending, page speed, screen readers, the look of the sign-in and account pages in the new colours.
+
+**Waiting on Rishi:**
+- Check 1962, 1533 and 112, and give the Bengaluru hospital and rescue contacts to publish.
+- Yes or no to downloading a common-password list from SecLists (PENDING 4).
+- Register for ZeptoMail when ready (PENDING 21).
+- Vet reviewers and launch content (PENDING 16).
+
 ---
 
 ## 1. Scope
@@ -144,7 +160,7 @@ dog-world/
 - Spring serves `index.html` for non-API, non-static routes so React Router works. API under `/api/v1`.
 - Code style (project rule 6): plain controllers, services and repositories; no clever abstractions; short methods; clear names; comments only where the why is not obvious.
 - Performance (project rule 10): paginate every list endpoint; avoid N+1 queries (fetch joins or projections); HTTP caching and gzip/brotli for static assets; cache public read-mostly content (Caffeine) and evict on publish; frontend code-splitting by route.
-- Security (project rules 4 and 5): secure headers (CSP, HSTS in prod, frame-ancestors none), rate limiting on auth endpoints, input validation on every request, parameterised queries only, secrets only from environment, dependency vulnerability check (OWASP dependency-check or `npm audit`) in the build.
+- Security (project rules 4 and 5): secure headers (CSP, HSTS in prod, frame-ancestors none), rate limiting on auth endpoints, input validation on every request, parameterised queries only, secrets encrypted in the settings table (only the database login and master key come from outside), dependency vulnerability check (OWASP dependency-check or `npm audit`) in the build (not added yet).
 - Ubuntu target (project rule 9): media and logs under `/var/lib/dogworld` and `/var/log/dogworld` in prod; a sample systemd unit and env file under `deploy/` later.
 
 ## 6. API sketch (Phase 1)
@@ -190,6 +206,7 @@ Approved by Rishi 2026-12-13. Research: https://claude.ai/artifact/Y1tFrfupzWMyA
 - [x] 2026-12-13: Sign-up, email verification, password reset and change, password rules, privacy notice acceptance, signed-in devices (V3) (PENDING item 4, except the full leaked-password list)
 - [x] 2026-12-13: Rate limiting on auth endpoints (PENDING item 6)
 - [x] 2026-12-13: Sign-up, sign-in with "remember me", verify, reset, My account (profile, password, devices) and sign out in the web app (PENDING item 9)
+- [x] 2026-12-13: Local setup and run instructions in the README (PENDING item 2)
 - [x] 2026-12-13: Behaviour tests with Mockito and Vitest; `integrationTest` task for start-up, migrations and queries
 - [x] 2026-12-13: All settings in `dog_world_properties` with encrypted secrets; no `.properties` or `.yml` files (V4)
 - [x] 2026-12-13: Email sending through SMTP, off by default
@@ -201,27 +218,29 @@ Approved by Rishi 2026-12-13. Research: https://claude.ai/artifact/Y1tFrfupzWMyA
 
 Order is the build order. Days are rough. Item numbers are kept when an item moves to DONE, because code and docs refer to them.
 
-2. [ ] Local setup docs: PostgreSQL database and user, env vars, how to run (day 1)
 3. [ ] Next Flyway migration: suggestion, content_revision, media_file, site_setting (day 1-2)
-4. [ ] Accounts, the rest: replace the small hand-made common-password list with a full leaked-password list (needs a download Rishi approves)
-8. [ ] Frontend shell, the rest: footer, bottom bar, menu, search, theme (colours, dark mode). Header with Emergency button, routing and i18n are done (day 3-4)
+4. [ ] Accounts, the rest: replace the small hand-made common-password list with a full leaked-password list from SecLists (waits for Rishi's yes to the download)
+8. [ ] Frontend shell, the rest: footer, bottom bar, menu, search. Header with Emergency button, routing, i18n, colours and dark mode are done (day 3-4)
 10. [ ] Next Flyway migration: article, food_item, breed, dog, shop_link + search indexes (`place` is done) (day 4)
 11. [ ] Health Card: dog records, vaccine and parasite schedules, due-soon list, printable card, tests (day 5)
 12. [ ] Admin panel pages: dashboard, editors (places first, so contacts need no SQL), publish flow, revisions, users and roles (the API for users exists) (day 5-6)
-13. [ ] Public pages: first aid, food checker, breeds, directory with Leaflet map, street dogs, feeding spots, support, shop, search, legal pages; on the Emergency page, nearest first and the top 5 first aid guides (day 6-8)
+13. [ ] Public pages: first aid, food checker, breeds, directory with Leaflet map, street dogs, feeding spots, support, shop, search, legal pages (day 6-8)
 14. [ ] Media upload with LocalDiskStorage (resize to WebP, strip EXIF) (day 7)
 15. [ ] PWA: installable, offline cache for emergency and first aid (day 8)
 16. [ ] Seed content entered via admin (Rishi + vets) (parallel, day 4-10)
 17. [ ] Tests: JUnit 5 with Mockito and Vitest with each feature (ongoing); Playwright for key flows (not started, finish day 9)
 18. [ ] Accessibility and performance pass (WCAG 2.2 AA, Lighthouse 90+) (day 9-10)
 19. [ ] Legal pages text: terms, privacy notice (DPDP-ready), grievance officer, medical disclaimer, affiliate disclosure (day 9)
-20. [ ] Verify directory entries and helplines (1533 under GBA, CARE numbers, 24x7 claims) (Rishi, parallel)
+20. [ ] Verify directory entries and helplines (1962, 1533 under GBA, 112, CARE numbers, 24x7 claims) (Rishi, parallel)
+21. [ ] Email: Rishi registers with ZeptoMail; fill the mail settings, switch `dogworld.email.enabled` on and send real verification and reset emails (before going live)
+22. [ ] Emergency page, the rest: city picker, open-now hospitals nearest first, after-hours card, top 5 first aid guides (needs item 13), offline after one visit (item 15)
+23. [ ] My data: saved items, suggestions, download my data, delete my own account
 
 ## 10. Assumptions
 
-- Rishi's machine has JDK 25, a local Gradle install at `$GRADLE_HOME` new enough for Java 25 (Gradle 9.x), Node.js LTS with npm, and PostgreSQL. To be confirmed during skeleton setup.
+- Rishi's machine has JDK 25, a local Gradle install at `$GRADLE_HOME` (latest release), Node.js 26 with npm, and Docker for PostgreSQL (confirmed).
 - PostGIS may not be installed locally; Phase 1 uses lat/long with Haversine until it is.
-- No email server in Phase 1 on Rishi's machine: verification and password-reset links are written to the application log (dev). A real email provider (ZeptoMail SMTP) is plugged in at deployment through config only.
+- No email server yet: nothing is sent while `dogworld.email.enabled` is `false`; a developer can have verification and reset links logged with `dogworld.email.log-links`. ZeptoMail SMTP is plugged in later through settings only; its rows exist with NULL values.
 - Single city (Bengaluru) in the data at launch, but the model supports more cities.
 - English only at launch; all UI text goes through i18n files.
 - Map tiles from OpenStreetMap are fine for low traffic; switch to a tile provider if usage grows (OSM tile usage policy).
@@ -238,7 +257,7 @@ Order is the build order. Days are rough. Item numbers are kept when an item mov
 - **Directory accuracy.** Wrong numbers in an emergency are dangerous. Every entry needs verified-by and date; 90-day re-verification warnings.
 - **Feeding spot law.** Only show officially approved spots; unofficial spots could expose feeders to penalties and liability (Supreme Court orders 2025-2026).
 - **ADMIN vs OWNER rules** are easy to get subtly wrong (password reset, session revoke, role change by indirect endpoints). Centralise checks and test every path.
-- **Lock-out risk.** Protect the last OWNER; keep the bootstrap path documented.
+- **Last OWNER.** The last active OWNER cannot be disabled, deleted or demoted; keep the bootstrap path documented.
 - **Spring Boot 4 / Jakarta / Java 25 compatibility** of some libraries (e.g., older plugins). Prefer libraries with Boot 4 support.
 - **Flyway and PostgreSQL versions:** newest Postgres releases need a matching `flyway-database-postgresql` module version.
 - **Frontend inside jar:** routing fallback to `index.html` must not swallow `/api` or static assets; cache headers for hashed assets.
@@ -255,6 +274,8 @@ Order is the build order. Days are rough. Item numbers are kept when an item mov
 - **Always-latest versions** can bring breaking changes; upgrade one thing at a time and run the full test suite after each.
 - **Unverified research items:** 1533 helpline status under GBA, GBA feeding spot list availability, CARE contact numbers.
 
+- **Unused columns:** `app_user.failed_logins` and `locked_until` are left from the old lock-out; drop them in a later migration.
+- **No dependency vulnerability check in the build yet:** run `npm audit` by hand; nothing checks the Java libraries.
 - **PostgreSQL 19 is newer than Flyway has verified** (Flyway 13.14.0 is verified up to 18). Migrations work, with a warning. If something misbehaves, use PostgreSQL 18.
 - **TypeScript is held at 6.0.x:** typescript-eslint 8.75.0 does not support TypeScript 7 yet. Upgrade when it does.
 - **Flyway version is set by us** (13.14.0), ahead of the 12.11.0 that Spring Boot 4.2.0 manages. Run the tests after every Spring Boot upgrade.
@@ -262,21 +283,22 @@ Order is the build order. Days are rough. Item numbers are kept when an item mov
 - **JWT secret:** anyone who has `dogworld.jwt.secret` (and the master key) can make a token for any user. Keep it out of git and logs, use a different one per environment, and changing it signs everyone out of their access tokens.
 - **Stolen tokens:** the access token is short-lived and kept in memory; the refresh cookie cannot be read by scripts, rotates, and reuse ends that sign-in.
 - **Revocation costs a query:** every signed-in request checks the sign-in in the database. Fine for one server.
-- **Repository queries are not in the unit tests:** tests mock the database, and `integrationTest` only checks start-up and migrations. A wrong query (sessions, sign out, clean-up) would pass `gradle build`; check those flows in the running app after changing one.
+- **Repository queries are not in the unit tests:** unit tests mock the database. The hand-written queries are checked by `gradle :backend:integrationTest`, which `gradle build` does not run; run it after changing a query, entity or migration.
 - **A reload in the middle of a refresh** can leave the browser with a used cookie, which ends that sign-in; the person signs in again.
-- **No email is sent outside dev:** links are only written to the log in dev and test. ZeptoMail must be set up and switched on before going live.
+- **No email is sent yet:** new users cannot verify their email or reset a password until ZeptoMail is set up and switched on.
 - **Unverified email has no limits yet:** nothing that needs a verified email exists so far.
 - **Guessing from many addresses:** accounts are never locked, so someone with many addresses can keep guessing one account, slowed only per address. Long passwords and the common-password list are the defence until two-step sign-in. Counts are held in memory and reset on restart.
 - **The master key** (`DOGWORLD_MASTER_KEY`) decrypts every stored secret. Lose it and they must be entered again; leak it together with the database and they are exposed. Keep it out of git, and back it up apart from the database.
 - **Settings are read once, at start-up.** Restart after changing one.
 - **A granted OWNER cannot be removed by anyone else** (by design). Only that OWNER can step down, or the database can be edited.
-- **Emergency contacts:** nothing but three public helplines shows until Rishi's checked numbers are entered. 1962, 1533 and 112 have not been called by us.
+- **Emergency contacts:** nothing but three public helplines shows until Rishi's checked numbers are entered. 1962, 1533 and 112 have not been confirmed by calling; 1962 is mostly for farm animals. Made-up SAMPLE places are in the database, hidden unless `dogworld.emergency.show-unverified` is on: keep it off on a public site and delete them before launch.
 - **Behind a proxy (prod):** Caddy or Nginx must pass the original Host and protocol, or the Origin check refuses sign-in.
 - **bootRun does not serve the React pages** unless the frontend was built into the jar; use `:frontend:dev` while developing.
 
 ## 12. Open questions
 
 - Should ADMINs be able to make a USER an ADMIN? (Now: only OWNERs change roles.)
+- Should an OWNER ever be removable by someone else? (Now: nobody can; only that OWNER can step down.)
 - Is there a logo?
 - Can partner NGOs share real dog photos with permission?
 - Are the launch content targets right?

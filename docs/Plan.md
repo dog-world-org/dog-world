@@ -4,7 +4,7 @@
 
 - Owner: Rishi (sole OWNER, Grievance Officer)
 - Last updated: 2026-12-13
-- Current stage: Phase 1 implementation (skeleton project created)
+- Current stage: Phase 1 implementation. Accounts, roles, settings from the database and the Emergency page are built; content pages, Health Card and admin panel are next (Phase1.md, "Where we are").
 - Repository folder: `/home/wolfer/GIT/dog-world` on WolferHQ
 - Timezone: Asia/Kolkata
 
@@ -23,7 +23,7 @@ Related documents (drafts written during ideation and design):
 4. User security is critical.
 5. System stability and security are critical.
 6. Write all code in a simple, human-readable and understandable way. Simplicity is the guiding principle.
-7. Avoid too much normalisation in the database. Keep the number of tables, sequences and views reasonable. Use JSONB columns for small nested lists instead of extra tables. (Phase 1 target: about 12 tables.)
+7. Avoid too much normalisation in the database. Keep the number of tables, sequences and views reasonable. Use JSONB columns for small nested lists instead of extra tables. (Phase 1 target: about 13 tables.)
 8. After each code or config change, write or update the related unit tests and test by running the app where possible.
 9. Code runs on Rishi's local Linux machine or a managed Linux VPS, both likely Ubuntu.
 10. Focus on performance and efficient code at all times.
