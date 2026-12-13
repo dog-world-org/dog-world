@@ -30,6 +30,6 @@ class JwtConfigTest {
 
     private static JwtProperties properties(String secret, boolean allowRandomSecret) {
         return new JwtProperties(secret, "dogworld", Duration.ofMinutes(15), Duration.ofDays(30),
-                Duration.ofDays(1), true, allowRandomSecret);
+                Duration.ofDays(1), Duration.ofDays(90), true, allowRandomSecret);
     }
 }

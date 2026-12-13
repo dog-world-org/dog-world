@@ -1,0 +1,470 @@
+package org.dogworld.accounts;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import javax.crypto.spec.SecretKeySpec;
+
+import com.jayway.jsonpath.JsonPath;
+
+import jakarta.servlet.http.Cookie;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+
+/**
+ * HTTP behaviour through the real security rules, controllers and services: status codes, cookies, tokens
+ * and roles. Only the database and email are mocked.
+ */
+@WebMvcTest
+@Import({SecurityConfig.class, JwtConfig.class, JwtService.class, ActiveSessionValidator.class, RateLimiter.class,
+        AuthService.class, AccountService.class, PasswordRules.class})
+@TestPropertySource(properties = "dogworld.jwt.secret=a-test-secret-that-is-long-enough-for-hs256")
+class SecurityTest {
+
+    private static final String PASSWORD = "purple-kettle-runs-far";
+
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    JwtDecoder decoder;
+
+    @Autowired
+    JwtEncoder encoder;
+
+    @Autowired
+    JwtService jwtService;
+
+    @Autowired
+    PasswordEncoder passwords;
+
+    @Autowired
+    RateLimiter limiter;
+
+    @MockitoBean
+    AppUserRepository users;
+
+    @MockitoBean
+    UserTokenRepository tokens;
+
+    @MockitoBean
+    EmailSender emails;
+
+    /** The one user the mocked database knows. */
+    private AppUser user;
+
+    /** Their sign-in: the refresh cookie "refresh-1" and the matching access token. */
+    private UserToken session;
+
+    @BeforeEach
+    void oneSignedInUser() {
+        limiter.clear();
+        user = TestData.user(7, Role.USER, passwords.encode(PASSWORD));
+        when(users.findByEmail(TestData.EMAIL)).thenReturn(Optional.of(user));
+        when(users.findById(7L)).thenReturn(Optional.of(user));
+
+        Instant now = Instant.now();
+        session = TestData.refreshToken(user, "refresh-1", now, now.plusSeconds(3600), false);
+        when(tokens.findByTokenHashAndPurpose(SecureTokens.hash("refresh-1"), UserToken.Purpose.REFRESH))
+                .thenReturn(Optional.of(session));
+        when(tokens.isSessionActive(eq(session.getFamilyId()), eq(7L), eq(0), any())).thenReturn(true);
+        when(tokens.findSessions(eq(7L), any())).thenReturn(List.of(session));
+    }
+
+    @Test
+    void accessTokenNamesUserRoleSignInAndExpiresIn15Minutes() {
+        Jwt token = decoder.decode(accessToken());
+
+        assertThat(token.getClaimAsString("iss")).isEqualTo("dogworld");
+        assertThat(token.getSubject()).isEqualTo("7");
+        assertThat(token.getClaimAsString("email")).isEqualTo(TestData.EMAIL);
+        assertThat(token.getClaimAsString("role")).isEqualTo("USER");
+        assertThat(token.getClaimAsString("sid")).isEqualTo(session.getFamilyId().toString());
+        assertThat(token.getExpiresAt()).isEqualTo(token.getIssuedAt().plusSeconds(900));
+    }
+
+    // Each refusal below copies a token that works and changes one thing, so only that change can be the reason.
+
+    @Test
+    void copyOfValidTokenWithNothingChangedIsAccepted() throws Exception {
+        Jwt real = decoder.decode(accessToken());
+
+        String copy = sign(encoder, claims(real).build());
+
+        assertThat(getStatus("/api/v1/me", copy)).isEqualTo(200);
+    }
+
+    @Test
+    void expiredTokenGets401() throws Exception {
+        Jwt real = decoder.decode(accessToken());
+        String expired = sign(encoder, claims(real)
+                .issuedAt(Instant.now().minusSeconds(3600))
+                .expiresAt(Instant.now().minusSeconds(1800))
+                .build());
+
+        assertThat(getStatus("/api/v1/me", expired)).isEqualTo(401);
+    }
+
+    @Test
+    void tokenSignedWithAnotherSecretGets401() throws Exception {
+        Jwt real = decoder.decode(accessToken());
+        var otherKey = new SecretKeySpec("another-secret-that-is-also-long-enough".getBytes(), "HmacSHA256");
+
+        String forged = sign(NimbusJwtEncoder.withSecretKey(otherKey).build(), claims(real).build());
+
+        assertThat(getStatus("/api/v1/me", forged)).isEqualTo(401);
+    }
+
+    @Test
+    void tokenFromAnotherIssuerGets401() throws Exception {
+        Jwt real = decoder.decode(accessToken());
+
+        String other = sign(encoder, claims(real).issuer("someone-else").build());
+
+        assertThat(getStatus("/api/v1/me", other)).isEqualTo(401);
+    }
+
+    @Test
+    void userWhoEditsTheirRoleToOwnerGets401() throws Exception {
+        String token = accessToken();
+        String[] parts = token.split("\\.");
+        String payload = new String(Base64.getUrlDecoder().decode(parts[1]), StandardCharsets.UTF_8)
+                .replace("\"USER\"", "\"OWNER\"");
+        String edited = parts[0] + "." + base64(payload) + "." + parts[2];
+
+        assertThat(getStatus("/api/v1/admin/users", edited)).isEqualTo(401);
+    }
+
+    @Test
+    void unsignedTokenGets401() throws Exception {
+        String[] parts = accessToken().split("\\.");
+
+        String unsigned = base64("{\"alg\":\"none\"}") + "." + parts[1] + ".";
+
+        assertThat(getStatus("/api/v1/me", unsigned)).isEqualTo(401);
+    }
+
+    @Test
+    void userGets403OnAdminAddresses() throws Exception {
+        MockHttpServletResponse response = send(get("/api/v1/admin/users"), accessToken());
+
+        assertThat(response.getStatus()).isEqualTo(403);
+        assertThat(response.getContentAsString()).contains("\"code\":\"forbidden\"");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Role.class, names = {"OWNER", "ADMIN"})
+    void ownerAndAdminPassTheAdminRule(Role role) throws Exception {
+        ReflectionTestUtils.setField(user, "role", role);
+
+        // There is no admin endpoint yet, so "not found" means security let the request through.
+        assertThat(getStatus("/api/v1/admin/users", accessToken())).isEqualTo(404);
+    }
+
+    @Test
+    void tokenOfAnEndedSignInGets401Everywhere() throws Exception {
+        String token = accessToken();
+        when(tokens.isSessionActive(any(), any(), eq(0), any())).thenReturn(false);
+
+        assertThat(getStatus("/api/v1/me", token)).isEqualTo(401);
+        assertThat(getStatus("/api/v1/admin/users", token)).isEqualTo(401);
+    }
+
+    @Test
+    void signInReturnsAnAccessTokenThatWorks() throws Exception {
+        MockHttpServletResponse response = signIn(TestData.EMAIL, PASSWORD, false);
+        var saved = ArgumentCaptor.forClass(UserToken.class);
+        verify(tokens).save(saved.capture());
+        when(tokens.isSessionActive(eq(saved.getValue().getFamilyId()), eq(7L), eq(0), any())).thenReturn(true);
+
+        String accessToken = JsonPath.read(response.getContentAsString(), "$.accessToken");
+
+        assertThat(getStatus("/api/v1/me", accessToken)).isEqualTo(200);
+    }
+
+    @Test
+    void wrongPasswordAndUnknownEmailGetTheSameAnswer() throws Exception {
+        MockHttpServletResponse wrong = signIn(TestData.EMAIL, "wrong-password", false);
+        MockHttpServletResponse unknown = signIn("nobody@example.org", "wrong-password", false);
+
+        assertThat(wrong.getStatus()).isEqualTo(401);
+        assertThat(unknown.getStatus()).isEqualTo(401);
+        assertThat(unknown.getContentAsString()).isEqualTo(wrong.getContentAsString()).contains("signin.failed");
+    }
+
+    @Test
+    void sixthSignInAttemptForOneEmailGets429WithRetryAfter() throws Exception {
+        for (int attempt = 0; attempt < 5; attempt++) {
+            signIn("nobody@example.org", "wrong-password", false);
+        }
+
+        MockHttpServletResponse response = signIn("nobody@example.org", "wrong-password", false);
+
+        assertThat(response.getStatus()).isEqualTo(429);
+        assertThat(response.getHeader("Retry-After")).isNotNull();
+        assertThat(response.getContentAsString()).contains("too_many_requests");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"signin, 10", "signup, 10", "verify-email, 10", "reset-request, 10", "reset, 10", "refresh, 60"})
+    void eachAddressLimitsAttemptsFromOneNetworkAddress(String endpoint, int limit) throws Exception {
+        // A different email and token each time, so only the network address is counted.
+        String body = "{\"email\":\"n%d@example.org\",\"password\":\"purple-kettle-runs-far\",\"displayName\":\"N\","
+                + "\"adult\":true,\"privacyAccepted\":true,\"token\":\"t%d\"}";
+        for (int i = 0; i < limit; i++) {
+            assertThat(post("/api/v1/auth/" + endpoint, body.formatted(i, i)).getStatus()).isNotEqualTo(429);
+        }
+
+        assertThat(post("/api/v1/auth/" + endpoint, body.formatted(limit, limit)).getStatus()).isEqualTo(429);
+    }
+
+    @Test
+    void refreshCookieIsHiddenFromScriptsSecureAndSentOnlyToAuthAddresses() throws Exception {
+        Cookie cookie = signIn(TestData.EMAIL, PASSWORD, false).getCookie(AuthController.COOKIE);
+
+        assertThat(cookie.isHttpOnly()).isTrue();
+        assertThat(cookie.getSecure()).isTrue();
+        assertThat(cookie.getAttribute("SameSite")).isEqualTo("Strict");
+        assertThat(cookie.getPath()).isEqualTo("/api/v1/auth");
+    }
+
+    @Test
+    void withRememberMeTheCookieIsKeptFor30Days() throws Exception {
+        Cookie cookie = signIn(TestData.EMAIL, PASSWORD, true).getCookie(AuthController.COOKIE);
+
+        assertThat(cookie.getMaxAge()).isEqualTo(30 * 24 * 60 * 60);
+    }
+
+    @Test
+    void withoutRememberMeTheBrowserForgetsTheCookieOnClose() throws Exception {
+        Cookie cookie = signIn(TestData.EMAIL, PASSWORD, false).getCookie(AuthController.COOKIE);
+
+        assertThat(cookie.getMaxAge()).isEqualTo(-1);
+    }
+
+    @Test
+    void reusedRefreshCookieGets401AndRevokesTheSignIn() throws Exception {
+        MockHttpServletResponse first = refresh("refresh-1");
+        MockHttpServletResponse again = refresh("refresh-1");
+
+        assertThat(first.getStatus()).isEqualTo(200);
+        assertThat(first.getCookie(AuthController.COOKIE).getValue()).isNotEqualTo("refresh-1");
+        assertThat(again.getStatus()).isEqualTo(401);
+        verify(tokens).deleteFamily(session.getFamilyId());
+    }
+
+    @Test
+    void signOutDeletesTheSignInAndClearsTheCookie() throws Exception {
+        MockHttpServletResponse response = perform(MockMvcRequestBuilders.post("/api/v1/auth/signout")
+                .cookie(new Cookie(AuthController.COOKIE, "refresh-1")));
+
+        assertThat(response.getStatus()).isEqualTo(204);
+        assertThat(response.getCookie(AuthController.COOKIE).getMaxAge()).isZero();
+        verify(tokens).deleteFamily(session.getFamilyId());
+    }
+
+    @Test
+    void signingInAgainInTheSameBrowserEndsThePreviousSignIn() throws Exception {
+        perform(MockMvcRequestBuilders.post("/api/v1/auth/signin")
+                .cookie(new Cookie(AuthController.COOKIE, "refresh-1"))
+                .contentType("application/json")
+                .content("{\"email\":\"%s\",\"password\":\"%s\"}".formatted(TestData.EMAIL, PASSWORD)));
+
+        verify(tokens).deleteFamily(session.getFamilyId());
+    }
+
+    @Test
+    void signOutEverywhereNeedsSignInAndRevokesEveryRefreshToken() throws Exception {
+        assertThat(perform(MockMvcRequestBuilders.post("/api/v1/auth/signout-all")).getStatus()).isEqualTo(401);
+        verify(tokens, never()).deleteByPurpose(any(), any());
+
+        MockHttpServletResponse response =
+                send(MockMvcRequestBuilders.post("/api/v1/auth/signout-all"), accessToken());
+
+        assertThat(response.getStatus()).isEqualTo(204);
+        verify(tokens).deleteByPurpose(7L, UserToken.Purpose.REFRESH);
+    }
+
+    @Test
+    void deviceListMarksThisDeviceAndHidesTheTokenHash() throws Exception {
+        String list = send(get("/api/v1/me/sessions"), accessToken()).getContentAsString();
+
+        assertThat((boolean) JsonPath.read(list, "$[0].current")).isTrue();
+        assertThat((String) JsonPath.read(list, "$[0].ip")).isEqualTo("203.0.113.x");
+        assertThat(list).doesNotContain(SecureTokens.hash("refresh-1"));
+    }
+
+    @Test
+    void signingOutSomeoneElsesDeviceGets404() throws Exception {
+        UUID someoneElses = UUID.randomUUID();
+
+        MockHttpServletResponse response =
+                send(MockMvcRequestBuilders.delete("/api/v1/me/sessions/" + someoneElses), accessToken());
+
+        assertThat(response.getStatus()).isEqualTo(404);
+        // Only ever asked for the signed-in user's own sign-ins.
+        verify(tokens).deleteSession(7L, someoneElses);
+    }
+
+    @Test
+    void signingOutOwnOtherDeviceGets204() throws Exception {
+        UUID other = UUID.randomUUID();
+        when(tokens.deleteSession(7L, other)).thenReturn(1);
+
+        assertThat(send(MockMvcRequestBuilders.delete("/api/v1/me/sessions/" + other), accessToken()).getStatus())
+                .isEqualTo(204);
+    }
+
+    @Test
+    void signUpGivesTheSameAnswerForNewAndExistingEmails() throws Exception {
+        MockHttpServletResponse fresh = signUp("new@example.org", PASSWORD, true, true);
+        MockHttpServletResponse existing = signUp(TestData.EMAIL, PASSWORD, true, true);
+
+        assertThat(fresh.getStatus()).isEqualTo(202);
+        assertThat(existing.getStatus()).isEqualTo(202);
+        assertThat(existing.getContentAsString()).isEqualTo(fresh.getContentAsString());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"false, true", "true, false"})
+    void signUpWithoutBothConfirmationsGets400AndSavesNothing(boolean adult, boolean privacy) throws Exception {
+        assertThat(signUp("new@example.org", PASSWORD, adult, privacy).getStatus()).isEqualTo(400);
+
+        verify(users, never()).save(any());
+    }
+
+    @Test
+    void weakPasswordGets400WithACodeThePageCanTranslate() throws Exception {
+        MockHttpServletResponse response = signUp("new@example.org", "password123", true, true);
+
+        assertThat(response.getStatus()).isEqualTo(400);
+        assertThat(response.getContentType()).startsWith("application/problem+json");
+        assertThat(response.getContentAsString()).contains("password.too_common");
+    }
+
+    @Test
+    void anotherWebsiteCannotRefresh() throws Exception {
+        MockHttpServletResponse refused = perform(MockMvcRequestBuilders.post("/api/v1/auth/refresh")
+                .header("Origin", "https://evil.example")
+                .cookie(new Cookie(AuthController.COOKIE, "refresh-1")));
+
+        assertThat(refused.getStatus()).isEqualTo(403);
+        assertThat(session.isUsed()).isFalse();
+    }
+
+    @Test
+    void anotherWebsiteCannotSignTheUserOut() throws Exception {
+        MockHttpServletResponse refused = perform(MockMvcRequestBuilders.post("/api/v1/auth/signout")
+                .header("Origin", "https://evil.example")
+                .cookie(new Cookie(AuthController.COOKIE, "refresh-1")));
+
+        assertThat(refused.getStatus()).isEqualTo(403);
+        verify(tokens, never()).deleteFamily(any());
+    }
+
+    @Test
+    void anotherWebsiteCannotSignTheBrowserIn() throws Exception {
+        MockHttpServletResponse refused = perform(MockMvcRequestBuilders.post("/api/v1/auth/signin")
+                .header("Origin", "https://evil.example")
+                .contentType("application/json")
+                .content("{\"email\":\"%s\",\"password\":\"%s\"}".formatted(TestData.EMAIL, PASSWORD)));
+
+        assertThat(refused.getStatus()).isEqualTo(403);
+        assertThat(refused.getCookie(AuthController.COOKIE)).isNull();
+    }
+
+    @Test
+    void ourOwnPagesMayCallTheCookieAddresses() throws Exception {
+        MockHttpServletResponse response = perform(MockMvcRequestBuilders.post("/api/v1/auth/refresh")
+                .header("Origin", "http://localhost")
+                .cookie(new Cookie(AuthController.COOKIE, "refresh-1")));
+
+        assertThat(response.getStatus()).isEqualTo(200);
+    }
+
+    private String accessToken() {
+        return jwtService.accessToken(user, session.getFamilyId());
+    }
+
+    private MockHttpServletResponse signIn(String email, String password, boolean rememberMe) throws Exception {
+        return post("/api/v1/auth/signin",
+                "{\"email\":\"%s\",\"password\":\"%s\",\"rememberMe\":%s}".formatted(email, password, rememberMe));
+    }
+
+    private MockHttpServletResponse signUp(String email, String password, boolean adult, boolean privacy)
+            throws Exception {
+        return post("/api/v1/auth/signup",
+                "{\"email\":\"%s\",\"password\":\"%s\",\"displayName\":\"N\",\"adult\":%s,\"privacyAccepted\":%s}"
+                        .formatted(email, password, adult, privacy));
+    }
+
+    private MockHttpServletResponse refresh(String cookie) throws Exception {
+        return perform(MockMvcRequestBuilders.post("/api/v1/auth/refresh")
+                .cookie(new Cookie(AuthController.COOKIE, cookie)));
+    }
+
+    private MockHttpServletResponse post(String path, String json) throws Exception {
+        return perform(MockMvcRequestBuilders.post(path).contentType("application/json").content(json));
+    }
+
+    private int getStatus(String path, String accessToken) throws Exception {
+        return send(get(path), accessToken).getStatus();
+    }
+
+    private MockHttpServletResponse send(MockHttpServletRequestBuilder request, String accessToken) throws Exception {
+        return perform(request.header("Authorization", "Bearer " + accessToken));
+    }
+
+    private MockHttpServletResponse perform(MockHttpServletRequestBuilder request) throws Exception {
+        return mvc.perform(request).andReturn().getResponse();
+    }
+
+    private static JwtClaimsSet.Builder claims(Jwt token) {
+        return JwtClaimsSet.builder().claims(claims -> claims.putAll(token.getClaims()));
+    }
+
+    private static String sign(JwtEncoder encoder, JwtClaimsSet claims) {
+        JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
+        return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
+    }
+
+    private static String base64(String text) {
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(text.getBytes(StandardCharsets.UTF_8));
+    }
+}

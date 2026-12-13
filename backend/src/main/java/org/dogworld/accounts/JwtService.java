@@ -1,6 +1,8 @@
 package org.dogworld.accounts;
 
+import java.time.Clock;
 import java.time.Instant;
+import java.util.UUID;
 
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -15,14 +17,17 @@ class JwtService {
 
     private final JwtEncoder encoder;
     private final JwtProperties properties;
+    private final Clock clock;
 
-    JwtService(JwtEncoder encoder, JwtProperties properties) {
+    JwtService(JwtEncoder encoder, JwtProperties properties, Clock clock) {
         this.encoder = encoder;
         this.properties = properties;
+        this.clock = clock;
     }
 
-    String accessToken(AppUser user) {
-        Instant now = Instant.now();
+    /** The sid claim names the sign-in, so that signing it out stops this token too. */
+    String accessToken(AppUser user, UUID sessionId) {
+        Instant now = clock.instant();
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer(properties.issuer())
                 .subject(user.getId().toString())
@@ -31,6 +36,7 @@ class JwtService {
                 .claim("email", user.getEmail())
                 .claim("role", user.getRole().name())
                 .claim("tv", user.getTokenVersion())
+                .claim("sid", sessionId.toString())
                 .build();
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();

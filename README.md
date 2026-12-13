@@ -10,7 +10,7 @@ Plan and progress: [docs/Plan.md](docs/Plan.md) and [docs/Phase1.md](docs/Phase1
 - The latest Gradle, installed locally (there is no Gradle wrapper; the build refuses versions older than `minimumGradleVersion` in `gradle.properties`). Below, `gradle` means `$GRADLE_HOME/bin/gradle`.
 - Node.js 24 or newer, with npm
 - PostgreSQL 18 or 19
-- Docker, for the database tests (they are skipped without it)
+- Docker, only for `gradle :backend:integrationTest` (and the database below)
 
 ## Create the local database
 
@@ -43,6 +43,7 @@ The password `dogworld` is for local development only.
 | `DOGWORLD_DB_URL` | Database address | `jdbc:postgresql://localhost:5432/dogworld` |
 | `DOGWORLD_DB_USER` | Database user | `dogworld` |
 | `DOGWORLD_DB_PASSWORD` | Database password | `dogworld` |
+| `DOGWORLD_PUBLIC_URL` | Address used in email links | `http://localhost:8080` |
 | `DOGWORLD_MEDIA_DIR` | Uploaded files (not used yet) | `media` |
 | `DOGWORLD_BOOTSTRAP_OWNER_EMAIL`, `DOGWORLD_BOOTSTRAP_OWNER_PASSWORD` | First OWNER account, created at startup while there is none (password of 10 characters or more) | none |
 | `DOGWORLD_JWT_SECRET` | Signs access tokens, at least 32 bytes (`openssl rand -base64 48`) | a random one at each start |
@@ -55,7 +56,13 @@ Outside the `dev` profile the three database variables and `DOGWORLD_JWT_SECRET`
 gradle build
 ```
 
-This runs the backend and frontend tests and the lint checks, and makes `backend/build/libs/dogworld-<version>.jar`.
+This runs the backend and frontend unit tests and the lint checks, and makes `backend/build/libs/dogworld-<version>.jar`. No database is needed.
+
+To check that the app starts and the migrations run on a real PostgreSQL (needs Docker):
+
+```bash
+gradle :backend:integrationTest
+```
 
 ## Run
 
@@ -77,13 +84,9 @@ gradle :frontend:dev
 
 ## Sign in
 
-There is no sign-in page yet; the API works. Start the app with the two bootstrap variables set, then:
+Open http://localhost:8080 (or 5173 in development) and choose Sign in, or create an account. No email is sent yet: with the `dev` profile the verification and reset links are written to the application log. With `gradle :frontend:dev`, set `DOGWORLD_PUBLIC_URL=http://localhost:5173` so the links open the dev server.
 
-```bash
-curl -i -H 'Content-Type: application/json' -d '{"email":"you@example.org","password":"your-password","rememberMe":true}' http://localhost:8080/api/v1/auth/signin
-```
-
-The reply holds the access token (send it as `Authorization: Bearer <token>`) and sets the refresh cookie for `/api/v1/auth/refresh` and `/api/v1/auth/signout`.
+To get an OWNER account, start the app once with the two bootstrap variables set.
 
 ## Database migrations
 

@@ -23,6 +23,12 @@ server:
     enabled: true
 
 dogworld:
+  # The address used in links sent by email. Never taken from the request, which can be faked.
+  public-url: ${DOGWORLD_PUBLIC_URL:http://localhost:8080}
+  email:
+    # Write emails, links included, to the log. For dev and test only.
+    log-links: false
+  privacy-notice-version: 2026-12-13-draft
   media-dir: ${DOGWORLD_MEDIA_DIR:media}
   # The first OWNER account is created from these two, only while no OWNER exists.
   bootstrap-owner-email: ${DOGWORLD_BOOTSTRAP_OWNER_EMAIL:}
@@ -35,6 +41,8 @@ dogworld:
     # How long sign-in lasts with and without "remember me".
     refresh-ttl: 30d
     short-refresh-ttl: 1d
+    # Even a remembered sign-in ends after this long.
+    max-session: 90d
     secure-cookie: true
     allow-random-secret: false
 
@@ -58,6 +66,8 @@ dogworld:
     allow-random-secret: true
     # The dev server has no HTTPS.
     secure-cookie: false
+  email:
+    log-links: true
 
 logging:
   level:
@@ -68,7 +78,7 @@ spring:
   config:
     activate:
       on-profile: test
-# The tests get their database from Testcontainers.
+# Unit tests use no database; integrationTest gets one from Testcontainers.
 dogworld:
   jwt:
     allow-random-secret: true

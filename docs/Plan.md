@@ -27,6 +27,7 @@ Related documents (drafts written during ideation and design):
 8. After each code or config change, write or update the related unit tests and test by running the app where possible.
 9. Code runs on Rishi's local Linux machine or a managed Linux VPS, both likely Ubuntu.
 10. Focus on performance and efficient code at all times.
+11. Write every test to check real behaviour, never only to make it pass or to raise line coverage. Unit tests mock the database, storage, files and other external dependencies with Mockito. Details in `AGENTS.md` (Testing).
 
 ## 1. Vision, mission, principles
 
@@ -147,6 +148,9 @@ Hard date: DPDP duties start **13 May 2027**. Accounts and stored personal data 
 | 2026-12-13 | Auth: email + password; JWT access tokens (15 min) + rotating refresh tokens in HttpOnly cookie; stateless; Spring Session removed; Google sign-in later, optional. |
 | 2026-12-13 | The first OWNER is created from `DOGWORLD_BOOTSTRAP_OWNER_EMAIL` and `DOGWORLD_BOOTSTRAP_OWNER_PASSWORD`, so no password is ever written to a log. |
 | 2026-12-13 | Gradle build files in simple Groovy DSL, no Kotlin DSL; no wrapper; always the latest Gradle distribution, enforced by `minimumGradleVersion`. |
+| 2026-12-13 | Tests check behaviour, not coverage (project rule 11). |
+| 2026-12-13 | Unit tests use Mockito for the database, storage, files and other external dependencies; no real database in unit tests; optional integrationTest task for migrations. |
+| 2026-12-13 | Sessions: "remember me" 30 days, otherwise 1 day and until the browser closes; every sign-in ends after 90 days. Every signed-in request checks that the sign-in is still active, so sign out, password change and reset take effect at once. |
 
 ## 6. Architecture
 
@@ -161,7 +165,7 @@ Hard date: DPDP duties start **13 May 2027**. Accounts and stored personal data 
 - Jobs: Spring scheduling plus a database outbox; no extra infrastructure.
 - Media: `MediaStorage` interface (`put`, `get`, `delete`, `signedUrl`); `LocalDiskStorage` now (folder outside the jar, e.g. `/var/dogworld/media`), `S3Storage` later. Random file names, type check by content, size caps, WebP resizing, EXIF location stripped, private folder for sensitive files, nightly backups.
 - Money (Phase 3): integer paise, ledger entries, RazorPay webhooks as source of truth.
-- Testing: JUnit 5, Testcontainers (real Postgres), Vitest, Playwright.
+- Testing: JUnit 5 and Mockito (no real database in unit tests), one optional Testcontainers `integrationTest` for start-up and migrations, Vitest, Playwright.
 - Dependency updates: Gradle versions plugin (`dependencyUpdates`) and `npm outdated`, run every session (project rule 3).
 - Ops (later, Ubuntu): systemd service behind Caddy or Nginx with automatic HTTPS; nightly database and media backups to off-site storage (encrypted).
 

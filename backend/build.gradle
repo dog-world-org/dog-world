@@ -43,8 +43,18 @@ tasks.withType(JavaCompile).configureEach {
     options.compilerArgs.add('-parameters')
 }
 
+// `gradle build` runs the unit tests only. They need no database.
 tasks.named('test') {
-    useJUnitPlatform()
+    useJUnitPlatform { excludeTags 'integration' }
+}
+
+// Run by choice: does the app start, and do the migrations apply, on a real PostgreSQL? Needs Docker.
+tasks.register('integrationTest', Test) {
+    group = 'verification'
+    description = 'Starts the app against a real PostgreSQL in Docker.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform { includeTags 'integration' }
 }
 
 tasks.named('bootRun') {

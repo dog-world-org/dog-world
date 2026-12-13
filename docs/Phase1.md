@@ -80,13 +80,14 @@ Enforcement:
 - Medical articles can only be published with a vet reviewer and review date set.
 
 Sign-in details:
-- Passwords at least 10 characters, checked against a leaked-password list (local list, no external call), hashed with Argon2id (Spring Security `Argon2PasswordEncoder`).
+- Passwords at least 10 characters, checked against a local list of common passwords (no external call; a small list for now, see PENDING 4), hashed with Argon2id (Spring Security `Argon2PasswordEncoder`).
 - Email verification link valid 24 hours; reset link valid 30 minutes; single-use tokens stored hashed.
 - 5 wrong passwords lock the account for 15 minutes; rate limiting on auth endpoints as well.
-- Access token: JWT signed with HS256 (`DOGWORLD_JWT_SECRET`, at least 32 bytes), 15 minutes, claims `iss` (dogworld), `sub` (user id), `email`, `role`, `tv` (token version), `iat`, `exp`. The frontend keeps it in memory only (never localStorage) and sends `Authorization: Bearer`. The `role` claim becomes `ROLE_<role>`.
+- Access token: JWT signed with HS256 (`DOGWORLD_JWT_SECRET`, at least 32 bytes), 15 minutes, claims `iss` (dogworld), `sub` (user id), `email`, `role`, `tv` (token version), `sid` (sign-in id), `iat`, `exp`. The frontend keeps it in memory only (never localStorage) and sends `Authorization: Bearer`. The `role` claim becomes `ROLE_<role>`.
 - Refresh token: random 256 bits; only its SHA-256 hash is stored (`user_token`, purpose REFRESH). Sent as cookie `dogworld_refresh`: HttpOnly, SameSite=Strict, Secure (except dev), path `/api/v1/auth`. Lasts 30 days with "remember me", otherwise 1 day and until the browser closes. Each use replaces it; using an old one again deletes the whole family. The frontend must run only one refresh at a time.
-- Sign out deletes the current family. Sign out everywhere deletes all of them and raises `app_user.token_version`. Disabling a user, changing a role or resetting a password must do the same (PENDING 5).
-- Admin endpoints check the user, role and `token_version` in the database on every call, so revocation is immediate there. Other endpoints accept an access token until it expires.
+- Sign out deletes the current family. Sign out everywhere deletes all of them and raises `app_user.token_version`. A password reset does the same; a password change keeps the current sign-in and ends the others. Disabling a user or changing a role must end their sign-ins too (PENDING 5).
+- A sign-in ends after 90 days even with "remember me". The account page lists signed-in devices (browser type and shortened IP address) and can end each one.
+- Every request with an access token checks in the database that its sign-in is still active (claim `sid`), the user is ACTIVE and `tv` matches, so revocation is immediate everywhere. The role comes from the token, so a role change must raise `token_version`.
 - Google sign-in: later, optional. If added it must issue the same pair of tokens.
 - Two-step verification (TOTP) is deferred to Phase 2 (decision 2026-12-13). Until then, OWNER and ADMIN accounts rely on strong passwords and lock-out.
 - No server sessions (`STATELESS`). CSRF protection is off: API calls use the Bearer header, and the cookie endpoints rely on SameSite=Strict plus an `Origin` header check.
@@ -100,8 +101,8 @@ Content tables also have `status` (DRAFT, IN_REVIEW, PUBLISHED, ARCHIVED), `crea
 
 | # | Table | Key fields |
 | --- | --- | --- |
-| 1 | `app_user` | email (citext, unique), password_hash, display_name, role (OWNER, ADMIN, USER), status (ACTIVE, DISABLED, DELETED), token_version, email_verified_at, saved_items (JSONB list of {type, id}), adult_confirmed_at, last_login_at, failed_logins, locked_until |
-| 2 | `user_token` | user_id, purpose (VERIFY_EMAIL, RESET_PASSWORD, REFRESH), token_hash, expires_at, used_at, family_id and remember_me (REFRESH only) |
+| 1 | `app_user` | email (citext, unique), password_hash, display_name, role (OWNER, ADMIN, USER), status (ACTIVE, DISABLED, DELETED), token_version, email_verified_at, saved_items (JSONB list of {type, id}), adult_confirmed_at, privacy_notice_version, privacy_accepted_at, last_login_at, failed_logins, locked_until |
+| 2 | `user_token` | user_id, purpose (VERIFY_EMAIL, RESET_PASSWORD, REFRESH), token_hash, expires_at, used_at; REFRESH only: family_id, remember_me, user_agent, ip (shortened), session_started_at. Expired rows are deleted nightly. |
 | 3 | `article` | slug, kind (FIRST_AID, LAW_GUIDE, GENERAL), title, summary, situation, red_flags (JSONB list), body_md, reviewer (JSONB: name, registration_no, council), reviewed_at, sources (JSONB list), locale, search_vector |
 | 4 | `food_item` | name, aliases (text[]), verdict (SAFE, CAUTION, TOXIC), why, symptoms, article_id, search_vector |
 | 5 | `breed` | slug, name, is_indian, size, weight_kg (JSONB min/max), lifespan_years (JSONB min/max), energy, coat, climate_fit, apartment_fit, tabs (JSONB: overview, health, food, care, india as Markdown), health_items (JSONB list of {kind: PRONE_DISEASE/ALLERGY/RISKY_FOOD, name, notes}), photos (JSONB), sources (JSONB), search_vector |
@@ -137,8 +138,8 @@ dog-world/
 - No Gradle wrapper. Run with local Gradle: `$GRADLE_HOME/bin/gradle <task>` (or `gradle` if on PATH).
 - Key tasks: `dependencyUpdates` (Gradle versions plugin), `build`, `test`, `:backend:bootRun`, `:backend:bootJar` (includes frontend build), `:frontend:npmInstall`, `:frontend:frontendBuild`, `:frontend:dev`, `:frontend:frontendTest`, `:frontend:lint`, `:frontend:outdated`, `:db:flywayMigrate`, `:db:flywayInfo`, `:db:flywayClean` (dev only), `:db:flywayValidate`.
 - Final artifact: `backend/build/libs/dogworld-<version>.jar`, run with `java -jar`.
-- Spring profiles: `dev` (local Postgres, log email sender, verbose logs), `test` (Testcontainers), `prod` (env vars only).
-- Config via environment variables: `DOGWORLD_DB_URL`, `DOGWORLD_DB_USER`, `DOGWORLD_DB_PASSWORD`, `DOGWORLD_MEDIA_DIR`, `DOGWORLD_BOOTSTRAP_OWNER_EMAIL`, `DOGWORLD_BOOTSTRAP_OWNER_PASSWORD`, `DOGWORLD_JWT_SECRET` (required outside dev and test).
+- Spring profiles: `dev` (local Postgres, log email sender, verbose logs), `test` (integrationTest only), `prod` (env vars only).
+- Config via environment variables: `DOGWORLD_DB_URL`, `DOGWORLD_DB_USER`, `DOGWORLD_DB_PASSWORD`, `DOGWORLD_MEDIA_DIR`, `DOGWORLD_BOOTSTRAP_OWNER_EMAIL`, `DOGWORLD_BOOTSTRAP_OWNER_PASSWORD`, `DOGWORLD_JWT_SECRET` (required outside dev and test), `DOGWORLD_PUBLIC_URL` (the address used in email links).
 - Spring serves `index.html` for non-API, non-static routes so React Router works. API under `/api/v1`.
 - Code style (project rule 6): plain controllers, services and repositories; no clever abstractions; short methods; clear names; comments only where the why is not obvious.
 - Performance (project rule 10): paginate every list endpoint; avoid N+1 queries (fetch joins or projections); HTTP caching and gzip/brotli for static assets; cache public read-mostly content (Caffeine) and evict on publish; frontend code-splitting by route.
@@ -148,9 +149,10 @@ dog-world/
 ## 6. API sketch (Phase 1)
 
 - Public: `GET /api/v1/articles`, `/articles/{slug}`, `/foods?q=`, `/breeds`, `/breeds/{slug}`, `/directory?type=&openNow=&lat=&lng=`, `/directory/{slug}`, `/feeding-spots?city=`, `/ngos`, `/shop-links`, `/search?q=`, `/cities`, `/settings/public`.
-- Auth: `POST /api/v1/auth/signup`, `/auth/signin`, `/auth/refresh`, `/auth/signout`, `/auth/signout-everywhere`, `/auth/verify-email`, `/auth/reset-request`, `/auth/reset`, `GET /auth/me`.
+- Auth: `POST /api/v1/auth/signup`, `/auth/signin`, `/auth/refresh`, `/auth/signout`, `/auth/signout-all`, `/auth/verify-email`, `/auth/reset-request`, `/auth/reset`.
+- Signed in: `GET/PUT /api/v1/me`, `POST /me/password`, `POST /me/resend-verification`, `GET /me/sessions`, `DELETE /me/sessions/{id}`.
 - Health Card (owner only): `GET/POST /api/v1/me/dogs`, `GET/PUT/DELETE /api/v1/me/dogs/{id}`, `GET /api/v1/me/dogs/due-soon`.
-- User: `GET/PUT /api/v1/me`, `/me/saved`, `POST /me/suggestions`, `GET /me/export`, `DELETE /me`.
+- User, later: `/me/saved`, `POST /me/suggestions`, `GET /me/export`, `DELETE /me`.
 - Admin (OWNER/ADMIN): CRUD for each content type under `/api/v1/admin/...`, publish/unpublish, revisions, suggestions review, users and roles, settings. No API for rescue `dog` records or placements in Phase 1.
 
 ## 7. Launch content targets
@@ -171,7 +173,11 @@ dog-world/
 - [x] Plan.md and Phase1.md written
 - [x] AGENTS.md (with CLAUDE.md importing it) written
 - [x] 2026-12-13: Skeleton project (PENDING item 1): Gradle multi-module (db, backend, frontend), latest versions, update check tasks, one jar; `gradle build` passes and the jar runs against PostgreSQL 19
-- [x] 2026-12-13: JWT auth: `app_user` and `user_token` (V2), sign-in, refresh with rotation and reuse detection, sign out, sign out everywhere, lock-out, `/auth/me`, first OWNER at startup, admin URL rule
+- [x] 2026-12-13: JWT auth: `app_user` and `user_token` (V2), sign-in, refresh with rotation and reuse detection, sign out, sign out everywhere, lock-out, first OWNER at startup, admin URL rule
+- [x] 2026-12-13: Sign-up, email verification, password reset and change, password rules, privacy notice acceptance, signed-in devices (V3) (PENDING item 4, except the full leaked-password list)
+- [x] 2026-12-13: Rate limiting on auth endpoints (PENDING item 6)
+- [x] 2026-12-13: Sign-up, sign-in with "remember me", verify, reset, My account (profile, password, devices) and sign out in the web app (PENDING item 9)
+- [x] 2026-12-13: Behaviour tests with Mockito and Vitest; `integrationTest` task for start-up and migrations
 
 ## 9. PENDING
 
@@ -179,11 +185,9 @@ Order is the build order. Days are rough. Item numbers are kept when an item mov
 
 2. [ ] Local setup docs: PostgreSQL database and user, env vars, how to run (day 1)
 3. [ ] Next Flyway migration: suggestion, content_revision, media_file, site_setting (`app_user` and `user_token` are done) (day 1-2)
-4. [ ] Accounts backend, the rest: sign-up, email verification (link logged), password reset and change, leaked-password list (day 2)
+4. [ ] Accounts, the rest: replace the small hand-made common-password list with a full leaked-password list (needs a download Rishi approves)
 5. [ ] RBAC: permissions, AccessPolicy, OWNER/ADMIN protections, full tests (day 2-3)
-6. [ ] Rate limiting on auth endpoints (day 3)
-8. [ ] Frontend shell: layout, header with Emergency button, footer, bottom bar, routing, theme (colours, dark mode), i18n setup (day 3-4)
-9. [ ] Sign-in and sign-up pages (access token in memory, one refresh at a time) and My account (day 4)
+8. [ ] Frontend shell, the rest: footer, bottom bar, menu, search, theme (colours, dark mode). Header with Emergency button, routing and i18n are done (day 3-4)
 10. [ ] Next Flyway migration: article, food_item, breed, place, dog, shop_link + search indexes (day 4)
 11. [ ] Health Card: dog records, vaccine and parasite schedules, due-soon list, printable card, tests (day 5)
 12. [ ] Admin panel: dashboard, editors with Markdown preview, publish flow, revisions, users and roles (day 5-6)
@@ -191,7 +195,7 @@ Order is the build order. Days are rough. Item numbers are kept when an item mov
 14. [ ] Media upload with LocalDiskStorage (resize to WebP, strip EXIF) (day 7)
 15. [ ] PWA: installable, offline cache for emergency and first aid (day 8)
 16. [ ] Seed content entered via admin (Rishi + vets) (parallel, day 4-10)
-17. [ ] Tests: backend unit and Testcontainers, frontend Vitest, Playwright for key flows (ongoing, finish day 9)
+17. [ ] Tests: JUnit 5 with Mockito and Vitest with each feature (ongoing); Playwright for key flows (not started, finish day 9)
 18. [ ] Accessibility and performance pass (WCAG 2.2 AA, Lighthouse 90+) (day 9-10)
 19. [ ] Legal pages text: terms, privacy notice (DPDP-ready), grievance officer, medical disclaimer, affiliate disclosure (day 9)
 20. [ ] Verify directory entries and helplines (1533 under GBA, CARE numbers, 24x7 claims) (Rishi, parallel)
@@ -241,8 +245,12 @@ Order is the build order. Days are rough. Item numbers are kept when an item mov
 - **Gradle 10:** the build prints a deprecation warning (`Project.getProperties`) that comes from a plugin, not our scripts.
 - **JWT secret:** anyone who has `DOGWORLD_JWT_SECRET` can make a token for any user. Keep it out of git and logs, use a different one per environment, and changing it signs everyone out of their access tokens.
 - **Stolen tokens:** the access token is short-lived and kept in memory; the refresh cookie cannot be read by scripts, rotates, and reuse ends that sign-in.
-- **Access token revocation:** only admin endpoints check `token_version`; elsewhere a token works until it expires (15 minutes). Check it too on any endpoint where that matters.
-- **Lock-out can be abused** to keep someone out by guessing wrongly on purpose; rate limiting (PENDING 6) reduces this.
+- **Revocation costs a query:** every signed-in request checks the sign-in in the database. Fine for one server.
+- **Repository queries are not in the unit tests:** tests mock the database, and `integrationTest` only checks start-up and migrations. A wrong query (sessions, sign out, clean-up) would pass `gradle build`; check those flows in the running app after changing one.
+- **A reload in the middle of a refresh** can leave the browser with a used cookie, which ends that sign-in; the person signs in again.
+- **No email is sent outside dev:** links are only written to the log in dev and test. A real email provider is needed before going live.
+- **Unverified email has no limits yet:** nothing that needs a verified email exists so far.
+- **Lock-out can be abused** to keep someone out by guessing wrongly on purpose; rate limiting reduces this. Rate limit counts are held in memory and reset on restart.
 - **Behind a proxy (prod):** Caddy or Nginx must pass the original Host and protocol, or the Origin check refuses sign-in.
 - **bootRun does not serve the React pages** unless the frontend was built into the jar; use `:frontend:dev` while developing.
 
@@ -268,13 +276,13 @@ Recorded 2026-12-13 on WolferHQ.
 | Node.js | 24.12.0 (LTS) | 26.15.0 is the newest LTS |
 | npm | 11.12.1 | |
 | Docker | 29.8.1 | |
-| PostgreSQL | 19.0 (Docker image `postgres:19`) | used by tests; no local server installed |
+| PostgreSQL | 19.0 (Docker image `postgres:19`) | used by `integrationTest` and app checks; no local server installed |
 | Spring Boot | 4.2.0 | brings Spring Framework 7.1.0, Spring Security 7.2.0, Hibernate 7.4.15 |
 | Spring Modulith | 2.2.0 | |
 | Flyway (library and Gradle plugin) | 13.14.0 | |
 | PostgreSQL JDBC driver | 42.7.15 | |
 | Bouncy Castle (bcprov-jdk18on) | 1.87 | needed for Argon2id |
-| Testcontainers | 2.0.5 | |
+| Testcontainers | 2.0.5 | `integrationTest` only |
 | Gradle versions plugin | 0.67.0 | new plugin id `io.github.ben-manes.versions` |
 | Gradle node plugin | 7.1.0 | |
 | React / React DOM | 19.3.1 | |

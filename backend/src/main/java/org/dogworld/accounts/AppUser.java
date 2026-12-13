@@ -44,11 +44,17 @@ class AppUser {
 
     private Instant emailVerifiedAt;
 
+    private Instant adultConfirmedAt;
+
     private Instant lastLoginAt;
 
     private int failedLogins;
 
     private Instant lockedUntil;
+
+    private String privacyNoticeVersion;
+
+    private Instant privacyAcceptedAt;
 
     protected AppUser() {
     }
@@ -60,26 +66,47 @@ class AppUser {
         this.role = role;
     }
 
+    /** Sign-up requires the user to say they are 18 or older and to accept the privacy notice. */
+    void acceptPrivacyNotice(String version, Instant now) {
+        adultConfirmedAt = now;
+        privacyNoticeVersion = version;
+        privacyAcceptedAt = now;
+    }
+
+    void changePassword(String newPasswordHash) {
+        passwordHash = newPasswordHash;
+        failedLogins = 0;
+        lockedUntil = null;
+    }
+
+    void rename(String newDisplayName) {
+        displayName = newDisplayName;
+    }
+
+    boolean isEmailVerified() {
+        return emailVerifiedAt != null;
+    }
+
     boolean isActive() {
         return status == Status.ACTIVE;
     }
 
-    boolean isLocked() {
-        return lockedUntil != null && lockedUntil.isAfter(Instant.now());
+    boolean isLocked(Instant now) {
+        return lockedUntil != null && lockedUntil.isAfter(now);
     }
 
-    void loginFailed() {
+    void loginFailed(Instant now) {
         failedLogins++;
         if (failedLogins >= MAX_FAILED_LOGINS) {
-            lockedUntil = Instant.now().plus(LOCK_TIME);
+            lockedUntil = now.plus(LOCK_TIME);
             failedLogins = 0;
         }
     }
 
-    void loginSucceeded() {
+    void loginSucceeded(Instant now) {
         failedLogins = 0;
         lockedUntil = null;
-        lastLoginAt = Instant.now();
+        lastLoginAt = now;
     }
 
     /** Makes access tokens issued before now fail the admin check. */
@@ -87,8 +114,8 @@ class AppUser {
         tokenVersion++;
     }
 
-    void markEmailVerified() {
-        emailVerifiedAt = Instant.now();
+    void markEmailVerified(Instant now) {
+        emailVerifiedAt = now;
     }
 
     Long getId() {
@@ -101,6 +128,10 @@ class AppUser {
 
     String getPasswordHash() {
         return passwordHash;
+    }
+
+    String getDisplayName() {
+        return displayName;
     }
 
     Role getRole() {

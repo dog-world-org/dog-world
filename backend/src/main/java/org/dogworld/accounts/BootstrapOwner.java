@@ -1,5 +1,7 @@
 package org.dogworld.accounts;
 
+import java.time.Clock;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,12 +21,14 @@ class BootstrapOwner implements ApplicationRunner {
     private final PasswordEncoder passwords;
     private final String email;
     private final String password;
+    private final Clock clock;
 
-    BootstrapOwner(AppUserRepository users, PasswordEncoder passwords,
+    BootstrapOwner(AppUserRepository users, PasswordEncoder passwords, Clock clock,
             @Value("${dogworld.bootstrap-owner-email}") String email,
             @Value("${dogworld.bootstrap-owner-password}") String password) {
         this.users = users;
         this.passwords = passwords;
+        this.clock = clock;
         this.email = email;
         this.password = password;
     }
@@ -39,7 +43,7 @@ class BootstrapOwner implements ApplicationRunner {
             return;
         }
         AppUser owner = new AppUser(email, passwords.encode(password), "Owner", Role.OWNER);
-        owner.markEmailVerified();
+        owner.markEmailVerified(clock.instant());
         users.save(owner);
         log.info("Created the first OWNER account.");
     }

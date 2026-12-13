@@ -1,7 +1,12 @@
 {
   "header": {
     "title": "Dog World",
-    "emergency": "Emergency"
+    "emergency": "Emergency",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "account": "My account",
+    "admin": "Admin",
+    "signOutFailed": "Could not sign out. Check your connection and try again."
   },
   "home": {
     "heading": "Help for every dog",
@@ -15,5 +20,97 @@
   "emergency": {
     "heading": "Emergency",
     "placeholder": "Verified emergency contacts are not listed yet. Please call your nearest vet now."
+  },
+  "common": {
+    "loading": "Loading…",
+    "show": "Show",
+    "hide": "Hide"
+  },
+  "fields": {
+    "email": "Email",
+    "password": "Password",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "displayName": "Your name"
+  },
+  "strength": {
+    "tooShort": "Use at least 10 characters. A few unrelated words work well.",
+    "fair": "Okay. Longer is stronger.",
+    "strong": "Strong password."
+  },
+  "signIn": {
+    "heading": "Sign in",
+    "rememberMe": "Remember me",
+    "rememberMeHint": "Keep me signed in on this device for 30 days.",
+    "submit": "Sign in",
+    "forgot": "Forgot password?",
+    "create": "Create an account"
+  },
+  "signUp": {
+    "heading": "Create an account",
+    "adult": "I am 18 or older.",
+    "privacy": "I have read and accept the",
+    "privacyLink": "privacy notice",
+    "submit": "Create account",
+    "doneHeading": "Check your email",
+    "done": "If this email is new to Dog World, we have sent a link to verify it. If you already have an account, sign in or reset your password."
+  },
+  "verify": {
+    "heading": "Verify your email",
+    "submit": "Verify my email",
+    "done": "Your email is verified."
+  },
+  "reset": {
+    "heading": "Reset your password",
+    "send": "Send reset link",
+    "sent": "If there is an account for this email, we have sent a link. It works for 30 minutes.",
+    "newHeading": "Choose a new password",
+    "save": "Save new password",
+    "done": "Your password is changed and every device is signed out. Please sign in again."
+  },
+  "account": {
+    "heading": "My account",
+    "profile": "Profile",
+    "save": "Save",
+    "saved": "Saved.",
+    "unverified": "Your email is not verified yet.",
+    "resend": "Send the verification link again",
+    "resent": "Sent. Please check your email.",
+    "changePassword": "Change password",
+    "passwordChanged": "Password changed. Your other devices are signed out.",
+    "devices": "Signed-in devices",
+    "thisDevice": "this device",
+    "unknownDevice": "Unknown device",
+    "times": "signed in {{created}}, last active {{used}}",
+    "signOutAll": "Sign out everywhere"
+  },
+  "privacy": {
+    "heading": "Privacy notice",
+    "draft": "Draft. The full notice will be published before Dog World goes live.",
+    "stored": "We store your email, name, a one-way hash of your password, and for each signed-in device its browser type and a shortened network address.",
+    "use": "We use them only to run your account and keep it safe. We do not sell them or use them for advertising.",
+    "rights": "You can change your name and password and sign out your devices on the My account page. Downloading and deleting your data is coming."
+  },
+  "admin": {
+    "heading": "Admin",
+    "placeholder": "The admin panel is not built yet."
+  },
+  "errors": {
+    "unknown": "Something went wrong. Please try again.",
+    "too_many_requests": "Too many attempts. Please wait a few minutes and try again.",
+    "signin": {
+      "failed": "Email or password is wrong.",
+      "again": "Please sign in again."
+    },
+    "password": {
+      "too_short": "Use at least 10 characters.",
+      "too_long": "Use at most 128 characters.",
+      "too_common": "This password is too easy to guess. Choose another.",
+      "same_as_email": "Do not use your email address as the password.",
+      "wrong_current": "The current password is wrong."
+    },
+    "link": {
+      "invalid": "This link is wrong, already used or too old."
+    }
   }
 }

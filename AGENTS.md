@@ -38,7 +38,8 @@ These two files are the source of truth. If code and docs disagree, ask Rishi, t
 
 - No Gradle wrapper. Use the local Gradle: `$GRADLE_HOME/bin/gradle` (or `gradle` on PATH), always the latest release. The build refuses anything older than `minimumGradleVersion`.
 - Build files are simple Groovy DSL (`build.gradle`, `settings.gradle`). No Kotlin DSL, `buildSrc` or convention plugins.
-- `gradle build`: builds and tests db, backend and frontend.
+- `gradle build`: builds and tests db, backend and frontend (no Docker needed).
+- `gradle :backend:integrationTest`: start-up and migration check against PostgreSQL in Docker.
 - `gradle :backend:bootRun`: runs the app with the dev profile on http://localhost:8080.
 - `gradle :frontend:dev`: Vite dev server with `/api` proxied to port 8080.
 - `gradle :backend:bootJar`: one jar at `backend/build/libs/dogworld-<version>.jar` (includes the frontend).
@@ -61,6 +62,18 @@ These two files are the source of truth. If code and docs disagree, ask Rishi, t
 - Money is integer paise (later phases). Times are stored in UTC, shown in Asia/Kolkata.
 - Never log passwords, tokens, or personal data (including adopter and fosterer details in `dog.placements` and Health Card data).
 - Medical content needs a named vet reviewer and review date before publishing. Feeding spots must come from an approving local body (GBA in Bengaluru).
+
+## Testing
+
+- Each test names the behaviour it proves, for example `userGets403OnAdminAddresses` or `reusedRefreshTokenRevokesWholeFamily`.
+- Assert real outcomes (HTTP status and body, what was saved or deleted, cookie attributes, token claims, what the person sees), not only "no exception".
+- Cover failure cases, edge cases and security rules, not only the happy path.
+- Unit tests use JUnit 5 and Mockito and no real database, storage, file system, email or network: mock repositories, media storage, the email sender and the `Clock`. Use real collaborators for our own logic; never mock the thing being tested.
+- Controller and security tests use `@WebMvcTest` with the real `SecurityFilterChain` and `@MockitoBean` for repositories and external services.
+- Frontend tests use Vitest and Testing Library with a fake `fetch`.
+- Never weaken an assertion, skip a test or change production behaviour just to make a test pass. No coverage-only tests.
+- A bug fix starts with a failing test that reproduces it.
+- `gradle :backend:integrationTest` is the only test that needs Docker: the app starts and the migrations run on a real PostgreSQL. `gradle build` does not run it. Run it after changing a migration, an entity or a repository query.
 
 ## Safety
 

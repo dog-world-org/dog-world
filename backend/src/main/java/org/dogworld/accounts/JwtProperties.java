@@ -12,6 +12,7 @@ record JwtProperties(
         Duration accessTtl,
         Duration refreshTtl,
         Duration shortRefreshTtl,
+        Duration maxSession,
         boolean secureCookie,
         boolean allowRandomSecret) {
 }
