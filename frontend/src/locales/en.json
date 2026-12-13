@@ -35,8 +35,10 @@
     "hoursUnknown": "Hours not known: call first",
     "allDay": "Open 24 hours",
     "checked": "Checked by Dog World on {{date}}",
-    "unchecked": "Not yet checked by Dog World",
-    "source": "Where this number comes from"
+    "unchecked": "Not yet checked by Dog World: call to confirm",
+    "source": "Where this number comes from",
+    "allDayReported": "Reported open 24 hours: call to confirm",
+    "openReported": "Listed as open now: call to confirm"
   },
   "common": {
     "loading": "Loading…",
@@ -123,7 +125,7 @@
       "too_short": "Use at least 10 characters.",
       "too_long": "Use at most 128 characters.",
       "too_common": "This password is too easy to guess. Choose another.",
-      "same_as_email": "Do not use your email address as the password.",
+      "own_name": "Do not use your name or email address in the password.",
       "wrong_current": "The current password is wrong."
     },
     "link": {

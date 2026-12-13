@@ -105,7 +105,6 @@ For local development over plain http, set:
 | --- | --- |
 | `dogworld.jwt.secure-cookie` | `false` |
 | `dogworld.email.log-links` | `true` (verification and reset links appear in the log) |
-| `dogworld.emergency.show-unverified` | `true`, only if you want to see the made-up sample places |
 | `dogworld.public-url` | `http://localhost:5173`, only with `gradle :frontend:dev` |
 
 On a server keep the defaults and set `dogworld.public-url` to the site's address. `server.address` is `127.0.0.1`, so Caddy or Nginx in front must handle HTTPS.
@@ -120,7 +119,14 @@ Email is off (`dogworld.email.enabled` is `false`) and nothing is sent. To turn 
 
 ## Emergency contacts
 
-Only contacts someone has checked are shown (public helplines that name their source are shown as not yet checked). Until the admin panel exists, add one with SQL, for example:
+A contact is shown when someone has checked it, or when it names the source of its number (then it is marked "not yet checked"). Once you have called a number, mark it:
+
+```sql
+UPDATE place SET verified = true, verified_at = now(), verified_by = 'your name', verify_method = 'phone call'
+ WHERE slug = 'cupa-rt-nagar' AND deleted_at IS NULL;
+```
+
+Remove one without deleting it: `UPDATE place SET deleted_at = now() WHERE slug = '...';`. Until the admin panel exists, add one with SQL:
 
 ```sql
 INSERT INTO place (type, slug, name, status, city, area, phones, is_24x7, verified, verified_at, verified_by, verify_method)

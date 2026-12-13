@@ -28,7 +28,7 @@ class StartupIntegrationTest extends RealDatabase {
                 .containsExactlyInAnyOrder("app_user", "user_token", "dog_world_properties", "place",
                         "flyway_schema_history");
         assertThat(db.sql("select version from flyway_schema_history where success order by installed_rank")
-                .query(String.class).list()).containsExactly("1", "2", "3", "4", "5");
+                .query(String.class).list()).containsExactly("1", "2", "3", "4", "5", "6", "7");
         mvc.perform(get("/actuator/health"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"));
@@ -49,12 +49,25 @@ class StartupIntegrationTest extends RealDatabase {
     }
 
     @Test
-    void theEmergencyListFromTheSeededTableShowsOnlySourcedHelplines() throws Exception {
+    void theSeededContactsAreAllShownAsNotYetCheckedWithASource() throws Exception {
         mvc.perform(get("/api/v1/emergency"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.hospitals").isEmpty())
-                .andExpect(jsonPath("$.rescue").isEmpty())
-                .andExpect(jsonPath("$.helplines[*].phones[0]").value(
-                        org.hamcrest.Matchers.containsInAnyOrder("1962", "1533", "112")));
+                .andExpect(jsonPath("$.hospitals.length()").value(14))
+                .andExpect(jsonPath("$.rescue.length()").value(12))
+                .andExpect(jsonPath("$.helplines.length()").value(6))
+                .andExpect(jsonPath("$.hospitals[?(@.verified == true)]").isEmpty())
+                .andExpect(jsonPath("$.rescue[?(@.verified == true)]").isEmpty())
+                .andExpect(jsonPath("$.helplines[?(@.verified == true)]").isEmpty())
+                .andExpect(jsonPath("$.hospitals[?(@.sourceUrl == null)]").isEmpty())
+                .andExpect(jsonPath("$.rescue[?(@.sourceUrl == null)]").isEmpty())
+                .andExpect(jsonPath("$.hospitals[?(@.slug == 'neha-yelahanka')]").isEmpty())
+                .andExpect(jsonPath("$.hospitals[?(@.slug == 'sample-hospital')]").isEmpty());
+    }
+
+    @Test
+    void nothingIsRemovedByTheMigrationsSamplesAreOnlyMarked() {
+        assertThat(db.sql("select count(*) from place where slug like 'sample-%' and deleted_at is not null")
+                .query(Long.class).single()).isEqualTo(3);
+        assertThat(environment.getProperty("dogworld.emergency.show-unverified")).isNull();
     }
 }

@@ -11,9 +11,15 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+import org.dogworld.shared.SoftDeletable;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
+
 @Entity
 @Table(name = "app_user")
-class AppUser {
+@SQLRestriction("deleted_at is null")
+@SQLDelete(sql = "update app_user set deleted_at = now() where id = ?")
+class AppUser extends SoftDeletable {
 
     enum Status {
         ACTIVE, DISABLED, DELETED

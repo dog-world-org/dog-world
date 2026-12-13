@@ -28,6 +28,7 @@ Related documents (drafts written during ideation and design):
 9. Code runs on Rishi's local Linux machine or a managed Linux VPS, both likely Ubuntu.
 10. Focus on performance and efficient code at all times.
 11. Write every test to check real behaviour, never only to make it pass or to raise line coverage. Unit tests mock the database, storage, files and other external dependencies with Mockito. Details in `AGENTS.md` (Testing).
+12. Soft delete only: the app never removes a row. Deleting sets `deleted_at` and `deleted_by`; every table has both, and deleted rows are never shown.
 
 ## 1. Vision, mission, principles
 
@@ -158,6 +159,10 @@ Hard date: DPDP duties start **13 May 2027**. Accounts and stored personal data 
 | 2026-12-13 | Emergency pages before the admin panel; all contacts come from the database and only checked ones are shown. |
 | 2026-12-13 | "Health Card" is the final name. |
 | 2026-12-13 | Colours and UI rules approved (Phase1.md, "Visual design"). |
+| 2026-12-13 | Soft delete for everything; the app never hard-deletes. |
+| 2026-12-13 | An OWNER is removed or deactivated only by a special technical request, done directly in the database. |
+| 2026-12-13 | Weak passwords are recognised by pattern rules in the code; no downloaded password list. |
+| 2026-12-13 | Emergency contacts found on the web are shown before they are checked, clearly marked, with their source. |
 
 ## 6. Architecture
 

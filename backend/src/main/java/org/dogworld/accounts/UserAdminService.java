@@ -1,5 +1,7 @@
 package org.dogworld.accounts;
 
+import java.time.Clock;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -14,11 +16,13 @@ class UserAdminService {
     private final AppUserRepository users;
     private final UserTokenRepository tokens;
     private final AccessPolicy policy;
+    private final Clock clock;
 
-    UserAdminService(AppUserRepository users, UserTokenRepository tokens, AccessPolicy policy) {
+    UserAdminService(AppUserRepository users, UserTokenRepository tokens, AccessPolicy policy, Clock clock) {
         this.users = users;
         this.tokens = tokens;
         this.policy = policy;
+        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
@@ -35,15 +39,20 @@ class UserAdminService {
         AppUser target = manageable(actorId, targetId);
         target.changeStatus(enabled ? AppUser.Status.ACTIVE : AppUser.Status.DISABLED);
         if (!enabled) {
-            endSignInsAndLinks(target);
+            endSignInsAndLinks(target, actorId);
         }
     }
 
-    /** The row is kept, marked deleted, so the email cannot be registered again by someone else. */
+    /**
+     * The row is kept and marked deleted. The email becomes free for a new account: to keep someone out,
+     * disable the account instead.
+     */
     void delete(Long actorId, Long targetId) {
         AppUser target = manageable(actorId, targetId);
         target.changeStatus(AppUser.Status.DELETED);
-        endSignInsAndLinks(target);
+        endSignInsAndLinks(target, actorId);
+        // Last: once the user is marked, the token queries no longer see this user or the user's rows.
+        target.markDeleted(actorId, clock.instant());
     }
 
     void changeRole(Long actorId, Long targetId, Role newRole) {
@@ -58,7 +67,7 @@ class UserAdminService {
             target.changeRole(newRole);
             // The role is written into the access token, so old tokens must stop working.
             target.raiseTokenVersion();
-            tokens.deleteByPurpose(target.getId(), UserToken.Purpose.REFRESH);
+            tokens.deleteByPurpose(target.getId(), UserToken.Purpose.REFRESH, actorId, clock.instant());
         }
     }
 
@@ -77,10 +86,10 @@ class UserAdminService {
                 .orElseThrow(() -> ApiError.notFound("user.unknown", "There is no such account."));
     }
 
-    private void endSignInsAndLinks(AppUser user) {
+    private void endSignInsAndLinks(AppUser user, Long by) {
         user.raiseTokenVersion();
         for (UserToken.Purpose purpose : UserToken.Purpose.values()) {
-            tokens.deleteByPurpose(user.getId(), purpose);
+            tokens.deleteByPurpose(user.getId(), purpose, by, clock.instant());
         }
     }
 

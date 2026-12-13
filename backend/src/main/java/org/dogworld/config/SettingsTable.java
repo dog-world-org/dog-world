@@ -49,7 +49,8 @@ class SettingsTable {
 
     List<Setting> all() throws SQLException {
         try (PreparedStatement query = database.prepareStatement(
-                "select prop_key, prop_value, encrypted from dog_world_properties order by prop_key");
+                "select prop_key, prop_value, encrypted from dog_world_properties "
+                        + "where deleted_at is null order by prop_key");
                 ResultSet rows = query.executeQuery()) {
             List<Setting> settings = new ArrayList<>();
             while (rows.next()) {
@@ -70,7 +71,7 @@ class SettingsTable {
         try (PreparedStatement insert = database.prepareStatement(
                 "insert into dog_world_properties (prop_key, prop_value, encrypted) values (?, ?, ?) "
                         + "on conflict (prop_key) do update set prop_value = excluded.prop_value, "
-                        + "encrypted = excluded.encrypted, updated_at = now()")) {
+                        + "encrypted = excluded.encrypted, updated_at = now(), deleted_at = null, deleted_by = null")) {
             insert.setString(1, name);
             insert.setString(2, stored.isEmpty() ? null : stored);
             insert.setBoolean(3, encrypted);

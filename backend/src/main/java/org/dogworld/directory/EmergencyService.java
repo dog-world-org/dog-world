@@ -8,15 +8,14 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * What to show someone with a dog in trouble. A wrong phone number can cost a life, so only places that
- * someone has checked are shown. The one exception is a public helpline that names its source, which is
- * shown as not yet checked.
+ * What to show someone with a dog in trouble. A wrong phone number can cost a life, so a place is shown only
+ * when someone has checked it, or when it names where its number came from. The second kind is marked "not
+ * yet checked" on the page.
  */
 @Service
 @Transactional(readOnly = true)
@@ -35,13 +34,10 @@ class EmergencyService {
 
     private final PlaceRepository places;
     private final Clock clock;
-    private final boolean showUnverified;
 
-    EmergencyService(PlaceRepository places, Clock clock,
-            @Value("${dogworld.emergency.show-unverified:false}") boolean showUnverified) {
+    EmergencyService(PlaceRepository places, Clock clock) {
         this.places = places;
         this.clock = clock;
-        this.showUnverified = showUnverified;
     }
 
     Emergency find(String city) {
@@ -51,21 +47,21 @@ class EmergencyService {
                 entries(city, Set.of(Place.Type.HELPLINE)));
     }
 
-    /** Open places first, then round-the-clock ones, then by name. */
+    /** Checked places first, then open ones, then round-the-clock ones, then by name. */
     private List<Entry> entries(String city, Set<Place.Type> types) {
         LocalDateTime now = LocalDateTime.ofInstant(clock.instant(), INDIA);
         return places.findPublished(types, city, MOST).stream()
                 .filter(this::mayBeShown)
                 .map(place -> entry(place, now))
-                .sorted(Comparator.comparing((Entry e) -> !Boolean.TRUE.equals(e.openNow()))
+                .sorted(Comparator.comparing((Entry e) -> !e.verified())
+                        .thenComparing(e -> !Boolean.TRUE.equals(e.openNow()))
                         .thenComparing(e -> !e.is24x7())
                         .thenComparing(Entry::name))
                 .toList();
     }
 
     private boolean mayBeShown(Place place) {
-        return place.isVerified() || showUnverified
-                || place.getType() == Place.Type.HELPLINE && webAddress(place.getDetails().get("source_url")) != null;
+        return place.isVerified() || webAddress(place.getDetails().get("source_url")) != null;
     }
 
     private static Entry entry(Place place, LocalDateTime now) {

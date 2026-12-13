@@ -68,6 +68,17 @@ test('with no hospitals, the first helpline is the one to try', async () => {
 })
 
 test.each([
+  [{ is24x7: true, openNow: true }, 'Reported open 24 hours: call to confirm'],
+  [{ openNow: true }, 'Listed as open now: call to confirm'],
+])('hours nobody checked are only reported: %o', async (hours, words) => {
+  open({
+    hospitals: [place('a', 'City Hospital', { ...hours, verified: false, verifiedAt: null })],
+  })
+
+  expect(await card('City Hospital')).toHaveTextContent(words)
+})
+
+test.each([
   [{ is24x7: true, openNow: true }, 'Open 24 hours'],
   [{ openNow: true }, 'Open now'],
   [{ openNow: false }, 'Closed now'],
@@ -92,7 +103,7 @@ test('a checked contact shows when, and an unchecked one says so and names its s
 
   expect(await card('Checked Hospital')).toHaveTextContent('Checked by Dog World on 10 Dec 2026')
   const unchecked = await card('Public Helpline')
-  expect(unchecked).toHaveTextContent('Not yet checked by Dog World')
+  expect(unchecked).toHaveTextContent('Not yet checked by Dog World: call to confirm')
   expect(
     within(unchecked).getByRole('link', { name: 'Where this number comes from' }),
   ).toHaveAttribute('href', 'https://example.gov/help')

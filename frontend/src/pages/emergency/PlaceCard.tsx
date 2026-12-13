@@ -98,6 +98,9 @@ export default function PlaceCard({ place, first }: { place: Place; first: boole
 
 /** Unknown hours are said to be unknown: never guess that a place is open. */
 function opening(place: Place, t: (key: string) => string) {
+  // Hours nobody at Dog World has checked are only what a source says.
+  if (!place.verified && place.is24x7) return t('emergency.allDayReported')
+  if (!place.verified && place.openNow) return t('emergency.openReported')
   if (place.is24x7) return t('emergency.allDay')
   if (place.openNow === null) return t('emergency.hoursUnknown')
   return place.openNow ? t('emergency.open') : t('emergency.closed')

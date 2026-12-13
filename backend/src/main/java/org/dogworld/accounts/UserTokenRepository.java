@@ -34,27 +34,35 @@ interface UserTokenRepository extends JpaRepository<UserToken, Long> {
               and t.user.status = org.dogworld.accounts.AppUser.Status.ACTIVE""")
     boolean isSessionActive(UUID familyId, Long userId, int tokenVersion, Instant now);
 
+    // Nothing is ever removed: ending a sign-in or using up a link marks the rows as deleted.
+
     /** Ends one sign-in of this user. Returns how many rows went, 0 when it is not theirs. */
     @Modifying
-    @Query("delete from UserToken t where t.familyId = :familyId and t.user.id = :userId")
-    int deleteSession(Long userId, UUID familyId);
-
-    @Modifying
-    @Query("delete from UserToken t where t.familyId = :familyId")
-    void deleteFamily(UUID familyId);
-
-    @Modifying
-    @Query("delete from UserToken t where t.user.id = :userId and t.purpose = :purpose")
-    void deleteByPurpose(Long userId, UserToken.Purpose purpose);
+    @Query("""
+            update UserToken t set t.deletedAt = :now, t.deletedBy = :userId
+            where t.familyId = :familyId and t.user.id = :userId and t.deletedAt is null""")
+    int deleteSession(Long userId, UUID familyId, Instant now);
 
     @Modifying
     @Query("""
-            delete from UserToken t
-            where t.user.id = :userId and t.familyId <> :keep""")
-    void deleteOtherSessions(Long userId, UUID keep);
+            update UserToken t set t.deletedAt = :now, t.deletedBy = :by
+            where t.familyId = :familyId and t.deletedAt is null""")
+    void deleteFamily(UUID familyId, Long by, Instant now);
+
+    @Modifying
+    @Query("""
+            update UserToken t set t.deletedAt = :now, t.deletedBy = :by
+            where t.user.id = :userId and t.purpose = :purpose and t.deletedAt is null""")
+    void deleteByPurpose(Long userId, UserToken.Purpose purpose, Long by, Instant now);
+
+    @Modifying
+    @Query("""
+            update UserToken t set t.deletedAt = :now, t.deletedBy = :userId
+            where t.user.id = :userId and t.familyId <> :keep and t.deletedAt is null""")
+    void deleteOtherSessions(Long userId, UUID keep, Instant now);
 
     @Transactional
     @Modifying
-    @Query("delete from UserToken t where t.expiresAt < :now")
+    @Query("update UserToken t set t.deletedAt = :now where t.expiresAt < :now and t.deletedAt is null")
     void deleteExpired(Instant now);
 }

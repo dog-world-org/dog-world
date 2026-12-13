@@ -46,7 +46,7 @@ class AccountService {
 
     /** Does nothing visible when the email already has an account, so nobody can find out who has one. */
     void signUp(String email, String password, String displayName) {
-        passwordRules.check(password, email);
+        passwordRules.check(password, email, displayName);
         // Hash before looking the email up, so both cases take about the same time.
         String passwordHash = passwords.encode(password);
 
@@ -98,13 +98,13 @@ class AccountService {
         }
         AppUser user = link.getUser();
         // Checked before the link is used up, so the user can try another password.
-        passwordRules.check(newPassword, user.getEmail());
+        passwordRules.check(newPassword, user.getEmail(), user.getDisplayName());
         link.markUsed(clock.instant());
         user.changePassword(passwords.encode(newPassword));
         // Opening a link sent to the address proves it is theirs.
         user.markEmailVerified(clock.instant());
         user.raiseTokenVersion();
-        tokens.deleteByPurpose(user.getId(), UserToken.Purpose.REFRESH);
+        tokens.deleteByPurpose(user.getId(), UserToken.Purpose.REFRESH, user.getId(), clock.instant());
         return true;
     }
 
@@ -114,10 +114,10 @@ class AccountService {
         if (!passwords.matches(currentPassword, user.getPasswordHash())) {
             throw ApiError.badRequest("password.wrong_current", "The current password is wrong.");
         }
-        passwordRules.check(newPassword, user.getEmail());
+        passwordRules.check(newPassword, user.getEmail(), user.getDisplayName());
         user.changePassword(passwords.encode(newPassword));
-        tokens.deleteOtherSessions(userId, keepSession);
-        tokens.deleteByPurpose(userId, UserToken.Purpose.RESET_PASSWORD);
+        tokens.deleteOtherSessions(userId, keepSession, clock.instant());
+        tokens.deleteByPurpose(userId, UserToken.Purpose.RESET_PASSWORD, userId, clock.instant());
     }
 
     @Transactional(readOnly = true)
@@ -139,7 +139,7 @@ class AccountService {
 
     /** Only the newest link of each kind works. */
     private String newLink(AppUser user, UserToken.Purpose purpose, Duration ttl, String page) {
-        tokens.deleteByPurpose(user.getId(), purpose);
+        tokens.deleteByPurpose(user.getId(), purpose, user.getId(), clock.instant());
         String token = SecureTokens.random();
         Instant now = clock.instant();
         tokens.save(UserToken.emailLink(user, purpose, SecureTokens.hash(token), now, now.plus(ttl)));

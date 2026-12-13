@@ -1,5 +1,7 @@
 package org.dogworld.accounts;
 
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.dogworld.accounts.TestData.DEVICE;
 import static org.dogworld.accounts.TestData.EMAIL;
@@ -123,7 +125,7 @@ class AuthServiceTest {
 
         assertThat(service.refresh("old", DEVICE)).isEmpty();
 
-        verify(tokens).deleteFamily(current.getFamilyId());
+        verify(tokens).deleteFamily(eq(current.getFamilyId()), isNull(), any());
     }
 
     @Test
@@ -132,7 +134,7 @@ class AuthServiceTest {
 
         assertThat(service.refresh("old", DEVICE)).isEmpty();
 
-        verify(tokens).deleteFamily(current.getFamilyId());
+        verify(tokens).deleteFamily(eq(current.getFamilyId()), isNull(), any());
         verify(tokens, never()).save(any());
     }
 
@@ -166,8 +168,8 @@ class AuthServiceTest {
 
         service.signOut("old");
 
-        verify(tokens).deleteFamily(current.getFamilyId());
-        verify(tokens, never()).deleteByPurpose(any(), any());
+        verify(tokens).deleteFamily(eq(current.getFamilyId()), eq(7L), any());
+        verify(tokens, never()).deleteByPurpose(any(), any(), any(), any());
     }
 
     @Test
@@ -176,14 +178,14 @@ class AuthServiceTest {
 
         service.signOutAll(7L);
 
-        verify(tokens).deleteByPurpose(7L, UserToken.Purpose.REFRESH);
+        verify(tokens).deleteByPurpose(eq(7L), eq(UserToken.Purpose.REFRESH), eq(7L), any());
         assertThat(user.getTokenVersion()).isEqualTo(1);
     }
 
     @Test
     void signingOutADeviceThatIsNotYoursReportsFailure() {
         UUID someoneElses = UUID.randomUUID();
-        when(tokens.deleteSession(7L, someoneElses)).thenReturn(0);
+        when(tokens.deleteSession(eq(7L), eq(someoneElses), any())).thenReturn(0);
 
         assertThat(service.signOutSession(7L, someoneElses)).isFalse();
     }

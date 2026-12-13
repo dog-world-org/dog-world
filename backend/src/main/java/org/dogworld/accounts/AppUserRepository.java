@@ -12,7 +12,7 @@ import org.springframework.data.jpa.repository.NativeQuery;
 interface AppUserRepository extends JpaRepository<AppUser, Long> {
 
     // The cast makes PostgreSQL ignore upper and lower case and use the index.
-    @NativeQuery("select * from app_user where email = cast(:email as citext)")
+    @NativeQuery("select * from app_user where email = cast(:email as citext) and deleted_at is null")
     Optional<AppUser> findByEmail(String email);
 
     boolean existsByRole(Role role);

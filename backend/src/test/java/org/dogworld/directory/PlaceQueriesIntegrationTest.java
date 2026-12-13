@@ -56,6 +56,20 @@ class PlaceQueriesIntegrationTest extends RealDatabase {
                 .extracting(Place::getSlug).containsExactly("everywhere", "here");
     }
 
+    @Test
+    void aDeletedPlaceIsKeptButNotShownAndItsShortNameBecomesFree() {
+        Place place = published(Place.Type.SHELTER, "gone", "Bengaluru");
+
+        places.delete(place);
+        places.flush();
+        database.clear();
+
+        assertThat(places.findPublished(Set.of(Place.Type.SHELTER), "Bengaluru", Limit.of(10))).isEmpty();
+        assertThat(database.createNativeQuery("select count(*) from place where slug = 'gone' and deleted_at is not null")
+                .getSingleResult()).isEqualTo(1L);
+        published(Place.Type.SHELTER, "gone", "Bengaluru");
+    }
+
     private Place published(Place.Type type, String slug, String city) {
         Place place = new Place(type, slug, slug);
         ReflectionTestUtils.setField(place, "status", Place.Status.PUBLISHED);

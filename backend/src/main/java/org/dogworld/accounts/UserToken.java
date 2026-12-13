@@ -14,13 +14,19 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
+import org.dogworld.shared.SoftDeletable;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
+
 /**
  * A row of user_token: an email verification link, a password reset link or a refresh token.
  * Only the hash of the token is kept.
  */
 @Entity
 @Table(name = "user_token")
-class UserToken {
+@SQLRestriction("deleted_at is null")
+@SQLDelete(sql = "update user_token set deleted_at = now() where id = ?")
+class UserToken extends SoftDeletable {
 
     enum Purpose {
         VERIFY_EMAIL, RESET_PASSWORD, REFRESH

@@ -25,35 +25,37 @@ class EmergencyServiceTest {
     private final PlaceRepository places = mock();
 
     @Test
-    void aPlaceNobodyHasCheckedIsHidden() {
-        hospitals(place(Place.Type.HOSPITAL, "unchecked", false), place(Place.Type.HOSPITAL, "checked", true));
-
-        assertThat(service(false).find("Bengaluru").hospitals()).extracting("name").containsExactly("checked");
-    }
-
-    @Test
-    void developersCanAskToSeeUncheckedPlacesWhichStayMarked() {
-        hospitals(place(Place.Type.HOSPITAL, "unchecked", false));
-
-        assertThat(service(true).find("Bengaluru").hospitals()).singleElement()
-                .satisfies(entry -> assertThat(entry.verified()).isFalse());
-    }
-
-    @Test
-    void anUncheckedHelplineIsShownOnlyWhenItNamesItsSource() {
-        Place sourced = place(Place.Type.HELPLINE, "sourced", false);
-        set(sourced, "details", Map.of("source_url", "https://example.gov/help", "note", "For animals"));
-        Place unsourced = place(Place.Type.HELPLINE, "unsourced", false);
-        Place script = place(Place.Type.HELPLINE, "script", false);
+    void anUncheckedPlaceThatNamesNoSourceIsHidden() {
+        Place unchecked = place(Place.Type.HOSPITAL, "unchecked", false);
+        Place script = place(Place.Type.HOSPITAL, "script", false);
         set(script, "details", Map.of("source_url", "javascript:alert(1)"));
-        returns(Place.Type.HELPLINE, sourced, unsourced, script);
+        hospitals(unchecked, script, place(Place.Type.HOSPITAL, "checked", true));
 
-        assertThat(service(false).find("Bengaluru").helplines()).singleElement().satisfies(entry -> {
-            assertThat(entry.name()).isEqualTo("sourced");
+        assertThat(service().find("Bengaluru").hospitals()).extracting("name").containsExactly("checked");
+    }
+
+    @Test
+    void anUncheckedPlaceWithASourceIsShownAndStaysMarked() {
+        Place sourced = place(Place.Type.HOSPITAL, "sourced", false);
+        set(sourced, "details", Map.of("source_url", "https://example.gov/help", "note", "For animals"));
+        hospitals(sourced);
+
+        assertThat(service().find("Bengaluru").hospitals()).singleElement().satisfies(entry -> {
             assertThat(entry.verified()).isFalse();
             assertThat(entry.sourceUrl()).isEqualTo("https://example.gov/help");
             assertThat(entry.note()).isEqualTo("For animals");
         });
+    }
+
+    @Test
+    void checkedPlacesComeBeforeUncheckedOnes() {
+        Place unchecked = place(Place.Type.HOSPITAL, "A unchecked but open", false);
+        set(unchecked, "details", Map.of("source_url", "https://example.org"));
+        set(unchecked, "is24x7", true);
+        hospitals(unchecked, place(Place.Type.HOSPITAL, "B checked", true));
+
+        assertThat(service().find("Bengaluru").hospitals()).extracting("name")
+                .containsExactly("B checked", "A unchecked but open");
     }
 
     @Test
@@ -67,7 +69,7 @@ class EmergencyServiceTest {
         set(always, "is24x7", true);
         hospitals(closed, unknown, open, always);
 
-        var entries = service(false).find("Bengaluru").hospitals();
+        var entries = service().find("Bengaluru").hospitals();
 
         assertThat(entries).extracting("name")
                 .containsExactly("D always", "C open in India now", "A closed", "B unknown");
@@ -80,11 +82,11 @@ class EmergencyServiceTest {
         set(place, "website", "javascript:alert(1)");
         hospitals(place);
 
-        assertThat(service(false).find("Bengaluru").hospitals().getFirst().website()).isNull();
+        assertThat(service().find("Bengaluru").hospitals().getFirst().website()).isNull();
     }
 
-    private EmergencyService service(boolean showUnverified) {
-        return new EmergencyService(places, MONDAY_MORNING, showUnverified);
+    private EmergencyService service() {
+        return new EmergencyService(places, MONDAY_MORNING);
     }
 
     private void hospitals(Place... found) {

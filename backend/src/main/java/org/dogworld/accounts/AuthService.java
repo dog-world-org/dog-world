@@ -63,7 +63,8 @@ class AuthService {
         Instant latestEnd = current.getSessionStartedAt().plus(properties.maxSession());
         if (current.isUsed() || current.isExpired(clock.instant()) || latestEnd.isBefore(clock.instant())
                 || !current.getUser().isActive()) {
-            tokens.deleteFamily(current.getFamilyId());
+            // The app ends it, not a person.
+            tokens.deleteFamily(current.getFamilyId(), null, clock.instant());
             return Optional.empty();
         }
         current.markUsed(clock.instant());
@@ -73,17 +74,18 @@ class AuthService {
     }
 
     void signOut(String refreshToken) {
-        find(refreshToken).ifPresent(token -> tokens.deleteFamily(token.getFamilyId()));
+        find(refreshToken).ifPresent(token ->
+                tokens.deleteFamily(token.getFamilyId(), token.getUser().getId(), clock.instant()));
     }
 
     void signOutAll(Long userId) {
         users.findById(userId).ifPresent(AppUser::raiseTokenVersion);
-        tokens.deleteByPurpose(userId, UserToken.Purpose.REFRESH);
+        tokens.deleteByPurpose(userId, UserToken.Purpose.REFRESH, userId, clock.instant());
     }
 
     /** False when the sign-in does not exist or belongs to someone else. */
     boolean signOutSession(Long userId, UUID sessionId) {
-        return tokens.deleteSession(userId, sessionId) > 0;
+        return tokens.deleteSession(userId, sessionId, clock.instant()) > 0;
     }
 
     @Transactional(readOnly = true)

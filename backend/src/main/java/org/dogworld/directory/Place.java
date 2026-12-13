@@ -13,6 +13,9 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+import org.dogworld.shared.SoftDeletable;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -21,7 +24,9 @@ import org.hibernate.type.SqlTypes;
 /** A row of the place table: a hospital, clinic, rescue group, ambulance, helpline and so on. */
 @Entity
 @Table(name = "place")
-class Place {
+@SQLRestriction("deleted_at is null")
+@SQLDelete(sql = "update place set deleted_at = now() where id = ?")
+class Place extends SoftDeletable {
 
     enum Type {
         HOSPITAL, CLINIC, RESCUE, AMBULANCE, SHELTER, HELPLINE, NGO, FEEDING_SPOT

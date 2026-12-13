@@ -223,7 +223,7 @@ class SecurityTest {
         assertThat(setEnabled(8, false).getStatus()).isEqualTo(204);
         assertThat(target.isActive()).isFalse();
         assertThat(target.getTokenVersion()).isEqualTo(1);
-        verify(tokens).deleteByPurpose(8L, UserToken.Purpose.REFRESH);
+        verify(tokens).deleteByPurpose(eq(8L), eq(UserToken.Purpose.REFRESH), eq(7L), any());
     }
 
     @ParameterizedTest
@@ -240,7 +240,7 @@ class SecurityTest {
         assertThat(setRole(8, Role.USER).getStatus()).isEqualTo(403);
         assertThat(target.getStatus()).isEqualTo(AppUser.Status.ACTIVE);
         assertThat(target.getRole()).isEqualTo(targetRole);
-        verify(tokens, never()).deleteByPurpose(any(), any());
+        verify(tokens, never()).deleteByPurpose(any(), any(), any(), any());
     }
 
     @Test
@@ -453,7 +453,7 @@ class SecurityTest {
         assertThat(first.getStatus()).isEqualTo(200);
         assertThat(first.getCookie(AuthController.COOKIE).getValue()).isNotEqualTo("refresh-1");
         assertThat(again.getStatus()).isEqualTo(401);
-        verify(tokens).deleteFamily(session.getFamilyId());
+        verify(tokens).deleteFamily(eq(session.getFamilyId()), any(), any());
     }
 
     @Test
@@ -463,7 +463,7 @@ class SecurityTest {
 
         assertThat(response.getStatus()).isEqualTo(204);
         assertThat(response.getCookie(AuthController.COOKIE).getMaxAge()).isZero();
-        verify(tokens).deleteFamily(session.getFamilyId());
+        verify(tokens).deleteFamily(eq(session.getFamilyId()), any(), any());
     }
 
     @Test
@@ -473,19 +473,19 @@ class SecurityTest {
                 .contentType("application/json")
                 .content("{\"email\":\"%s\",\"password\":\"%s\"}".formatted(TestData.EMAIL, PASSWORD)));
 
-        verify(tokens).deleteFamily(session.getFamilyId());
+        verify(tokens).deleteFamily(eq(session.getFamilyId()), any(), any());
     }
 
     @Test
     void signOutEverywhereNeedsSignInAndRevokesEveryRefreshToken() throws Exception {
         assertThat(perform(MockMvcRequestBuilders.post("/api/v1/auth/signout-all")).getStatus()).isEqualTo(401);
-        verify(tokens, never()).deleteByPurpose(any(), any());
+        verify(tokens, never()).deleteByPurpose(any(), any(), any(), any());
 
         MockHttpServletResponse response =
                 send(MockMvcRequestBuilders.post("/api/v1/auth/signout-all"), accessToken());
 
         assertThat(response.getStatus()).isEqualTo(204);
-        verify(tokens).deleteByPurpose(7L, UserToken.Purpose.REFRESH);
+        verify(tokens).deleteByPurpose(eq(7L), eq(UserToken.Purpose.REFRESH), eq(7L), any());
     }
 
     @Test
@@ -506,13 +506,13 @@ class SecurityTest {
 
         assertThat(response.getStatus()).isEqualTo(404);
         // Only ever asked for the signed-in user's own sign-ins.
-        verify(tokens).deleteSession(7L, someoneElses);
+        verify(tokens).deleteSession(eq(7L), eq(someoneElses), any());
     }
 
     @Test
     void signingOutOwnOtherDeviceGets204() throws Exception {
         UUID other = UUID.randomUUID();
-        when(tokens.deleteSession(7L, other)).thenReturn(1);
+        when(tokens.deleteSession(eq(7L), eq(other), any())).thenReturn(1);
 
         assertThat(send(MockMvcRequestBuilders.delete("/api/v1/me/sessions/" + other), accessToken()).getStatus())
                 .isEqualTo(204);
@@ -562,7 +562,7 @@ class SecurityTest {
                 .cookie(new Cookie(AuthController.COOKIE, "refresh-1")));
 
         assertThat(refused.getStatus()).isEqualTo(403);
-        verify(tokens, never()).deleteFamily(any());
+        verify(tokens, never()).deleteFamily(any(), any(), any());
     }
 
     @Test

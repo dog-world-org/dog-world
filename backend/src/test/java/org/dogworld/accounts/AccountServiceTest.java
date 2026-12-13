@@ -107,7 +107,7 @@ class AccountServiceTest {
 
         service.resendVerification(7L);
 
-        verify(tokens).deleteByPurpose(7L, UserToken.Purpose.VERIFY_EMAIL);
+        verify(tokens).deleteByPurpose(7L, UserToken.Purpose.VERIFY_EMAIL, 7L, TestData.NOW);
         emailedToken(EMAIL, "/verify-email#token=");
     }
 
@@ -138,7 +138,7 @@ class AccountServiceTest {
         assertThat(passwords.matches(NEW_PASSWORD, user.getPasswordHash())).isTrue();
         assertThat(user.isEmailVerified()).isTrue();
         assertThat(user.getTokenVersion()).isEqualTo(1);
-        verify(tokens).deleteByPurpose(7L, UserToken.Purpose.REFRESH);
+        verify(tokens).deleteByPurpose(7L, UserToken.Purpose.REFRESH, 7L, TestData.NOW);
         assertThat(service.resetPassword("link", "yet-another-passphrase")).isFalse();
     }
 
@@ -175,7 +175,7 @@ class AccountServiceTest {
                 .isEqualTo("password.wrong_current");
 
         assertThat(passwords.matches(PASSWORD, user.getPasswordHash())).isTrue();
-        verify(tokens, never()).deleteOtherSessions(any(), any());
+        verify(tokens, never()).deleteOtherSessions(any(), any(), any());
     }
 
     @Test
@@ -186,7 +186,7 @@ class AccountServiceTest {
         service.changePassword(7L, thisDevice, PASSWORD, NEW_PASSWORD);
 
         assertThat(passwords.matches(NEW_PASSWORD, user.getPasswordHash())).isTrue();
-        verify(tokens).deleteOtherSessions(eq(7L), eq(thisDevice));
+        verify(tokens).deleteOtherSessions(7L, thisDevice, TestData.NOW);
     }
 
     @Test
@@ -216,7 +216,7 @@ class AccountServiceTest {
 
         service.changePassword(7L, UUID.randomUUID(), PASSWORD, NEW_PASSWORD);
 
-        verify(tokens).deleteByPurpose(7L, UserToken.Purpose.RESET_PASSWORD);
+        verify(tokens).deleteByPurpose(7L, UserToken.Purpose.RESET_PASSWORD, 7L, TestData.NOW);
     }
 
     private UserToken stored(UserToken.Purpose purpose, String token, java.time.Instant expiresAt) {

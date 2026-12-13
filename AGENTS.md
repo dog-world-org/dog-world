@@ -25,6 +25,7 @@ These two files are the source of truth. If code and docs disagree, ask Rishi, t
 8. After each code or config change, write or update unit tests and run the app where possible.
 9. Targets: Rishi's local Ubuntu machine and later a managed Ubuntu VPS.
 10. Focus on performance and efficient code.
+11. Soft delete only: the app never removes a row. Deleting sets `deleted_at` and `deleted_by`; every table has both, and deleted rows are never shown.
 
 ## Session checklist
 
@@ -55,6 +56,8 @@ These two files are the source of truth. If code and docs disagree, ask Rishi, t
 
 ## Coding conventions
 
+- Soft delete: an entity extends `shared.SoftDeletable` and has `@SQLRestriction("deleted_at is null")` and `@SQLDelete`. Never write `delete from`: update `deletedAt`. Native queries must add `deleted_at is null` themselves. Unique indexes are partial (`where deleted_at is null`).
+- When rows that belong to a user are marked deleted in the same transaction as the user, do the user's rows first.
 - Plain controllers, services and repositories. Short methods, clear names, no clever abstractions.
 - API under `/api/v1`, JSON, paginated lists, validated input, consistent error format.
 - Access checks happen in the backend (central `AccessPolicy`); the frontend only hides controls.

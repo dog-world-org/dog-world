@@ -10,17 +10,16 @@
 
 ## Where we are (2026-12-13)
 
-**Working:** sign-up, sign-in with "remember me", email verification and password reset (email itself is off), My account with signed-in devices, sign out; roles and the user management API; all settings in the database with encrypted secrets; the Emergency page and API; colours, Noto Sans and dark mode.
+**Working:** soft delete everywhere; 32 Bengaluru emergency contacts (none checked yet); sign-up, sign-in with "remember me", email verification and password reset (email itself is off), My account with signed-in devices, sign out; roles and the user management API; all settings in the database with encrypted secrets; the Emergency page and API; colours, Noto Sans and dark mode.
 
-**Checked:** `gradle build` (226 backend and 89 frontend tests) and 12 checks on PostgreSQL 19 pass. The jar was run by hand against a throwaway database.
+**Checked:** `gradle build` (backend and frontend unit tests) and the PostgreSQL 19 checks in `integrationTest` pass. The jar was run by hand against a throwaway database.
 
 **Not started:** first aid, food checker, breeds, directory, street dogs, support, shop, search, legal pages, Health Card, admin panel pages, media upload, offline use.
 
 **Not checked:** real email sending, page speed, screen readers, the look of the sign-in and account pages in the new colours.
 
 **Waiting on Rishi:**
-- Check 1962, 1533 and 112, and give the Bengaluru hospital and rescue contacts to publish.
-- Yes or no to downloading a common-password list from SecLists (PENDING 4).
+- Call and check the emergency contacts (PENDING 20).
 - Register for ZeptoMail when ready (PENDING 21).
 - Vet reviewers and launch content (PENDING 16).
 
@@ -97,12 +96,12 @@ Enforcement:
 - Medical articles can only be published with a vet reviewer and review date set.
 
 Sign-in details:
-- Passwords at least 10 characters, checked against a local list of common passwords (no external call; a small list for now, see PENDING 4), hashed with Argon2id (Spring Security `Argon2PasswordEncoder`).
+- Passwords at least 10 characters and at most 128, hashed with Argon2id (Spring Security `Argon2PasswordEncoder`). Weak ones are recognised by pattern (`PasswordRules`), after reading 0, 1, 3, 4, 5, @ and $ as letters: up to three common words with numbers or symbols; keyboard and alphabet runs; a short block repeated; no letters at all (number runs, phone numbers, dates); or containing the person's name or the part of their email before "@". The rules are in code, not settings, so each has a test. No password list is downloaded.
 - Email verification link valid 24 hours; reset link valid 30 minutes; single-use tokens stored hashed.
 - Wrong passwords: after 3 for the same email from the same address, each further one doubles the wait (1 second up to 15 minutes). 20 wrong passwords from one address lock that address for 15 minutes. Accounts are never locked. Auth endpoints are also rate limited. All numbers are settings.
 - Access token: JWT signed with HS256 (setting `dogworld.jwt.secret`, at least 32 bytes, made on the first start), 15 minutes, claims `iss` (dogworld), `sub` (user id), `email`, `role`, `tv` (token version), `sid` (sign-in id), `iat`, `exp`. The frontend keeps it in memory only (never localStorage) and sends `Authorization: Bearer`. The `role` claim becomes `ROLE_<role>`.
-- Refresh token: random 256 bits; only its SHA-256 hash is stored (`user_token`, purpose REFRESH). Sent as cookie `dogworld_refresh`: HttpOnly, SameSite=Strict, Secure (except dev), path `/api/v1/auth`. Lasts 30 days with "remember me", otherwise 1 day and until the browser closes. Each use replaces it; using an old one again deletes the whole family. The frontend must run only one refresh at a time.
-- Sign out deletes the current family. Sign out everywhere deletes all of them and raises `app_user.token_version`. A password reset does the same; a password change keeps the current sign-in and ends the others. Disabling or deleting a user, or changing a role, ends their sign-ins too.
+- Refresh token: random 256 bits; only its SHA-256 hash is stored (`user_token`, purpose REFRESH). Sent as cookie `dogworld_refresh`: HttpOnly, SameSite=Strict, Secure (except dev), path `/api/v1/auth`. Lasts 30 days with "remember me", otherwise 1 day and until the browser closes. Each use replaces it; using an old one again ends the whole family. The frontend must run only one refresh at a time.
+- Sign out marks the current family deleted. Sign out everywhere marks all of them and raises `app_user.token_version`. A password reset does the same; a password change keeps the current sign-in and ends the others. Disabling or deleting a user, or changing a role, ends their sign-ins too.
 - A sign-in ends after 90 days even with "remember me". The account page lists signed-in devices (browser type and shortened IP address) and can end each one.
 - Every request with an access token checks in the database that its sign-in is still active (claim `sid`), the user is ACTIVE and `tv` matches, so revocation is immediate everywhere. The role comes from the token, so a role change must raise `token_version`.
 - Google sign-in: later, optional. If added it must issue the same pair of tokens.
@@ -110,7 +109,24 @@ Sign-in details:
 - No server sessions (`STATELESS`). CSRF protection is off: API calls use the Bearer header, and the cookie endpoints rely on SameSite=Strict plus an `Origin` header check.
 - Email sending: SMTP through Spring Mail, off while `dogworld.email.enabled` is `false`. A developer can have links logged instead with `dogworld.email.log-links`.
 
+### Removing or deactivating an OWNER (database only)
+
+No screen or API can do this. It needs a special technical request, and someone with database access runs it. Nothing is removed. Do the tokens first:
+
+```sql
+BEGIN;
+UPDATE user_token SET deleted_at = now()
+ WHERE user_id = (SELECT id FROM app_user WHERE email = 'owner@example.org' AND deleted_at IS NULL) AND deleted_at IS NULL;
+UPDATE app_user SET status = 'DELETED', deleted_at = now(), token_version = token_version + 1
+ WHERE email = 'owner@example.org' AND deleted_at IS NULL;
+COMMIT;
+```
+
+To deactivate instead (can be undone), set `status = 'DISABLED'`, leave `deleted_at` empty, and keep the `token_version` change. If no OWNER is left, the next start creates one from the bootstrap settings when they are filled in, so empty them unless that is wanted.
+
 ## 4. Data model (Phase 1)
+
+**Soft delete:** every table has `deleted_at` and `deleted_by` (empty when the app itself did it, for example an expired token). Deleted rows are kept, never read, and left out of unique indexes, so a deleted email or short name can be used again. A nightly job marks expired tokens.
 
 Project rule 7: keep tables few. Similar things share one table with a `type` column; small nested lists are JSONB columns. Phase 1 has **13 tables** (plus Flyway's history table). IDs are `bigint generated always as identity`.
 
@@ -119,7 +135,7 @@ Content tables also have `status` (DRAFT, IN_REVIEW, PUBLISHED, ARCHIVED), `crea
 | # | Table | Key fields |
 | --- | --- | --- |
 | 1 | `app_user` | email (citext, unique), password_hash, display_name, role (OWNER, ADMIN, USER), status (ACTIVE, DISABLED, DELETED), token_version, email_verified_at, saved_items (JSONB list of {type, id}), adult_confirmed_at, privacy_notice_version, privacy_accepted_at, last_login_at, failed_logins, locked_until |
-| 2 | `user_token` | user_id, purpose (VERIFY_EMAIL, RESET_PASSWORD, REFRESH), token_hash, expires_at, used_at; REFRESH only: family_id, remember_me, user_agent, ip (shortened), session_started_at. Expired rows are deleted nightly. |
+| 2 | `user_token` | user_id, purpose (VERIFY_EMAIL, RESET_PASSWORD, REFRESH), token_hash, expires_at, used_at; REFRESH only: family_id, remember_me, user_agent, ip (shortened), session_started_at. Expired rows are marked deleted nightly. |
 | 3 | `article` | slug, kind (FIRST_AID, LAW_GUIDE, GENERAL), title, summary, situation, red_flags (JSONB list), body_md, reviewer (JSONB: name, registration_no, council), reviewed_at, sources (JSONB list), locale, search_vector |
 | 4 | `food_item` | name, aliases (text[]), verdict (SAFE, CAUTION, TOXIC), why, symptoms, article_id, search_vector |
 | 5 | `breed` | slug, name, is_indian, size, weight_kg (JSONB min/max), lifespan_years (JSONB min/max), energy, coat, climate_fit, apartment_fit, tabs (JSONB: overview, health, food, care, india as Markdown), health_items (JSONB list of {kind: PRONE_DISEASE/ALLERGY/RISKY_FOOD, name, notes}), photos (JSONB), sources (JSONB), search_vector |
@@ -206,6 +222,9 @@ Approved by Rishi 2026-12-13. Research: https://claude.ai/artifact/Y1tFrfupzWMyA
 - [x] 2026-12-13: Sign-up, email verification, password reset and change, password rules, privacy notice acceptance, signed-in devices (V3) (PENDING item 4, except the full leaked-password list)
 - [x] 2026-12-13: Rate limiting on auth endpoints (PENDING item 6)
 - [x] 2026-12-13: Sign-up, sign-in with "remember me", verify, reset, My account (profile, password, devices) and sign out in the web app (PENDING item 9)
+- [x] 2026-12-13: Soft delete on every table and query (V6)
+- [x] 2026-12-13: Emergency helplines, rescue groups and hospitals seeded as not yet checked (V7); made-up samples marked deleted
+- [x] 2026-12-13: Weak-password rules by pattern (PENDING item 4)
 - [x] 2026-12-13: Local setup and run instructions in the README (PENDING item 2)
 - [x] 2026-12-13: Behaviour tests with Mockito and Vitest; `integrationTest` task for start-up, migrations and queries
 - [x] 2026-12-13: All settings in `dog_world_properties` with encrypted secrets; no `.properties` or `.yml` files (V4)
@@ -219,7 +238,6 @@ Approved by Rishi 2026-12-13. Research: https://claude.ai/artifact/Y1tFrfupzWMyA
 Order is the build order. Days are rough. Item numbers are kept when an item moves to DONE, because code and docs refer to them.
 
 3. [ ] Next Flyway migration: suggestion, content_revision, media_file, site_setting (day 1-2)
-4. [ ] Accounts, the rest: replace the small hand-made common-password list with a full leaked-password list from SecLists (waits for Rishi's yes to the download)
 8. [ ] Frontend shell, the rest: footer, bottom bar, menu, search. Header with Emergency button, routing, i18n, colours and dark mode are done (day 3-4)
 10. [ ] Next Flyway migration: article, food_item, breed, dog, shop_link + search indexes (`place` is done) (day 4)
 11. [ ] Health Card: dog records, vaccine and parasite schedules, due-soon list, printable card, tests (day 5)
@@ -231,7 +249,7 @@ Order is the build order. Days are rough. Item numbers are kept when an item mov
 17. [ ] Tests: JUnit 5 with Mockito and Vitest with each feature (ongoing); Playwright for key flows (not started, finish day 9)
 18. [ ] Accessibility and performance pass (WCAG 2.2 AA, Lighthouse 90+) (day 9-10)
 19. [ ] Legal pages text: terms, privacy notice (DPDP-ready), grievance officer, medical disclaimer, affiliate disclosure (day 9)
-20. [ ] Verify directory entries and helplines (1962, 1533 under GBA, 112, CARE numbers, 24x7 claims) (Rishi, parallel)
+20. [ ] Rishi checks each emergency contact by phone and marks it verified (32 shown, one hidden draft); 24x7 claims; 1533 under GBA
 21. [ ] Email: Rishi registers with ZeptoMail; fill the mail settings, switch `dogworld.email.enabled` on and send real verification and reset emails (before going live)
 22. [ ] Emergency page, the rest: city picker, open-now hospitals nearest first, after-hours card, top 5 first aid guides (needs item 13), offline after one visit (item 15)
 23. [ ] My data: saved items, suggestions, download my data, delete my own account
@@ -276,6 +294,10 @@ Order is the build order. Days are rough. Item numbers are kept when an item mov
 
 - **Unused columns:** `app_user.failed_logins` and `locked_until` are left from the old lock-out; drop them in a later migration.
 - **No dependency vulnerability check in the build yet:** run `npm audit` by hand; nothing checks the Java libraries.
+- **Token table growth:** tokens are never removed, and each refresh adds a row (up to about one per 15 minutes of use per device). Indexes skip deleted rows, so speed holds, but storage grows. Decide on archiving before launch.
+- **Soft delete and the right to erasure:** a deleted account keeps its name and email. Under DPDP an erasure request needs the personal fields blanked (anonymised) while the row stays; build that with "delete my account" (PENDING 23).
+- **A deleted email can sign up again** as a new account. To keep someone out, disable the account instead.
+- **Pattern rules are weaker than a leaked-password list:** a common leaked password that fits no pattern is accepted.
 - **PostgreSQL 19 is newer than Flyway has verified** (Flyway 13.14.0 is verified up to 18). Migrations work, with a warning. If something misbehaves, use PostgreSQL 18.
 - **TypeScript is held at 6.0.x:** typescript-eslint 8.75.0 does not support TypeScript 7 yet. Upgrade when it does.
 - **Flyway version is set by us** (13.14.0), ahead of the 12.11.0 that Spring Boot 4.2.0 manages. Run the tests after every Spring Boot upgrade.
@@ -291,7 +313,7 @@ Order is the build order. Days are rough. Item numbers are kept when an item mov
 - **The master key** (`DOGWORLD_MASTER_KEY`) decrypts every stored secret. Lose it and they must be entered again; leak it together with the database and they are exposed. Keep it out of git, and back it up apart from the database.
 - **Settings are read once, at start-up.** Restart after changing one.
 - **A granted OWNER cannot be removed by anyone else** (by design). Only that OWNER can step down, or the database can be edited.
-- **Emergency contacts:** nothing but three public helplines shows until Rishi's checked numbers are entered. 1962, 1533 and 112 have not been confirmed by calling; 1962 is mostly for farm animals. Made-up SAMPLE places are in the database, hidden unless `dogworld.emergency.show-unverified` is on: keep it off on a public site and delete them before launch.
+- **Emergency contacts are unchecked.** They are shown because Rishi asked, each marked "not yet checked: call to confirm" with its source. Several come from third-party directories. Differences to settle: VOSD's website gives +91 97597 50660, another list 080 4074 1410; Papa's, Sudheeksha and Dr. Santa have different numbers in different lists (the one with a readable source is shown); Neha (Yelahanka) could not be found anywhere and is a hidden draft. PFA says it cannot rescue dogs. 1962 is mostly for farm animals.
 - **Behind a proxy (prod):** Caddy or Nginx must pass the original Host and protocol, or the Origin check refuses sign-in.
 - **bootRun does not serve the React pages** unless the frontend was built into the jar; use `:frontend:dev` while developing.
 

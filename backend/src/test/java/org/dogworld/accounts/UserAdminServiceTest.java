@@ -19,7 +19,7 @@ class UserAdminServiceTest {
 
     private final AppUserRepository users = mock();
     private final UserTokenRepository tokens = mock();
-    private final UserAdminService service = new UserAdminService(users, tokens, new AccessPolicy());
+    private final UserAdminService service = new UserAdminService(users, tokens, new AccessPolicy(), TestData.CLOCK);
 
     private final AppUser owner = stored(1, Role.OWNER);
     private final AppUser target = stored(2, Role.USER);
@@ -30,13 +30,17 @@ class UserAdminServiceTest {
     }
 
     @Test
-    void deletingMarksTheAccountAndEndsItsSignInsAndLinks() {
+    void deletingOnlyMarksTheAccountAndSaysWhoDidIt() {
         service.delete(1L, 2L);
 
         assertThat(target.getStatus()).isEqualTo(AppUser.Status.DELETED);
+        assertThat(target.getDeletedAt()).isEqualTo(TestData.NOW);
+        assertThat(target.getDeletedBy()).isEqualTo(1L);
         assertThat(target.getTokenVersion()).isEqualTo(1);
+        verify(users, never()).delete(any());
+        verify(users, never()).deleteById(any());
         for (UserToken.Purpose purpose : UserToken.Purpose.values()) {
-            verify(tokens).deleteByPurpose(2L, purpose);
+            verify(tokens).deleteByPurpose(2L, purpose, 1L, TestData.NOW);
         }
     }
 
@@ -71,7 +75,7 @@ class UserAdminServiceTest {
         service.changeRole(1L, 2L, Role.USER);
 
         assertThat(target.getTokenVersion()).isZero();
-        verify(tokens, never()).deleteByPurpose(any(), any());
+        verify(tokens, never()).deleteByPurpose(any(), any(), any(), any());
     }
 
     private AppUser stored(long id, Role role) {
