@@ -189,6 +189,49 @@ class AccountServiceTest {
         verify(tokens).deleteOtherSessions(eq(7L), eq(thisDevice));
     }
 
+    @Test
+    void resetRequestForADisabledUserSendsNothing() {
+        TestData.setStatus(user, AppUser.Status.DISABLED);
+        when(users.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+
+        service.requestPasswordReset(EMAIL);
+
+        verify(emails, never()).send(anyString(), anyString(), anyString());
+        verify(tokens, never()).save(any());
+    }
+
+    @Test
+    void resendingForAVerifiedEmailSendsNothing() {
+        user.markEmailVerified(NOW);
+        when(users.findById(7L)).thenReturn(Optional.of(user));
+
+        service.resendVerification(7L);
+
+        verify(emails, never()).send(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void changingThePasswordCancelsAnyResetLinkStillInTheInbox() {
+        when(users.findById(7L)).thenReturn(Optional.of(user));
+
+        service.changePassword(7L, UUID.randomUUID(), PASSWORD, NEW_PASSWORD);
+
+        verify(tokens).deleteByPurpose(7L, UserToken.Purpose.RESET_PASSWORD);
+    }
+
+    @Test
+    void resettingThePasswordLiftsALockOut() {
+        for (int attempt = 0; attempt < 5; attempt++) {
+            user.loginFailed(NOW);
+        }
+        assertThat(user.isLocked(NOW)).isTrue();
+        stored(UserToken.Purpose.RESET_PASSWORD, "link", NOW.plusSeconds(60));
+
+        service.resetPassword("link", NEW_PASSWORD);
+
+        assertThat(user.isLocked(NOW)).isFalse();
+    }
+
     private UserToken stored(UserToken.Purpose purpose, String token, java.time.Instant expiresAt) {
         UserToken link = UserToken.emailLink(user, purpose, SecureTokens.hash(token), NOW, expiresAt);
         when(tokens.findByTokenHashAndPurpose(SecureTokens.hash(token), purpose)).thenReturn(Optional.of(link));

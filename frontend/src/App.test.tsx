@@ -1,5 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react'
-import { afterEach, expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { forget } from './auth/session'
 import {
   DENIED,
@@ -17,6 +17,9 @@ import {
 afterEach(forget)
 
 const signedOut = { 'POST /api/v1/auth/refresh': DENIED }
+
+/** A request would be sent a moment after the click, so wait before saying none was. */
+const aMoment = () => new Promise((resolve) => setTimeout(resolve, 50))
 
 test('the header has the name, Emergency and Sign in', async () => {
   fakeServer(signedOut)
@@ -88,6 +91,26 @@ test('a wrong password shows a message that does not say which part was wrong', 
   expect(await screen.findByRole('alert')).toHaveTextContent('Email or password is wrong.')
 })
 
+test.each(['I am 18 or older.', /privacy notice/])(
+  'sign up is not sent without "%s"',
+  async (box) => {
+    const fetch = fakeServer({ ...signedOut, 'POST /api/v1/auth/signup': EMPTY })
+    renderApp('/signup')
+    await screen.findByRole('heading', { name: 'Create an account' })
+    type('Email', 'asha@example.org')
+    type('Your name', 'Asha')
+    type('Password', 'purple-kettle-runs-far')
+    fireEvent.click(screen.getByLabelText('I am 18 or older.'))
+    fireEvent.click(screen.getByLabelText(/privacy notice/))
+
+    fireEvent.click(screen.getByLabelText(box))
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+
+    await aMoment()
+    expect(sentBody(fetch, 'POST', '/api/v1/auth/signup')).toBeUndefined()
+  },
+)
+
 test('sign up needs both boxes ticked', async () => {
   const fetch = fakeServer({ ...signedOut, 'POST /api/v1/auth/signup': EMPTY })
   renderApp('/signup')
@@ -97,6 +120,7 @@ test('sign up needs both boxes ticked', async () => {
   type('Your name', 'Asha')
   type('Password', 'purple-kettle-runs-far')
   fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+  await aMoment()
   expect(fetch).not.toHaveBeenCalledWith('/api/v1/auth/signup', expect.anything())
 
   fireEvent.click(screen.getByLabelText('I am 18 or older.'))
@@ -150,5 +174,100 @@ test('signing out in another tab signs this tab out too', async () => {
 
   expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Sign in' })).toBeInTheDocument()
+  otherTab.close()
+})
+
+test('while the session is being restored, a protected page waits instead of asking to sign in', async () => {
+  let answer: (response: Response) => void = () => {}
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => new Promise<Response>((resolve) => (answer = resolve))),
+  )
+  renderApp('/account')
+
+  expect(await screen.findByRole('status')).toHaveTextContent('Loading')
+  expect(screen.queryByRole('heading', { name: 'Sign in' })).not.toBeInTheDocument()
+
+  // The refresh is shared by the whole app, so it must not be left waiting for the next test.
+  answer(DENIED())
+  expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+})
+
+test('after signing in you go back to the page you asked for', async () => {
+  fakeServer({
+    ...signedOut,
+    'GET /api/v1/me': () => Response.json({ ...USER, role: 'ADMIN' }),
+    'POST /api/v1/auth/signin': TOKEN,
+  })
+  renderApp('/admin')
+  await screen.findByRole('heading', { name: 'Sign in' })
+
+  type('Email', 'asha@example.org')
+  type('Password', 'purple-kettle-runs-far')
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+
+  expect(await screen.findByRole('heading', { name: 'Admin' })).toBeInTheDocument()
+})
+
+test("the next person does not see the last person's devices", async () => {
+  const device = {
+    id: 'a',
+    userAgent: 'Firefox/140.0 Linux',
+    ip: '203.0.113.x',
+    createdAt: '2026-12-01T04:00:00Z',
+    lastUsedAt: '2026-12-13T10:00:00Z',
+    current: true,
+  }
+  fakeServer({ ...SIGNED_IN, 'GET /api/v1/me/sessions': () => Response.json([device]) })
+  renderApp('/account')
+  await screen.findByText(/Firefox, Linux/)
+
+  // Someone else signs in, and their list of devices has not arrived yet.
+  fakeServer({ ...SIGNED_IN, 'POST /api/v1/auth/signout': EMPTY })
+  vi.mocked(fetch).mockImplementation(async (path) => {
+    if (path === '/api/v1/me/sessions') return new Promise<Response>(() => {})
+    if (path === '/api/v1/me') return Response.json({ ...USER, id: 2 })
+    if (path === '/api/v1/auth/signout') return EMPTY()
+    return TOKEN()
+  })
+  fireEvent.click(screen.getAllByRole('button', { name: 'Sign out' })[0])
+  await screen.findByRole('heading', { name: 'Sign in' })
+  type('Email', 'ravi@example.org')
+  type('Password', 'purple-kettle-runs-far')
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+
+  await screen.findByRole('heading', { name: 'My account' })
+  expect(screen.queryByText(/Firefox, Linux/)).not.toBeInTheDocument()
+})
+
+test('when another tab signs in as someone else, nothing of the last person stays', async () => {
+  const device = {
+    id: 'a',
+    userAgent: 'Firefox/140.0 Linux',
+    ip: '203.0.113.x',
+    createdAt: '2026-12-01T04:00:00Z',
+    lastUsedAt: '2026-12-13T10:00:00Z',
+    current: true,
+  }
+  fakeServer({ ...SIGNED_IN, 'GET /api/v1/me/sessions': () => Response.json([device]) })
+  renderApp('/account')
+  await screen.findByText(/Firefox, Linux/)
+
+  // Ravi signs in in another tab. Their list of devices has not arrived yet.
+  const ravi = { ...USER, id: 2, email: 'ravi@example.org', displayName: 'Ravi' }
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (path: string) => {
+      if (path === '/api/v1/me') return Response.json(ravi)
+      if (path === '/api/v1/me/sessions') return new Promise<Response>(() => {})
+      return TOKEN()
+    }),
+  )
+  const otherTab = new BroadcastChannel('dogworld-auth')
+  otherTab.postMessage('signedIn')
+
+  expect(await screen.findByText('ravi@example.org')).toBeInTheDocument()
+  expect(screen.getByLabelText('Your name')).toHaveValue('Ravi')
+  expect(screen.queryByText(/Firefox, Linux/)).not.toBeInTheDocument()
   otherTab.close()
 })

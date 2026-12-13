@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -241,6 +242,61 @@ class SecurityTest {
         assertThat(response.getContentAsString()).contains("too_many_requests");
     }
 
+    @Test
+    void correctPasswordClearsTheCountOfSignInAttempts() throws Exception {
+        for (int attempt = 0; attempt < 4; attempt++) {
+            signIn(TestData.EMAIL, "wrong-password", false);
+        }
+        assertThat(signIn(TestData.EMAIL, PASSWORD, false).getStatus()).isEqualTo(200);
+
+        assertThat(signIn(TestData.EMAIL, PASSWORD, false).getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    void fourthSignUpForOneEmailGets429HoweverItIsSpelled() throws Exception {
+        for (String email : List.of("new@example.org", "New@example.org", "NEW@example.org")) {
+            assertThat(signUp(email, PASSWORD, true, true).getStatus()).isEqualTo(202);
+        }
+
+        assertThat(signUp("new@Example.org", PASSWORD, true, true).getStatus()).isEqualTo(429);
+    }
+
+    @Test
+    void fourthResetRequestForOneEmailGets429SoAnInboxCannotBeFlooded() throws Exception {
+        String body = "{\"email\":\"%s\"}".formatted(TestData.EMAIL);
+        for (int i = 0; i < 3; i++) {
+            assertThat(post("/api/v1/auth/reset-request", body).getStatus()).isEqualTo(202);
+        }
+
+        assertThat(post("/api/v1/auth/reset-request", body).getStatus()).isEqualTo(429);
+        verify(emails, times(3)).send(eq(TestData.EMAIL), any(), any());
+    }
+
+    @Test
+    void signInStoresOnlyAHashOfTheCookieAndAShortenedAddress() throws Exception {
+        String cookie = signIn(TestData.EMAIL, PASSWORD, false).getCookie(AuthController.COOKIE).getValue();
+
+        var saved = ArgumentCaptor.forClass(UserToken.class);
+        verify(tokens).save(saved.capture());
+        assertThat(saved.getValue().getTokenHash()).isNotEqualTo(cookie).isEqualTo(SecureTokens.hash(cookie));
+        assertThat(saved.getValue().getIp()).isEqualTo("127.0.0.x");
+    }
+
+    @Test
+    void newNameIsSavedWithoutSurroundingSpaces() throws Exception {
+        assertThat(rename("  Asha R  ").getStatus()).isEqualTo(200);
+
+        assertThat(user.getDisplayName()).isEqualTo("Asha R");
+    }
+
+    @Test
+    void blankOrTooLongNameGets400AndKeepsTheOldOne() throws Exception {
+        assertThat(rename("   ").getStatus()).isEqualTo(400);
+        assertThat(rename("a".repeat(81)).getStatus()).isEqualTo(400);
+
+        assertThat(user.getDisplayName()).isEqualTo("Asha");
+    }
+
     @ParameterizedTest
     @CsvSource({"signin, 10", "signup, 10", "verify-email, 10", "reset-request, 10", "reset, 10", "refresh, 60"})
     void eachAddressLimitsAttemptsFromOneNetworkAddress(String endpoint, int limit) throws Exception {
@@ -416,6 +472,12 @@ class SecurityTest {
                 .cookie(new Cookie(AuthController.COOKIE, "refresh-1")));
 
         assertThat(response.getStatus()).isEqualTo(200);
+    }
+
+    private MockHttpServletResponse rename(String name) throws Exception {
+        return send(MockMvcRequestBuilders.put("/api/v1/me")
+                .contentType("application/json")
+                .content("{\"displayName\":\"%s\"}".formatted(name)), accessToken());
     }
 
     private String accessToken() {

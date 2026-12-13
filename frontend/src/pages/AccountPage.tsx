@@ -11,7 +11,8 @@ export default function AccountPage() {
   if (!user) return null
 
   return (
-    <div className="space-y-8">
+    // Start afresh for another person, so no box keeps what the last one had in it.
+    <div key={user.id} className="space-y-8">
       <h1 className="text-2xl font-bold">{t('account.heading')}</h1>
       {!user.emailVerified && <VerifyBanner />}
       <ProfileForm user={user} />

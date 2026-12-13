@@ -10,7 +10,7 @@ import { linkToken } from '../linkToken'
 export default function VerifyEmailPage() {
   const { t } = useTranslation()
   const token = linkToken(useLocation().hash)
-  const { user, reloadUser } = useAuth()
+  const { user, loading, reloadUser } = useAuth()
   const verify = useMutation({
     mutationFn: async () => {
       await publicPost('/api/v1/auth/verify-email', { token })
@@ -26,7 +26,8 @@ export default function VerifyEmailPage() {
       ) : (
         <button
           type="button"
-          disabled={!token || verify.isPending}
+          // Wait until we know who is signed in, so their page can be brought up to date.
+          disabled={!token || loading || verify.isPending}
           onClick={() => verify.mutate()}
           className="rounded-lg bg-teal-800 px-4 py-3 font-semibold text-white disabled:opacity-60"
         >

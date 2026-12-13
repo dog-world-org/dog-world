@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
 import { forget } from '../auth/session'
 import {
@@ -133,6 +133,14 @@ test('saving a new name sends it', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
   expect(await screen.findByText('Saved.')).toBeInTheDocument()
+  // The name is read back from the server, so the rest of the app shows the new one.
+  await expect
+    .poll(
+      () =>
+        fetch.mock.calls.filter(([path, init]) => path === '/api/v1/me' && init?.method === 'GET')
+          .length,
+    )
+    .toBe(2)
   expect(sentBody(fetch, 'PUT', '/api/v1/me')).toEqual({ displayName: 'Asha R' })
 })
 
@@ -157,6 +165,7 @@ test('the verify page uses the link only when the button is pressed', async () =
   })
   renderApp('/verify-email#token=mail-token')
   const button = await screen.findByRole('button', { name: 'Verify my email' })
+  await waitFor(() => expect(button).toBeEnabled())
   // Email scanners open links. Opening the page must not use the link up.
   expect(sentBody(fetch, 'POST', '/api/v1/auth/verify-email')).toBeUndefined()
 
@@ -213,4 +222,59 @@ test('asking for a reset link sends the email and does not say if it exists', as
   expect(sentBody(fetch, 'POST', '/api/v1/auth/reset-request')).toEqual({
     email: 'asha@example.org',
   })
+})
+
+test('after a password change the devices list is read again', async () => {
+  let devices = [LAPTOP, PHONE]
+  fakeServer({
+    ...SIGNED_IN,
+    'GET /api/v1/me/sessions': () => Response.json(devices),
+    'POST /api/v1/me/password': () => {
+      devices = [LAPTOP]
+      return EMPTY()
+    },
+  })
+  renderApp('/account')
+  await row(/Chrome, Android/)
+
+  type('Current password', 'old-purple-kettle')
+  type('New password', 'new-purple-kettle')
+  fireEvent.click(screen.getByRole('button', { name: 'Change password' }))
+
+  await expect.poll(() => screen.queryByText(/Chrome, Android/)).toBeNull()
+})
+
+test('verifying while signed in removes the "not verified" notice', async () => {
+  let emailVerified = false
+  fakeServer({
+    ...SIGNED_IN,
+    'GET /api/v1/me': () => Response.json({ ...USER, emailVerified }),
+    'POST /api/v1/auth/verify-email': () => {
+      emailVerified = true
+      return EMPTY()
+    },
+  })
+  renderApp('/verify-email#token=mail-token')
+  const button = await screen.findByRole('button', { name: 'Verify my email' })
+  await waitFor(() => expect(button).toBeEnabled())
+  fireEvent.click(button)
+  await screen.findByText('Your email is verified.')
+
+  fireEvent.click(screen.getAllByRole('link', { name: 'My account' })[0])
+
+  await screen.findByRole('heading', { name: 'My account' })
+  expect(screen.queryByText('Your email is not verified yet.')).not.toBeInTheDocument()
+})
+
+test('a password is hidden until you ask to see it', async () => {
+  fakeServer({ 'POST /api/v1/auth/refresh': DENIED })
+  renderApp('/signin')
+  const password = await screen.findByLabelText('Password')
+  expect(password).toHaveAttribute('type', 'password')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Show' }))
+  expect(password).toHaveAttribute('type', 'text')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Hide' }))
+  expect(password).toHaveAttribute('type', 'password')
 })
