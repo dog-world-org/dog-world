@@ -1,14 +1,11 @@
 package org.dogworld.accounts;
 
 import java.nio.charset.StandardCharsets;
-import java.security.SecureRandom;
 import java.time.Clock;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -26,7 +23,6 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 class JwtConfig {
 
     private static final int MIN_SECRET_BYTES = 32;
-    private static final Logger log = LoggerFactory.getLogger(JwtConfig.class);
 
     /** The one source of the current time, so that tests can choose it. */
     @Bean
@@ -55,19 +51,9 @@ class JwtConfig {
 
     private static byte[] secretBytes(JwtProperties properties) {
         String secret = properties.secret();
-        if (secret == null || secret.isBlank()) {
-            if (!properties.allowRandomSecret()) {
-                throw new IllegalStateException("Set DOGWORLD_JWT_SECRET (at least 32 bytes).");
-            }
-            log.warn("DOGWORLD_JWT_SECRET is not set. Using a random secret: restarting signs everyone out.");
-            byte[] random = new byte[MIN_SECRET_BYTES];
-            new SecureRandom().nextBytes(random);
-            return random;
+        if (secret == null || secret.getBytes(StandardCharsets.UTF_8).length < MIN_SECRET_BYTES) {
+            throw new IllegalStateException("The setting dogworld.jwt.secret must be at least 32 bytes.");
         }
-        byte[] bytes = secret.getBytes(StandardCharsets.UTF_8);
-        if (bytes.length < MIN_SECRET_BYTES) {
-            throw new IllegalStateException("DOGWORLD_JWT_SECRET must be at least 32 bytes.");
-        }
-        return bytes;
+        return secret.getBytes(StandardCharsets.UTF_8);
     }
 }

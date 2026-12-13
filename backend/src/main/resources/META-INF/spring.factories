@@ -1,0 +1,3 @@
+# Loads the settings from the database before Spring Boot configures anything.
+# This is a Spring registration file, not a settings file.
+org.springframework.boot.EnvironmentPostProcessor=org.dogworld.config.DatabaseSettings

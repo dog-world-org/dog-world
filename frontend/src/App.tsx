@@ -13,7 +13,7 @@ import VerifyEmailPage from './pages/VerifyEmailPage'
 
 export default function App() {
   return (
-    <div className="min-h-screen bg-white text-gray-900">
+    <div className="min-h-screen bg-page text-ink">
       <Header />
       <main className="mx-auto max-w-3xl p-4">
         <Routes>

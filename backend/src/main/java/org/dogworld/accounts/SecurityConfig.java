@@ -31,6 +31,7 @@ class SecurityConfig {
         http.authorizeHttpRequests(requests -> requests
                 .requestMatchers("/api/v1/admin/**").hasAnyRole("OWNER", "ADMIN")
                 .requestMatchers("/api/v1/ping", "/actuator/health", "/error").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/emergency").permitAll()
                 // These work without an access token.
                 .requestMatchers(HttpMethod.POST,
                         "/api/v1/auth/signup", "/api/v1/auth/signin", "/api/v1/auth/refresh",

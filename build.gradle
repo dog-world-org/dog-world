@@ -4,8 +4,8 @@ plugins {
 }
 
 // There is no Gradle wrapper, so make sure the installed Gradle is new enough.
-// When upgrading Gradle, raise minimumGradleVersion in gradle.properties.
-def minimumGradle = providers.gradleProperty('minimumGradleVersion').get()
+// Raise this when upgrading Gradle.
+def minimumGradle = '9.9.4'
 if (GradleVersion.current() < GradleVersion.version(minimumGradle)) {
     throw new GradleException("Gradle ${minimumGradle} or newer is needed, but this is ${GradleVersion.current().version}. " +
             'Download the latest from https://gradle.org/releases/ and point GRADLE_HOME at it.')

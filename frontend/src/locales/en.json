@@ -19,7 +19,24 @@
   },
   "emergency": {
     "heading": "Emergency",
-    "placeholder": "Verified emergency contacts are not listed yet. Please call your nearest vet now."
+    "urgent": "If a dog is badly hurt, poisoned, struggling to breathe or bleeding heavily, call your nearest vet now.",
+    "hospitals": "Hospitals and clinics",
+    "rescue": "Rescue, ambulance and shelters",
+    "helplines": "Helplines",
+    "none": "None we have checked yet for {{city}}.",
+    "loading": "Loading contacts…",
+    "failed": "The contact list could not be loaded. Call your nearest vet now.",
+    "call": "Call {{number}}",
+    "whatsapp": "WhatsApp",
+    "directions": "Directions",
+    "website": "Website",
+    "open": "Open now",
+    "closed": "Closed now",
+    "hoursUnknown": "Hours not known: call first",
+    "allDay": "Open 24 hours",
+    "checked": "Checked by Dog World on {{date}}",
+    "unchecked": "Not yet checked by Dog World",
+    "source": "Where this number comes from"
   },
   "common": {
     "loading": "Loading…",

@@ -11,6 +11,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+import org.dogworld.accounts.RateLimiter.Limit;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -37,9 +38,6 @@ class AuthController {
 
     static final String PATH = "/api/v1/auth";
     static final String COOKIE = "dogworld_refresh";
-
-    private static final Duration ONE_MINUTE = Duration.ofMinutes(1);
-    private static final Duration QUARTER_HOUR = Duration.ofMinutes(15);
 
     record SignUpRequest(
             @NotBlank @Email @Size(max = 254) String email,
@@ -70,10 +68,12 @@ class AuthController {
     private final AuthService authService;
     private final AccountService accounts;
     private final RateLimiter limiter;
+    private final SignInThrottle throttle;
     private final JwtProperties properties;
 
     AuthController(AuthService authService, AccountService accounts, RateLimiter limiter,
-            JwtProperties properties) {
+            SignInThrottle throttle, JwtProperties properties) {
+        this.throttle = throttle;
         this.authService = authService;
         this.accounts = accounts;
         this.limiter = limiter;
@@ -83,8 +83,8 @@ class AuthController {
     @PostMapping("/signup")
     @ResponseStatus(HttpStatus.ACCEPTED)
     void signUp(@Valid @RequestBody SignUpRequest body, HttpServletRequest request) {
-        limit("signup-ip:" + request.getRemoteAddr(), 10, ONE_MINUTE);
-        limit("signup-email:" + lowerCase(body.email()), 3, QUARTER_HOUR);
+        limiter.check(Limit.SIGNUP_IP, request.getRemoteAddr());
+        limiter.check(Limit.SIGNUP_EMAIL, lowerCase(body.email()));
         try {
             accounts.signUp(body.email().strip(), body.password(), body.displayName().strip());
         } catch (DataIntegrityViolationException e) {
@@ -96,16 +96,16 @@ class AuthController {
     ResponseEntity<AccessToken> signIn(@Valid @RequestBody SignInRequest body,
             @CookieValue(name = COOKIE, required = false) String oldRefreshToken, HttpServletRequest request) {
         requireSameOrigin(request);
-        String emailKey = "signin-email:" + lowerCase(body.email());
-        limit("signin-ip:" + request.getRemoteAddr(), 10, ONE_MINUTE);
-        limit(emailKey, 5, QUARTER_HOUR);
-
+        String ip = request.getRemoteAddr();
+        limiter.check(Limit.SIGNIN_IP, ip);
+        throttle.check(body.email(), ip);
         var tokens = authService
                 .signIn(body.email(), body.password(), Boolean.TRUE.equals(body.rememberMe()), Device.of(request))
-                .orElseThrow(() -> ApiError.unauthorized("signin.failed", "Email or password is wrong."));
-
-        limiter.reset(emailKey);
-        // This browser gets a new sign-in, so end the one it had.
+                .orElseThrow(() -> {
+                    throttle.failed(body.email(), ip);
+                    return ApiError.unauthorized("signin.failed", "Email or password is wrong.");
+                });
+        throttle.succeeded(body.email(), ip);
         if (oldRefreshToken != null) {
             authService.signOut(oldRefreshToken);
         }
@@ -116,7 +116,7 @@ class AuthController {
     ResponseEntity<AccessToken> refresh(@CookieValue(name = COOKIE, required = false) String refreshToken,
             HttpServletRequest request) {
         requireSameOrigin(request);
-        limit("refresh-ip:" + request.getRemoteAddr(), 60, ONE_MINUTE);
+        limiter.check(Limit.REFRESH_IP, request.getRemoteAddr());
         if (refreshToken == null) {
             throw signInAgain();
         }
@@ -143,7 +143,7 @@ class AuthController {
     @PostMapping("/verify-email")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void verifyEmail(@Valid @RequestBody TokenRequest body, HttpServletRequest request) {
-        limit("verify-ip:" + request.getRemoteAddr(), 10, ONE_MINUTE);
+        limiter.check(Limit.VERIFY_IP, request.getRemoteAddr());
         if (!accounts.verifyEmail(body.token())) {
             throw badLink();
         }
@@ -152,22 +152,18 @@ class AuthController {
     @PostMapping("/reset-request")
     @ResponseStatus(HttpStatus.ACCEPTED)
     void requestReset(@Valid @RequestBody EmailRequest body, HttpServletRequest request) {
-        limit("reset-request-ip:" + request.getRemoteAddr(), 10, ONE_MINUTE);
-        limit("reset-request-email:" + lowerCase(body.email()), 3, QUARTER_HOUR);
+        limiter.check(Limit.RESET_REQUEST_IP, request.getRemoteAddr());
+        limiter.check(Limit.RESET_REQUEST_EMAIL, lowerCase(body.email()));
         accounts.requestPasswordReset(body.email().strip());
     }
 
     @PostMapping("/reset")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void reset(@Valid @RequestBody ResetRequest body, HttpServletRequest request) {
-        limit("reset-ip:" + request.getRemoteAddr(), 10, ONE_MINUTE);
+        limiter.check(Limit.RESET_IP, request.getRemoteAddr());
         if (!accounts.resetPassword(body.token(), body.password())) {
             throw badLink();
         }
-    }
-
-    private void limit(String key, int attempts, Duration window) {
-        limiter.check(key, attempts, window);
     }
 
     private ResponseEntity<AccessToken> reply(AuthService.Tokens tokens) {

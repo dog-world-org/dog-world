@@ -7,10 +7,10 @@ Plan and progress: [docs/Plan.md](docs/Plan.md) and [docs/Phase1.md](docs/Phase1
 ## Prerequisites
 
 - JDK 25
-- The latest Gradle, installed locally (there is no Gradle wrapper; the build refuses versions older than `minimumGradleVersion` in `gradle.properties`). Below, `gradle` means `$GRADLE_HOME/bin/gradle`.
-- Node.js 24 or newer, with npm
+- The latest Gradle, installed locally (there is no Gradle wrapper; the build refuses versions older than the one named in `build.gradle`). Below, `gradle` means `$GRADLE_HOME/bin/gradle`.
+- Node.js 26, with npm
 - PostgreSQL 18 or 19
-- Docker, only for `gradle :backend:integrationTest` (and the database below)
+- Docker, for `gradle :backend:integrationTest` and the database below
 
 ## Create the local database
 
@@ -20,35 +20,26 @@ With Docker. Port 5433 is used so it does not clash with another PostgreSQL on 5
 docker run -d --name dogworld-postgres --restart unless-stopped -e POSTGRES_DB=dogworld -e POSTGRES_USER=dogworld -e POSTGRES_PASSWORD=dogworld -p 127.0.0.1:5433:5432 -v dogworld-pgdata:/var/lib/postgresql postgres:19
 ```
 
-```bash
-export DOGWORLD_DB_URL=jdbc:postgresql://localhost:5433/dogworld
-```
-
-Or with PostgreSQL installed on the computer (port 5432, no variable needed):
-
-```bash
-sudo -u postgres psql -c "CREATE ROLE dogworld LOGIN PASSWORD 'dogworld';"
-```
-
-```bash
-sudo -u postgres psql -c "CREATE DATABASE dogworld OWNER dogworld;"
-```
-
 The password `dogworld` is for local development only.
 
-## Environment variables
+## Start-up arguments
 
-| Variable | Used for | Default in the `dev` profile |
+The app is told only where the database is and the key for secret settings. Everything else is read from the table `dog_world_properties`. There are no `.properties` or `.yml` settings files.
+
+| VM argument | Or environment variable | What it is |
 | --- | --- | --- |
-| `DOGWORLD_DB_URL` | Database address | `jdbc:postgresql://localhost:5432/dogworld` |
-| `DOGWORLD_DB_USER` | Database user | `dogworld` |
-| `DOGWORLD_DB_PASSWORD` | Database password | `dogworld` |
-| `DOGWORLD_PUBLIC_URL` | Address used in email links | `http://localhost:8080` |
-| `DOGWORLD_MEDIA_DIR` | Uploaded files (not used yet) | `media` |
-| `DOGWORLD_BOOTSTRAP_OWNER_EMAIL`, `DOGWORLD_BOOTSTRAP_OWNER_PASSWORD` | First OWNER account, created at startup while there is none (password of 10 characters or more) | none |
-| `DOGWORLD_JWT_SECRET` | Signs access tokens, at least 32 bytes (`openssl rand -base64 48`) | a random one at each start |
+| `-Ddogworld.db.url` | `DOGWORLD_DB_URL` | For example `jdbc:postgresql://localhost:5433/dogworld` |
+| `-Ddogworld.db.user` | `DOGWORLD_DB_USER` | Database user |
+| `-Ddogworld.db.password` | `DOGWORLD_DB_PASSWORD` | Database password |
+| `-Ddogworld.master-key` | `DOGWORLD_MASTER_KEY` | 32 random bytes in base64. Encrypts and decrypts secret settings |
 
-Outside the `dev` profile the three database variables and `DOGWORLD_JWT_SECRET` are required. Never commit secrets or `.env` files.
+Make the master key once, and keep it somewhere safe and outside git. Without it the stored secrets cannot be read:
+
+```bash
+openssl rand -base64 32
+```
+
+VM arguments can be seen by other users of the computer (`ps`), so prefer environment variables for the password and the key, above all on a server.
 
 ## Build and test
 
@@ -58,7 +49,7 @@ gradle build
 
 This runs the backend and frontend unit tests and the lint checks, and makes `backend/build/libs/dogworld-<version>.jar`. No database is needed.
 
-To check that the app starts and the migrations run on a real PostgreSQL (needs Docker):
+To check start-up, the migrations and the database queries on a real PostgreSQL (needs Docker):
 
 ```bash
 gradle :backend:integrationTest
@@ -66,13 +57,23 @@ gradle :backend:integrationTest
 
 ## Run
 
-The jar, with the React app inside, on http://localhost:8080:
-
 ```bash
-java -jar backend/build/libs/dogworld-0.1.0-SNAPSHOT.jar --spring.profiles.active=dev
+export DOGWORLD_DB_URL=jdbc:postgresql://localhost:5433/dogworld DOGWORLD_DB_USER=dogworld DOGWORLD_DB_PASSWORD=dogworld DOGWORLD_MASTER_KEY='<your key>'
 ```
 
-For development with instant reload, run these in two terminals and open http://localhost:5173:
+```bash
+java -jar backend/build/libs/dogworld-0.1.0-SNAPSHOT.jar
+```
+
+Or with VM arguments:
+
+```bash
+java -Ddogworld.db.url=jdbc:postgresql://localhost:5433/dogworld -Ddogworld.db.user=dogworld -Ddogworld.db.password=dogworld -Ddogworld.master-key='<your key>' -jar backend/build/libs/dogworld-0.1.0-SNAPSHOT.jar
+```
+
+Open http://localhost:8080. The first start creates the tables, the settings and the token signing secret.
+
+For development with instant reload, export the variables above, run these in two terminals and open http://localhost:5173:
 
 ```bash
 gradle :backend:bootRun
@@ -82,13 +83,54 @@ gradle :backend:bootRun
 gradle :frontend:dev
 ```
 
-## Sign in
+## Settings
 
-Open http://localhost:8080 (or 5173 in development) and choose Sign in, or create an account. No email is sent yet: with the `dev` profile the verification and reset links are written to the application log. With `gradle :frontend:dev`, set `DOGWORLD_PUBLIC_URL=http://localhost:5173` so the links open the dev server.
+Change settings with the jar itself (with the same start-up variables set), then restart the app. The value is asked for, so it does not end up in your shell history. Secrets are stored encrypted (AES-256-GCM).
 
-To get an OWNER account, start the app once with the two bootstrap variables set.
+```bash
+java -jar backend/build/libs/dogworld-0.1.0-SNAPSHOT.jar settings list
+```
+
+```bash
+java -jar backend/build/libs/dogworld-0.1.0-SNAPSHOT.jar settings set dogworld.public-url
+```
+
+Add `--encrypt` to encrypt a new setting; rows that already hold secrets are always encrypted. Each row of the table has a description.
+
+For local development over plain http, set:
+
+| Setting | Value |
+| --- | --- |
+| `dogworld.jwt.secure-cookie` | `false` |
+| `dogworld.email.log-links` | `true` (verification and reset links appear in the log) |
+| `dogworld.emergency.show-unverified` | `true`, only if you want to see the made-up sample places |
+| `dogworld.public-url` | `http://localhost:5173`, only with `gradle :frontend:dev` |
+
+On a server keep the defaults and set `dogworld.public-url` to the site's address. `server.address` is `127.0.0.1`, so Caddy or Nginx in front must handle HTTPS.
+
+## First OWNER account
+
+Set `dogworld.bootstrap-owner-email` and `dogworld.bootstrap-owner-password` (10 characters or more), then start the app. The account is created only while there is no OWNER. Set the password setting to nothing afterwards and change the password on the My account page.
+
+## Email
+
+Email is off (`dogworld.email.enabled` is `false`) and nothing is sent. To turn it on, set `spring.mail.host`, `spring.mail.port`, `spring.mail.username`, `spring.mail.password` and `dogworld.email.from`, then `dogworld.email.enabled` to `true`. For ZeptoMail: host `smtp.zeptomail.in` (accounts in India) or `smtp.zeptomail.com`, port `587`, user `emailapikey`, password the send-mail token; check these in your ZeptoMail console.
+
+## Emergency contacts
+
+Only contacts someone has checked are shown (public helplines that name their source are shown as not yet checked). Until the admin panel exists, add one with SQL, for example:
+
+```sql
+INSERT INTO place (type, slug, name, status, city, area, phones, is_24x7, verified, verified_at, verified_by, verify_method)
+VALUES ('HOSPITAL', 'example-hospital', 'Name of the hospital', 'PUBLISHED', 'Bengaluru', 'Area',
+        '{"080 0000 0000"}', true, true, now(), 'your name', 'phone call');
+```
+
+`type` is one of HOSPITAL, CLINIC, RESCUE, AMBULANCE, SHELTER or HELPLINE. Opening hours, when not 24x7, go in `hours` as `{"mon": [["09:00", "21:00"]]}`.
 
 ## Database migrations
+
+The app applies new migrations when it starts. By hand:
 
 ```bash
 gradle :db:flywayInfo
@@ -101,3 +143,7 @@ Also `flywayMigrate`, `flywayValidate` and, only on a throwaway database, `flywa
 ```bash
 gradle dependencyUpdates :frontend:outdated
 ```
+
+## Credits
+
+[Noto Sans](https://fonts.google.com/noto) font, SIL Open Font License.

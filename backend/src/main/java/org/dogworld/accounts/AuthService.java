@@ -47,11 +47,7 @@ class AuthService {
         AppUser user = users.findByEmail(email).orElse(null);
         // Check a password even for unknown emails, so the response time does not reveal who has an account.
         boolean passwordMatches = passwords.matches(password, user == null ? unknownUserHash : user.getPasswordHash());
-        if (user == null || !user.isActive() || user.isLocked(clock.instant())) {
-            return Optional.empty();
-        }
-        if (!passwordMatches) {
-            user.loginFailed(clock.instant());
+        if (user == null || !user.isActive() || !passwordMatches) {
             return Optional.empty();
         }
         user.loginSucceeded(clock.instant());

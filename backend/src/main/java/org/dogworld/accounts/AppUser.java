@@ -1,6 +1,5 @@
 package org.dogworld.accounts;
 
-import java.time.Duration;
 import java.time.Instant;
 
 import jakarta.persistence.Column;
@@ -15,9 +14,6 @@ import jakarta.persistence.Table;
 @Entity
 @Table(name = "app_user")
 class AppUser {
-
-    private static final int MAX_FAILED_LOGINS = 5;
-    private static final Duration LOCK_TIME = Duration.ofMinutes(15);
 
     enum Status {
         ACTIVE, DISABLED, DELETED
@@ -48,10 +44,6 @@ class AppUser {
 
     private Instant lastLoginAt;
 
-    private int failedLogins;
-
-    private Instant lockedUntil;
-
     private String privacyNoticeVersion;
 
     private Instant privacyAcceptedAt;
@@ -75,8 +67,6 @@ class AppUser {
 
     void changePassword(String newPasswordHash) {
         passwordHash = newPasswordHash;
-        failedLogins = 0;
-        lockedUntil = null;
     }
 
     void rename(String newDisplayName) {
@@ -91,25 +81,23 @@ class AppUser {
         return status == Status.ACTIVE;
     }
 
-    boolean isLocked(Instant now) {
-        return lockedUntil != null && lockedUntil.isAfter(now);
-    }
-
-    void loginFailed(Instant now) {
-        failedLogins++;
-        if (failedLogins >= MAX_FAILED_LOGINS) {
-            lockedUntil = now.plus(LOCK_TIME);
-            failedLogins = 0;
-        }
-    }
-
     void loginSucceeded(Instant now) {
-        failedLogins = 0;
-        lockedUntil = null;
         lastLoginAt = now;
     }
 
-    /** Makes access tokens issued before now fail the admin check. */
+    void changeRole(Role newRole) {
+        role = newRole;
+    }
+
+    void changeStatus(Status newStatus) {
+        status = newStatus;
+    }
+
+    Status getStatus() {
+        return status;
+    }
+
+    /** Makes every access token issued before now stop working. */
     void raiseTokenVersion() {
         tokenVersion++;
     }

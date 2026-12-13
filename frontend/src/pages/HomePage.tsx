@@ -14,7 +14,7 @@ export default function HomePage() {
     <>
       <h1 className="text-2xl font-bold">{t('home.heading')}</h1>
       <p className="mt-2">{t('home.intro')}</p>
-      <p role="status" className="mt-6 text-sm text-gray-600">
+      <p role="status" className="mt-6 text-sm text-muted">
         {server}
       </p>
     </>

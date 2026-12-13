@@ -18,7 +18,7 @@ final class TestData {
 
     static final JwtProperties PROPERTIES = new JwtProperties("a-test-secret-that-is-long-enough-for-hs256",
             "dogworld", Duration.ofMinutes(15), Duration.ofDays(30), Duration.ofDays(1), Duration.ofDays(90),
-            true, false);
+            true);
 
     private TestData() {
     }

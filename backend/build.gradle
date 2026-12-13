@@ -22,7 +22,7 @@ dependencies {
     implementation libs.spring.boot.data.jpa
     implementation libs.spring.boot.validation
     implementation libs.spring.boot.actuator
-    implementation libs.spring.boot.flyway
+    implementation libs.spring.boot.mail
     implementation libs.spring.modulith.core
     implementation libs.flyway.core
     implementation libs.flyway.postgresql
@@ -46,6 +46,8 @@ tasks.withType(JavaCompile).configureEach {
 // `gradle build` runs the unit tests only. They need no database.
 tasks.named('test') {
     useJUnitPlatform { excludeTags 'integration' }
+    // Unit tests use no database, so they must not read the settings table.
+    systemProperty 'dogworld.config.load', 'false'
 }
 
 // Run by choice: does the app start, and do the migrations apply, on a real PostgreSQL? Needs Docker.
@@ -55,10 +57,6 @@ tasks.register('integrationTest', Test) {
     testClassesDirs = sourceSets.test.output.classesDirs
     classpath = sourceSets.test.runtimeClasspath
     useJUnitPlatform { includeTags 'integration' }
-}
-
-tasks.named('bootRun') {
-    systemProperty 'spring.profiles.active', 'dev'
 }
 
 // One runnable jar with the React build inside it.

@@ -1,53 +1,79 @@
 package org.dogworld.accounts;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.dogworld.accounts.RateLimiter.Limit.SIGNIN_IP;
+import static org.dogworld.accounts.RateLimiter.Limit.SIGNUP_EMAIL;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.time.Clock;
-import java.time.Duration;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.mock.env.MockEnvironment;
 
 class RateLimiterTest {
 
-    private static final Duration MINUTE = Duration.ofMinutes(1);
-
     private final Clock clock = mock();
-    private final RateLimiter limiter = new RateLimiter(clock);
+    private final MockEnvironment settings = new MockEnvironment()
+            .withProperty("dogworld.rate-limit.signin-ip", "2/1m");
+    private RateLimiter limiter;
 
     @BeforeEach
     void startAtAFixedTime() {
         when(clock.instant()).thenReturn(TestData.NOW);
+        limiter = new RateLimiter(clock, settings);
     }
 
     @Test
-    void attemptOverTheLimitGets429AndSaysWhenToRetry() {
-        limiter.check("a", 2, MINUTE);
-        limiter.check("a", 2, MINUTE);
+    void attemptOverTheLimitFromTheSettingGets429AndSaysWhenToRetry() {
+        limiter.check(SIGNIN_IP, "a");
+        limiter.check(SIGNIN_IP, "a");
 
-        assertThatThrownBy(() -> limiter.check("a", 2, MINUTE))
+        assertThatThrownBy(() -> limiter.check(SIGNIN_IP, "a"))
                 .isInstanceOfSatisfying(ApiError.class, error -> {
-                    assertThat(error.getStatusCode().value()).isEqualTo(429);
-                    assertThat(error.getHeaders().getFirst("Retry-After")).isEqualTo("60");
+                    org.assertj.core.api.Assertions.assertThat(error.getStatusCode().value()).isEqualTo(429);
+                    org.assertj.core.api.Assertions.assertThat(error.getHeaders().getFirst("Retry-After"))
+                            .isEqualTo("60");
                 });
     }
 
     @Test
-    void eachKeyIsCountedOnItsOwn() {
-        limiter.check("a", 1, MINUTE);
+    void aLimitThatIsNotSetKeepsItsStandardValue() {
+        for (int i = 0; i < 3; i++) {
+            limiter.check(SIGNUP_EMAIL, "a");
+        }
 
-        assertThatCode(() -> limiter.check("b", 1, MINUTE)).doesNotThrowAnyException();
+        assertThatThrownBy(() -> limiter.check(SIGNUP_EMAIL, "a")).isInstanceOf(ApiError.class);
     }
 
     @Test
-    void countStartsAgainOnceTheWindowHasEnded() {
-        limiter.check("a", 1, MINUTE);
+    void eachPersonAndEachLimitIsCountedOnItsOwn() {
+        limiter.check(SIGNIN_IP, "a");
+        limiter.check(SIGNIN_IP, "a");
+
+        assertThatCode(() -> limiter.check(SIGNIN_IP, "b")).doesNotThrowAnyException();
+        assertThatCode(() -> limiter.check(SIGNUP_EMAIL, "a")).doesNotThrowAnyException();
+    }
+
+    @Test
+    void countStartsAgainOnceTheTimeHasPassed() {
+        limiter.check(SIGNIN_IP, "a");
+        limiter.check(SIGNIN_IP, "a");
         when(clock.instant()).thenReturn(TestData.NOW.plusSeconds(61));
 
-        assertThatCode(() -> limiter.check("a", 1, MINUTE)).doesNotThrowAnyException();
+        assertThatCode(() -> limiter.check(SIGNIN_IP, "a")).doesNotThrowAnyException();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ten", "10", "0/1m", "10/0m", "10/soon"})
+    void anUnreadableLimitStopsTheStartAndNamesTheSetting(String value) {
+        settings.setProperty("dogworld.rate-limit.reset-ip", value);
+
+        assertThatThrownBy(() -> new RateLimiter(clock, settings))
+                .hasMessageContaining("dogworld.rate-limit.reset-ip");
     }
 }

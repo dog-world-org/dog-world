@@ -13,4 +13,8 @@ dependencyResolutionManagement {
 
 rootProject.name = 'dog-world'
 
+// Build the modules side by side and reuse earlier results.
+gradle.startParameter.parallelProjectExecutionEnabled = true
+gradle.startParameter.buildCacheEnabled = true
+
 include 'db', 'backend', 'frontend'

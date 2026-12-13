@@ -14,7 +14,6 @@ import static org.mockito.Mockito.when;
 
 import java.time.Clock;
 import java.time.Duration;
-import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -94,28 +93,13 @@ class AuthServiceTest {
     }
 
     @Test
-    void fiveWrongPasswordsLockTheAccountForExactly15Minutes() {
-        for (int attempt = 0; attempt < 5; attempt++) {
-            service.signIn(EMAIL, "wrong-password", false, DEVICE);
+    void wrongPasswordsNeverLockTheAccountItself() {
+        for (int attempt = 0; attempt < 50; attempt++) {
+            assertThat(service.signIn(EMAIL, "wrong-password", false, DEVICE)).isEmpty();
         }
-
-        assertThat(service.signIn(EMAIL, PASSWORD, false, DEVICE)).isEmpty();
-        var justBefore = Clock.fixed(NOW.plus(Duration.ofMinutes(15)).minusSeconds(1), ZoneOffset.UTC);
-        assertThat(serviceAt(justBefore).signIn(EMAIL, PASSWORD, false, DEVICE)).isEmpty();
-        var after = Clock.fixed(NOW.plus(Duration.ofMinutes(15)), ZoneOffset.UTC);
-        assertThat(serviceAt(after).signIn(EMAIL, PASSWORD, false, DEVICE)).isPresent();
-    }
-
-    @Test
-    void successfulSignInStartsTheFailedCountAgain() {
-        for (int attempt = 0; attempt < 4; attempt++) {
-            service.signIn(EMAIL, "wrong-password", false, DEVICE);
-        }
-        service.signIn(EMAIL, PASSWORD, false, DEVICE);
-
-        service.signIn(EMAIL, "wrong-password", false, DEVICE);
 
         assertThat(service.signIn(EMAIL, PASSWORD, false, DEVICE)).isPresent();
+        verify(tokens).save(any());
     }
 
     @Test

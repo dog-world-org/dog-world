@@ -44,7 +44,7 @@ export default function SignInPage() {
         <Checkbox checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)}>
           {t('signIn.rememberMe')}
         </Checkbox>
-        <p className="mt-1 pl-8 text-sm text-gray-600">{t('signIn.rememberMeHint')}</p>
+        <p className="mt-1 pl-8 text-sm text-muted">{t('signIn.rememberMeHint')}</p>
       </div>
       <ErrorMessage error={attempt.error} />
       <Button busy={attempt.isPending}>{t('signIn.submit')}</Button>

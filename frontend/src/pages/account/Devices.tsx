@@ -13,7 +13,7 @@ type Device = {
   current: boolean
 }
 
-const BUTTON = 'rounded-lg border border-gray-400 px-4 py-2'
+const BUTTON = 'min-h-11 rounded-lg border border-line px-4 py-2'
 
 export default function Devices() {
   const { t } = useTranslation()
@@ -43,7 +43,7 @@ export default function Devices() {
     <section className="space-y-3">
       <h2 className="text-xl font-semibold">{t('account.devices')}</h2>
       <ErrorMessage error={devices.error ?? signOutOne.error ?? signOutEverywhere.error} />
-      <ul className="divide-y divide-gray-200">
+      <ul className="divide-y divide-line">
         {devices.data?.map((device) => (
           <li key={device.id} className="flex items-center justify-between gap-4 py-3">
             <div>
@@ -51,7 +51,7 @@ export default function Devices() {
                 {describeDevice(device.userAgent) || t('account.unknownDevice')}
                 {device.current && ` (${t('account.thisDevice')})`}
               </p>
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-muted">
                 {device.ip} ·{' '}
                 {t('account.times', {
                   created: when(device.createdAt),

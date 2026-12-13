@@ -10,7 +10,7 @@ export default function VerifyBanner() {
   })
 
   return (
-    <div className="space-y-2 rounded-lg border border-amber-500 bg-amber-50 p-4">
+    <div className="space-y-2 rounded-lg border border-warn-ink bg-warn-soft text-warn-ink p-4">
       <p>{t('account.unverified')}</p>
       {resend.isSuccess ? (
         <p role="status">{t('account.resent')}</p>

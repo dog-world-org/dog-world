@@ -4,7 +4,7 @@ import java.time.Duration;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
-/** The dogworld.jwt.* settings in application.yml. */
+/** The dogworld.jwt.* settings. */
 @ConfigurationProperties("dogworld.jwt")
 record JwtProperties(
         String secret,
@@ -13,6 +13,5 @@ record JwtProperties(
         Duration refreshTtl,
         Duration shortRefreshTtl,
         Duration maxSession,
-        boolean secureCookie,
-        boolean allowRandomSecret) {
+        boolean secureCookie) {
 }

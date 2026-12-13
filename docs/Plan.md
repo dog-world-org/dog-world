@@ -142,15 +142,22 @@ Hard date: DPDP duties start **13 May 2027**. Accounts and stored personal data 
 | 2026-12-13 | No two-step verification in Phase 1 (moved to Phase 2). No email server in Phase 1 locally; links are logged. |
 | 2026-12-13 | Keep adopter and foster history for each dog (people, dates, durations, notes) but do not show it in the UI. |
 | 2026-12-13 | Audit logging moved to Phase 2. |
-| 2026-12-13 | Pet passport brought back into Phase 1, renamed "Health Card" (working name until Rishi confirms; alternatives: Care Record, Dog Health Book). Reminders shown in the app only until an email or messaging service exists. |
+| 2026-12-13 | Pet passport brought back into Phase 1, renamed "Health Card" (working name then, confirmed later; alternatives considered: Care Record, Dog Health Book). Reminders shown in the app only until an email or messaging service exists. |
 | 2026-12-13 | Agent instructions live in AGENTS.md at the repo root; CLAUDE.md imports it. |
 | 2026-12-13 | Java base package `org.dogworld` (`in` is a reserved word in Java). |
 | 2026-12-13 | Auth: email + password; JWT access tokens (15 min) + rotating refresh tokens in HttpOnly cookie; stateless; Spring Session removed; Google sign-in later, optional. |
-| 2026-12-13 | The first OWNER is created from `DOGWORLD_BOOTSTRAP_OWNER_EMAIL` and `DOGWORLD_BOOTSTRAP_OWNER_PASSWORD`, so no password is ever written to a log. |
+| 2026-12-13 | The first OWNER is created from the settings `dogworld.bootstrap-owner-email` and `dogworld.bootstrap-owner-password` (encrypted), so no password is ever written to a log. |
 | 2026-12-13 | Gradle build files in simple Groovy DSL, no Kotlin DSL; no wrapper; always the latest Gradle distribution, enforced by `minimumGradleVersion`. |
 | 2026-12-13 | Tests check behaviour, not coverage (project rule 11). |
 | 2026-12-13 | Unit tests use Mockito for the database, storage, files and other external dependencies; no real database in unit tests; optional integrationTest task for migrations. |
 | 2026-12-13 | Sessions: "remember me" 30 days, otherwise 1 day and until the browser closes; every sign-in ends after 90 days. Every signed-in request checks that the sign-in is still active, so sign out, password change and reset take effect at once. |
+| 2026-12-13 | No `.properties` or `.yml` files. All settings live in the table `dog_world_properties`, secrets encrypted with a master key given at start-up; loaded before Spring Boot configures anything. |
+| 2026-12-13 | Email goes through SMTP (ZeptoMail later, Rishi registers). Off by default with `dogworld.email.enabled`. |
+| 2026-12-13 | Roles: ADMIN manages USERs only. OWNER manages everyone except another OWNER and cannot demote one. Only an OWNER changes roles. |
+| 2026-12-13 | Wrong passwords: growing delay per email and address; only an address is ever locked. Accounts are not locked. |
+| 2026-12-13 | Emergency pages before the admin panel; all contacts come from the database and only checked ones are shown. |
+| 2026-12-13 | "Health Card" is the final name. |
+| 2026-12-13 | Colours and UI rules approved (Phase1.md, "Visual design"). |
 
 ## 6. Architecture
 
@@ -165,7 +172,7 @@ Hard date: DPDP duties start **13 May 2027**. Accounts and stored personal data 
 - Jobs: Spring scheduling plus a database outbox; no extra infrastructure.
 - Media: `MediaStorage` interface (`put`, `get`, `delete`, `signedUrl`); `LocalDiskStorage` now (folder outside the jar, e.g. `/var/dogworld/media`), `S3Storage` later. Random file names, type check by content, size caps, WebP resizing, EXIF location stripped, private folder for sensitive files, nightly backups.
 - Money (Phase 3): integer paise, ledger entries, RazorPay webhooks as source of truth.
-- Testing: JUnit 5 and Mockito (no real database in unit tests), one optional Testcontainers `integrationTest` for start-up and migrations, Vitest, Playwright.
+- Testing: JUnit 5 and Mockito (no real database in unit tests), an optional Testcontainers `integrationTest` for start-up, migrations and queries, Vitest, Playwright.
 - Dependency updates: Gradle versions plugin (`dependencyUpdates`) and `npm outdated`, run every session (project rule 3).
 - Ops (later, Ubuntu): systemd service behind Caddy or Nginx with automatic HTTPS; nightly database and media backups to off-site storage (encrypted).
 
@@ -175,16 +182,15 @@ Backend modules (packages): `accounts`, `knowledge`, `directory`, `streetdogs`, 
 
 Roles: **OWNER, ADMIN, USER**. One role per account. Sign-up creates USER.
 
-- OWNER has absolute rights. Only Rishi for now; multiple OWNERs expected later.
-- ADMIN has the same rights as OWNER, except: cannot delete, disable or modify any OWNER (name, email, password reset, role, status, sessions), and cannot make anyone (including themselves) an OWNER.
-- Only an OWNER can grant or remove OWNER.
+- OWNER can manage anyone except another OWNER, and cannot demote another OWNER. Only Rishi for now; multiple OWNERs expected later. An OWNER may step down while another active OWNER remains.
+- ADMIN manages USERs only: not an OWNER, not another ADMIN.
+- Only an OWNER changes roles, including making another OWNER.
 - The last active OWNER can never be disabled, deleted or demoted.
 - Two-step verification (TOTP + backup codes) for OWNER and ADMIN: Phase 2.
 - Audit log of every admin action: Phase 2.
 - Delete means anonymise (DPDP erasure); content stays with an anonymous author.
 - Users confirm they are 18 or older (avoids DPDP parental consent).
 - Internally, roles map to permissions so new roles (NGO, vet, fosterer) can be added later.
-- Open design questions: may ADMINs manage other ADMINs (current design: yes)? May one OWNER disable or demote another (current design: yes, except the last)?
 
 ## 8. Legal and compliance summary (India)
 

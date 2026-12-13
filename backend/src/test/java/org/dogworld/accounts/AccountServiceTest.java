@@ -219,19 +219,6 @@ class AccountServiceTest {
         verify(tokens).deleteByPurpose(7L, UserToken.Purpose.RESET_PASSWORD);
     }
 
-    @Test
-    void resettingThePasswordLiftsALockOut() {
-        for (int attempt = 0; attempt < 5; attempt++) {
-            user.loginFailed(NOW);
-        }
-        assertThat(user.isLocked(NOW)).isTrue();
-        stored(UserToken.Purpose.RESET_PASSWORD, "link", NOW.plusSeconds(60));
-
-        service.resetPassword("link", NEW_PASSWORD);
-
-        assertThat(user.isLocked(NOW)).isFalse();
-    }
-
     private UserToken stored(UserToken.Purpose purpose, String token, java.time.Instant expiresAt) {
         UserToken link = UserToken.emailLink(user, purpose, SecureTokens.hash(token), NOW, expiresAt);
         when(tokens.findByTokenHashAndPurpose(SecureTokens.hash(token), purpose)).thenReturn(Optional.of(link));

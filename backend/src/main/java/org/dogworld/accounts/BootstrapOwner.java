@@ -10,7 +10,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
-/** Creates the first OWNER at startup, from two environment variables, while no OWNER exists. */
+/** Creates the first OWNER at startup, from two settings, while no OWNER exists. */
 @Component
 class BootstrapOwner implements ApplicationRunner {
 
@@ -24,8 +24,8 @@ class BootstrapOwner implements ApplicationRunner {
     private final Clock clock;
 
     BootstrapOwner(AppUserRepository users, PasswordEncoder passwords, Clock clock,
-            @Value("${dogworld.bootstrap-owner-email}") String email,
-            @Value("${dogworld.bootstrap-owner-password}") String password) {
+            @Value("${dogworld.bootstrap-owner-email:}") String email,
+            @Value("${dogworld.bootstrap-owner-password:}") String password) {
         this.users = users;
         this.passwords = passwords;
         this.clock = clock;
@@ -39,7 +39,7 @@ class BootstrapOwner implements ApplicationRunner {
             return;
         }
         if (password.length() < MIN_PASSWORD_LENGTH) {
-            log.warn("No OWNER created: set DOGWORLD_BOOTSTRAP_OWNER_PASSWORD (at least 10 characters).");
+            log.warn("No OWNER created: set dogworld.bootstrap-owner-password (at least 10 characters).");
             return;
         }
         AppUser owner = new AppUser(email, passwords.encode(password), "Owner", Role.OWNER);

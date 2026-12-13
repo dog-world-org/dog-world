@@ -30,6 +30,10 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -41,7 +45,6 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
@@ -52,10 +55,12 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
  * HTTP behaviour through the real security rules, controllers and services: status codes, cookies, tokens
  * and roles. Only the database and email are mocked.
  */
-@WebMvcTest
-@Import({SecurityConfig.class, JwtConfig.class, JwtService.class, ActiveSessionValidator.class, RateLimiter.class,
+// The directory module has its own tests.
+@WebMvcTest(excludeFilters = @ComponentScan.Filter(type = FilterType.REGEX,
+        pattern = "org\\.dogworld\\.directory\\..*"))
+@Import({SignInThrottle.class, UserAdminService.class, AccessPolicy.class, SecurityConfig.class, JwtConfig.class, JwtService.class, ActiveSessionValidator.class, RateLimiter.class,
         AuthService.class, AccountService.class, PasswordRules.class})
-@TestPropertySource(properties = "dogworld.jwt.secret=a-test-secret-that-is-long-enough-for-hs256")
+@TestSettings
 class SecurityTest {
 
     private static final String PASSWORD = "purple-kettle-runs-far";
@@ -87,7 +92,10 @@ class SecurityTest {
     @MockitoBean
     EmailSender emails;
 
-    /** The one user the mocked database knows. */
+    @Autowired
+    SignInThrottle throttle;
+
+    /** The signed-in user the mocked database knows. */
     private AppUser user;
 
     /** Their sign-in: the refresh cookie "refresh-1" and the matching access token. */
@@ -96,6 +104,7 @@ class SecurityTest {
     @BeforeEach
     void oneSignedInUser() {
         limiter.clear();
+        throttle.clear();
         user = TestData.user(7, Role.USER, passwords.encode(PASSWORD));
         when(users.findByEmail(TestData.EMAIL)).thenReturn(Optional.of(user));
         when(users.findById(7L)).thenReturn(Optional.of(user));
@@ -193,9 +202,94 @@ class SecurityTest {
     @EnumSource(value = Role.class, names = {"OWNER", "ADMIN"})
     void ownerAndAdminPassTheAdminRule(Role role) throws Exception {
         ReflectionTestUtils.setField(user, "role", role);
+        when(users.findAll(any(Pageable.class))).thenReturn(new PageImpl<>(List.of(user)));
 
-        // There is no admin endpoint yet, so "not found" means security let the request through.
-        assertThat(getStatus("/api/v1/admin/users", accessToken())).isEqualTo(404);
+        assertThat(getStatus("/api/v1/admin/users", accessToken())).isEqualTo(200);
+    }
+
+    @Test
+    void userCannotDisableAnotherAccount() throws Exception {
+        AppUser target = account(8, Role.USER);
+
+        assertThat(setEnabled(8, false).getStatus()).isEqualTo(403);
+        assertThat(target.isActive()).isTrue();
+    }
+
+    @Test
+    void adminDisablesAUserAndThatUserIsSignedOut() throws Exception {
+        ReflectionTestUtils.setField(user, "role", Role.ADMIN);
+        AppUser target = account(8, Role.USER);
+
+        assertThat(setEnabled(8, false).getStatus()).isEqualTo(204);
+        assertThat(target.isActive()).isFalse();
+        assertThat(target.getTokenVersion()).isEqualTo(1);
+        verify(tokens).deleteByPurpose(8L, UserToken.Purpose.REFRESH);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Role.class, names = {"OWNER", "ADMIN"})
+    void adminCannotTouchAnOwnerOrAnotherAdmin(Role targetRole) throws Exception {
+        ReflectionTestUtils.setField(user, "role", Role.ADMIN);
+        AppUser target = account(8, targetRole);
+
+        MockHttpServletResponse refused = setEnabled(8, false);
+        assertThat(refused.getStatus()).isEqualTo(403);
+        assertThat(refused.getContentAsString()).contains("user.not_allowed");
+        assertThat(send(MockMvcRequestBuilders.delete("/api/v1/admin/users/8"), accessToken()).getStatus())
+                .isEqualTo(403);
+        assertThat(setRole(8, Role.USER).getStatus()).isEqualTo(403);
+        assertThat(target.getStatus()).isEqualTo(AppUser.Status.ACTIVE);
+        assertThat(target.getRole()).isEqualTo(targetRole);
+        verify(tokens, never()).deleteByPurpose(any(), any());
+    }
+
+    @Test
+    void ownerCannotDemoteOrDeleteAnotherOwner() throws Exception {
+        ReflectionTestUtils.setField(user, "role", Role.OWNER);
+        AppUser other = account(8, Role.OWNER);
+
+        assertThat(setRole(8, Role.ADMIN).getStatus()).isEqualTo(403);
+        assertThat(send(MockMvcRequestBuilders.delete("/api/v1/admin/users/8"), accessToken()).getStatus())
+                .isEqualTo(403);
+        assertThat(other.getRole()).isEqualTo(Role.OWNER);
+    }
+
+    @Test
+    void ownerMakesAUserAnAdminAndTheOldTokensStop() throws Exception {
+        ReflectionTestUtils.setField(user, "role", Role.OWNER);
+        AppUser target = account(8, Role.USER);
+
+        assertThat(setRole(8, Role.ADMIN).getStatus()).isEqualTo(204);
+        assertThat(target.getRole()).isEqualTo(Role.ADMIN);
+        assertThat(target.getTokenVersion()).isEqualTo(1);
+    }
+
+    @Test
+    void unknownRoleGets400() throws Exception {
+        ReflectionTestUtils.setField(user, "role", Role.OWNER);
+
+        assertThat(send(MockMvcRequestBuilders.put("/api/v1/admin/users/8/role")
+                .contentType("application/json").content("{\"role\":\"KING\"}"), accessToken()).getStatus())
+                .isEqualTo(400);
+    }
+
+    @Test
+    void adminSeesTheListButNotAnOwnersEmail() throws Exception {
+        ReflectionTestUtils.setField(user, "role", Role.ADMIN);
+        AppUser owner = account(8, Role.OWNER);
+        ReflectionTestUtils.setField(owner, "email", "owner@example.org");
+        when(users.findAll(any(Pageable.class))).thenReturn(new PageImpl<>(List.of(user, owner)));
+
+        String list = send(get("/api/v1/admin/users"), accessToken()).getContentAsString();
+
+        assertThat(list).contains(TestData.EMAIL).doesNotContain("owner@example.org").doesNotContain("argon2");
+    }
+
+    @Test
+    void listIsLimitedTo100PerPage() throws Exception {
+        ReflectionTestUtils.setField(user, "role", Role.OWNER);
+
+        assertThat(getStatus("/api/v1/admin/users?size=101", accessToken())).isEqualTo(400);
     }
 
     @Test
@@ -230,9 +324,9 @@ class SecurityTest {
     }
 
     @Test
-    void sixthSignInAttemptForOneEmailGets429WithRetryAfter() throws Exception {
-        for (int attempt = 0; attempt < 5; attempt++) {
-            signIn("nobody@example.org", "wrong-password", false);
+    void repeatedWrongPasswordsMustWait() throws Exception {
+        for (int attempt = 0; attempt < 4; attempt++) {
+            assertThat(signIn("nobody@example.org", "wrong-password", false).getStatus()).isEqualTo(401);
         }
 
         MockHttpServletResponse response = signIn("nobody@example.org", "wrong-password", false);
@@ -243,11 +337,28 @@ class SecurityTest {
     }
 
     @Test
+    void theOwnerCanStillSignInWhileSomeoneElseIsGuessing() throws Exception {
+        for (int attempt = 0; attempt < 5; attempt++) {
+            perform(MockMvcRequestBuilders.post("/api/v1/auth/signin")
+                    .with(request -> {
+                        request.setRemoteAddr("198.51.100.9");
+                        return request;
+                    })
+                    .contentType("application/json")
+                    .content("{\"email\":\"%s\",\"password\":\"wrong\"}".formatted(TestData.EMAIL)));
+        }
+
+        assertThat(signIn(TestData.EMAIL, PASSWORD, false).getStatus()).isEqualTo(200);
+    }
+
+    @Test
     void correctPasswordClearsTheCountOfSignInAttempts() throws Exception {
-        for (int attempt = 0; attempt < 4; attempt++) {
+        for (int attempt = 0; attempt < 3; attempt++) {
             signIn(TestData.EMAIL, "wrong-password", false);
         }
         assertThat(signIn(TestData.EMAIL, PASSWORD, false).getStatus()).isEqualTo(200);
+
+        signIn(TestData.EMAIL, "wrong-password", false);
 
         assertThat(signIn(TestData.EMAIL, PASSWORD, false).getStatus()).isEqualTo(200);
     }
@@ -478,6 +589,23 @@ class SecurityTest {
         return send(MockMvcRequestBuilders.put("/api/v1/me")
                 .contentType("application/json")
                 .content("{\"displayName\":\"%s\"}".formatted(name)), accessToken());
+    }
+
+    /** A second account the mocked database knows. */
+    private AppUser account(long id, Role role) {
+        AppUser account = TestData.user(id, role, "argon2-hash");
+        when(users.findById(id)).thenReturn(Optional.of(account));
+        return account;
+    }
+
+    private MockHttpServletResponse setEnabled(long id, boolean enabled) throws Exception {
+        return send(MockMvcRequestBuilders.put("/api/v1/admin/users/" + id + "/enabled")
+                .contentType("application/json").content("{\"enabled\":%s}".formatted(enabled)), accessToken());
+    }
+
+    private MockHttpServletResponse setRole(long id, Role role) throws Exception {
+        return send(MockMvcRequestBuilders.put("/api/v1/admin/users/" + id + "/role")
+                .contentType("application/json").content("{\"role\":\"%s\"}".formatted(role)), accessToken());
     }
 
     private String accessToken() {

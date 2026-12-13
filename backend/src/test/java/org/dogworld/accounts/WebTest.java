@@ -14,18 +14,19 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** Ping, page forwarding, headers and what anonymous callers may reach. Needs no database. */
-@WebMvcTest
-@Import({SecurityConfig.class, JwtConfig.class, ActiveSessionValidator.class, RateLimiter.class})
-@TestPropertySource(properties = "dogworld.jwt.secret=" + WebTest.SECRET)
+// The directory module has its own tests.
+@WebMvcTest(excludeFilters = @ComponentScan.Filter(type = FilterType.REGEX,
+        pattern = "org\\.dogworld\\.directory\\..*"))
+@Import({SignInThrottle.class, AccessPolicy.class, SecurityConfig.class, JwtConfig.class, ActiveSessionValidator.class, RateLimiter.class})
+@TestSettings
 class WebTest {
-
-    static final String SECRET = "a-test-secret-that-is-long-enough-for-hs256";
 
     @Autowired
     MockMvc mvc;
@@ -39,6 +40,22 @@ class WebTest {
 
     @MockitoBean
     UserTokenRepository tokens;
+
+    @MockitoBean
+    UserAdminService admin;
+
+    @Test
+    void theEmergencyListNeedsNoSignIn() throws Exception {
+        // Its controller lives in another module, so "not found" here means security let the call through.
+        mvc.perform(get("/api/v1/emergency"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void onlyReadingTheEmergencyListIsOpen() throws Exception {
+        mvc.perform(post("/api/v1/emergency"))
+                .andExpect(status().isUnauthorized());
+    }
 
     @Test
     void pingAnswersWithStatusOk() throws Exception {

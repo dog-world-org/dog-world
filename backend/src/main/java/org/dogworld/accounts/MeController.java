@@ -1,6 +1,5 @@
 package org.dogworld.accounts;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -10,6 +9,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+import org.dogworld.accounts.RateLimiter.Limit;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -70,14 +70,14 @@ class MeController {
     @PostMapping("/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void changePassword(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody PasswordRequest body) {
-        limiter.check("password-user:" + jwt.getSubject(), 5, Duration.ofMinutes(15));
+        limiter.check(Limit.PASSWORD_USER, jwt.getSubject());
         accounts.changePassword(userId(jwt), sessionId(jwt), body.currentPassword(), body.newPassword());
     }
 
     @PostMapping("/resend-verification")
     @ResponseStatus(HttpStatus.ACCEPTED)
     void resendVerification(@AuthenticationPrincipal Jwt jwt) {
-        limiter.check("resend-user:" + jwt.getSubject(), 3, Duration.ofMinutes(15));
+        limiter.check(Limit.RESEND_USER, jwt.getSubject());
         accounts.resendVerification(userId(jwt));
     }
 
