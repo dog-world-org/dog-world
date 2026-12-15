@@ -53,6 +53,6 @@ class ListingControllerTest {
 
     private static ListingService.Listing listing(String slug, String type, String name) {
         return new ListingService.Listing(slug, type, name, null, null, List.of(), null, null, null, null, null,
-                List.of(), null, null, false, null, null, null);
+                List.of(), null, null, false, null, null, null, false);
     }
 }

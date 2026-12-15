@@ -24,6 +24,7 @@ const provider = (slug: string, name: string, more: object = {}) => ({
   verifiedAt: null,
   sourceUrl: 'https://example.org/source',
   sourceDate: '2026-12-15',
+  primary: false,
   ...more,
 })
 

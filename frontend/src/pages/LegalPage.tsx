@@ -15,9 +15,6 @@ type Faq = {
 }
 type Contacts = { city: string; organisations: Listing[]; lawyers: Listing[] }
 
-/** The first organisation with a number: only its call button gets the accent colour. */
-const firstToCall = (list: Listing[]) => list.find((item) => item.phones.length > 0)
-
 /** Legal help: a short FAQ and contacts. Open to everyone. */
 export default function LegalPage() {
   const { t } = useTranslation()
@@ -95,11 +92,7 @@ export default function LegalPage() {
           <>
             <ul className="space-y-3">
               {contacts.data.organisations.map((listing) => (
-                <ListingCard
-                  key={listing.slug}
-                  listing={listing}
-                  first={listing === firstToCall(contacts.data.organisations)}
-                />
+                <ListingCard key={listing.slug} listing={listing} first={listing.primary} />
               ))}
             </ul>
             <h3 className="text-lg font-semibold">{t('legal.lawyers')}</h3>

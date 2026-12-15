@@ -20,6 +20,7 @@ export type Listing = {
   verifiedAt: string | null
   sourceUrl: string | null
   sourceDate: string | null
+  primary: boolean
 }
 
 const BUTTON = 'flex min-h-12 items-center justify-center rounded-lg px-4 font-semibold'

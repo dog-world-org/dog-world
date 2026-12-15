@@ -24,6 +24,7 @@ const listing = (slug: string, name: string, more: object = {}) => ({
   verifiedAt: null,
   sourceUrl: 'https://example.org/source',
   sourceDate: '2026-12-15',
+  primary: false,
   ...more,
 })
 
@@ -97,11 +98,11 @@ test('an organisation without a checked date is marked not yet checked and links
   )
 })
 
-test('an email is a mail link and only the first organisation has the accent call button', async () => {
+test('an email is a mail link and only the primary organisation has the accent call button', async () => {
   open(
     [],
     [
-      listing('a', 'First Org', { phones: ['15100'], email: 'help@example.org' }),
+      listing('a', 'First Org', { phones: ['15100'], email: 'help@example.org', primary: true }),
       listing('b', 'Second Org', { phones: ['080 2211 1730'] }),
     ],
   )
@@ -159,16 +160,20 @@ test('when the server fails the page says so', async () => {
   expect((await screen.findAllByRole('alert', {}, { timeout: 4000 })).length).toBe(2)
 })
 
-test('the accent call button goes to the first organisation that has a number, not to one without', async () => {
+test('the accent call button goes to the organisation marked primary, wherever it is in the list', async () => {
   open(
     [],
     [
-      listing('a', 'No Number Org', { email: 'a@example.org' }),
-      listing('b', 'Helpline Org', { phones: ['15100'] }),
+      listing('a', 'Alpha Org', { phones: ['080 1111 1111'] }),
+      listing('b', 'Helpline Org', { phones: ['15100'], primary: true }),
     ],
   )
 
-  const helpline = (await screen.findByText('Helpline Org')).closest('li')!
+  const alpha = (await screen.findByText('Alpha Org')).closest('li')!
+  const helpline = screen.getByText('Helpline Org').closest('li')!
 
   expect(within(helpline).getByRole('link', { name: 'Call 15100' })).toHaveClass('bg-accent')
+  expect(within(alpha).getByRole('link', { name: 'Call 080 1111 1111' })).not.toHaveClass(
+    'bg-accent',
+  )
 })

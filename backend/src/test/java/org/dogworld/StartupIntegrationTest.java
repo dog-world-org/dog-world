@@ -30,7 +30,7 @@ class StartupIntegrationTest extends RealDatabase {
                 .containsExactlyInAnyOrder("app_user", "user_token", "dog_world_properties", "place",
                         "article", "flyway_schema_history");
         assertThat(db.sql("select version from flyway_schema_history where success order by installed_rank")
-                .query(String.class).list()).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9");
+                .query(String.class).list()).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10");
         mvc.perform(get("/actuator/health"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"));
@@ -80,6 +80,7 @@ class StartupIntegrationTest extends RealDatabase {
                 .andExpect(jsonPath("$.organisations.length()").value(4))
                 .andExpect(jsonPath("$.organisations[0].name").value("CUPA (Compassion Unlimited Plus Action)"))
                 .andExpect(jsonPath("$.organisations[?(@.slug == 'nalsa-15100')].phones[0]").value("15100"))
+                .andExpect(jsonPath("$.organisations[?(@.primary == true)].slug").value("nalsa-15100"))
                 .andExpect(jsonPath("$.organisations[?(@.slug == 'sahavarthin')]").isEmpty())
                 .andExpect(jsonPath("$.organisations[?(@.verified == true)]").isEmpty())
                 .andExpect(jsonPath("$.organisations[?(@.sourceUrl == null)]").isEmpty())

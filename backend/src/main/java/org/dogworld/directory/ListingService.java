@@ -22,10 +22,11 @@ class ListingService {
     private static final Limit MOST = Limit.of(200);
     private static final Pattern EMAIL = Pattern.compile("[^\\s@<>\"]+@[^\\s@<>\"]+");
 
+    /** primary: the one contact the page puts first in colour (details.primary = "true"); it never changes the A to Z order. */
     record Listing(String slug, String type, String name, String area, String address, List<String> phones,
             String whatsapp, String email, String website, String note, String priceNote, List<String> serviceAreas,
             String practiceArea, String enrolmentNo, boolean verified, Instant verifiedAt, String sourceUrl,
-            String sourceDate) {
+            String sourceDate, boolean primary) {
     }
 
     private final PlaceRepository places;
@@ -62,7 +63,7 @@ class ListingService {
                 person ? null : text(place, "price_note"), person ? List.of() : list(place, "service_areas"),
                 text(place, "practice_area"), text(place, "enrolment_no"), place.isVerified(),
                 place.getVerifiedAt(), person ? null : webAddress(text(place, "source_url")),
-                person ? null : text(place, "source_date"));
+                person ? null : text(place, "source_date"), "true".equals(text(place, "primary")));
     }
 
     private static String text(Place place, String key) {

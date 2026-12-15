@@ -96,6 +96,16 @@ class ListingServiceTest {
         });
     }
 
+    @Test
+    void thePrimaryFlagMarksOneListingWithoutChangingTheAlphabeticalOrder() {
+        found(business("Zeta", Map.of("source_url", "https://z.example", "primary", "true")),
+                business("Alpha", Map.of("source_url", "https://a.example")));
+
+        assertThat(service.find(Set.of(Place.Type.GROOMER), "Bengaluru"))
+                .extracting(ListingService.Listing::name, ListingService.Listing::primary)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("Alpha", false), org.assertj.core.groups.Tuple.tuple("Zeta", true));
+    }
+
     private List<String> names(Place.Type type) {
         return service.find(Set.of(type), "Bengaluru").stream().map(ListingService.Listing::name).toList();
     }
