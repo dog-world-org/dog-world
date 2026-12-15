@@ -30,7 +30,7 @@ class StartupIntegrationTest extends RealDatabase {
                 .containsExactlyInAnyOrder("app_user", "user_token", "dog_world_properties", "place",
                         "article", "flyway_schema_history");
         assertThat(db.sql("select version from flyway_schema_history where success order by installed_rank")
-                .query(String.class).list()).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11");
+                .query(String.class).list()).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12");
         mvc.perform(get("/actuator/health"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"));
@@ -112,6 +112,16 @@ class StartupIntegrationTest extends RealDatabase {
                 .andExpect(jsonPath("$[?(@.sources.length() == 0)]").isEmpty())
                 .andExpect(jsonPath("$[?(@.vetReviewPending == true)].slug").value(
                         org.hamcrest.Matchers.containsInAnyOrder("injured-dog", "puppies-alone", "sterilise-biting", "dog-bite")));
+    }
+
+    @Test
+    void onlyThePibSourceIsStillMarkedAsNotOpenedAndTheOldRulesNoteStays() {
+        assertThat(db.sql("select distinct s ->> 'title' from article, jsonb_array_elements(sources) s "
+                + "where kind = 'FAQ' and s ->> 'title' like '%could not open%'").query(String.class).list())
+                .singleElement().asString().startsWith("PIB on the Animal Birth Control Rules 2023");
+        assertThat(db.sql("select count(*) from article, jsonb_array_elements(sources) s "
+                + "where kind = 'FAQ' and s ->> 'title' like '%written under the 2001 rules)'").query(Long.class).single())
+                .isGreaterThan(0);
     }
 
     @Test
