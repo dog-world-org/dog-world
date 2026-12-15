@@ -9,7 +9,7 @@
 --   * Times are timestamptz (UTC); the site shows Indian time.
 --
 -- Contents:
---   1. Extensions
+--   1. Extension
 --   2. Accounts: app_user, user_token
 --   3. Settings: dog_world_properties
 --   4. Listings: place (vets, rescue groups, helplines, legal aid, home vets, groomers ...)
@@ -18,10 +18,10 @@
 --   7. Listings found on the web (none checked yet)
 --   8. FAQ answers
 
--- 1. Extensions ---------------------------------------------------------------------------------------------
+-- 1. Extension ----------------------------------------------------------------------------------------------
 
+-- Case-insensitive text, for email addresses.
 CREATE EXTENSION IF NOT EXISTS citext;
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- 2. Accounts -----------------------------------------------------------------------------------------------
 

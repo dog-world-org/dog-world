@@ -73,6 +73,9 @@ class StartupIntegrationTest extends RealDatabase {
                 .query(Long.class).single()).isZero();
         assertThat(db.sql("select column_name from information_schema.columns where table_name = 'app_user'")
                 .query(String.class).list()).doesNotContain("failed_logins", "locked_until").contains("deleted_at", "deleted_by");
+        // Only citext is used; hashing and encryption happen in Java.
+        assertThat(db.sql("select extname from pg_extension where extname <> 'plpgsql'").query(String.class).list())
+                .containsExactly("citext");
         // Every table has the soft delete columns.
         assertThat(db.sql("select count(distinct table_name) from information_schema.columns where table_schema = 'public' "
                 + "and column_name in ('deleted_at', 'deleted_by') and table_name <> 'flyway_schema_history'")
