@@ -319,7 +319,7 @@ Order is the build order. Days are rough. Item numbers are kept when an item mov
 - **A deleted email can sign up again** as a new account. To keep someone out, disable the account instead.
 - **Pattern rules are weaker than a leaked-password list:** a common leaked password that fits no pattern is accepted.
 - **PostgreSQL 19 is newer than Flyway has verified** (Flyway 13.14.0 is verified up to 18). Migrations work, with a warning. If something misbehaves, use PostgreSQL 18.
-- **TypeScript is held at 6.0.x:** typescript-eslint 8.75.0 does not support TypeScript 7 yet. Upgrade when it does.
+- **TypeScript is held at 6.0.x:** typescript-eslint 8.76.0 still does not support TypeScript 7 (it needs below 6.1). Upgrade when it does.
 - **Flyway version is set by us** (13.14.0), ahead of the 12.11.0 that Spring Boot 4.2.0 manages. Run the tests after every Spring Boot upgrade.
 - **Gradle 10:** the build prints a deprecation warning (`Project.getProperties`) that comes from a plugin, not our scripts.
 - **JWT secret:** anyone who has `dogworld.jwt.secret` (and the master key) can make a token for any user. Keep it out of git and logs, use a different one per environment, and changing it signs everyone out of their access tokens.
@@ -380,14 +380,14 @@ Recorded 2026-12-13 on WolferHQ.
 | React / React DOM | 19.3.1 | |
 | React Router | 8.5.4 | |
 | TanStack Query | 5.108.7 | |
-| i18next / react-i18next | 27.2.12 / 18.0.3 | |
-| Vite | 8.4.2 | |
+| i18next / react-i18next | 27.2.13 / 18.0.3 | |
+| Vite | 8.4.4 | |
 | TypeScript | 6.0.3 | 7.0.2 is available |
 | Tailwind CSS | 4.3.5 | |
-| Vitest / jsdom | 5.1.2 / 31.2.0 | |
+| Vitest / jsdom | 5.1.2 / 31.3.0 | |
 | Testing Library (react / jest-dom) | 16.3.3 / 8.0.0 | |
-| ESLint / typescript-eslint | 10.17.0 / 8.75.0 | |
-| Prettier | 3.10.2 | |
+| ESLint / typescript-eslint | 10.17.0 / 8.76.0 | |
+| Prettier | 3.10.3 | |
 | Playwright | 1.66.0 | config only, no tests or browsers yet |
 
 Not added yet (they come with the pages that need them): shadcn/ui, Lucide icons, Leaflet.
