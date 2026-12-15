@@ -1,11 +1,13 @@
 package org.dogworld;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -26,9 +28,9 @@ class StartupIntegrationTest extends RealDatabase {
     void startingOnAnEmptyDatabaseCreatesTheTablesAndReportsHealthy() throws Exception {
         assertThat(db.sql("select tablename from pg_tables where schemaname = 'public'").query(String.class).list())
                 .containsExactlyInAnyOrder("app_user", "user_token", "dog_world_properties", "place",
-                        "flyway_schema_history");
+                        "article", "flyway_schema_history");
         assertThat(db.sql("select version from flyway_schema_history where success order by installed_rank")
-                .query(String.class).list()).containsExactly("1", "2", "3", "4", "5", "6", "7");
+                .query(String.class).list()).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9");
         mvc.perform(get("/actuator/health"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"));
@@ -69,5 +71,55 @@ class StartupIntegrationTest extends RealDatabase {
         assertThat(db.sql("select count(*) from place where slug like 'sample-%' and deleted_at is not null")
                 .query(Long.class).single()).isEqualTo(3);
         assertThat(environment.getProperty("dogworld.emergency.show-unverified")).isNull();
+    }
+
+    @Test
+    void legalHelpListsOnlyOrganisationsNotLawyersAndHidesTheDraft() throws Exception {
+        mvc.perform(get("/api/v1/legal/contacts"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.organisations.length()").value(4))
+                .andExpect(jsonPath("$.organisations[0].name").value("CUPA (Compassion Unlimited Plus Action)"))
+                .andExpect(jsonPath("$.organisations[?(@.slug == 'nalsa-15100')].phones[0]").value("15100"))
+                .andExpect(jsonPath("$.organisations[?(@.slug == 'sahavarthin')]").isEmpty())
+                .andExpect(jsonPath("$.organisations[?(@.verified == true)]").isEmpty())
+                .andExpect(jsonPath("$.organisations[?(@.sourceUrl == null)]").isEmpty())
+                .andExpect(jsonPath("$.lawyers").isEmpty());
+    }
+
+    @Test
+    void theTenLegalFaqAnswersHaveSourcesADateAndNoReviewerYet() throws Exception {
+        mvc.perform(get("/api/v1/legal/faq"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(10))
+                .andExpect(jsonPath("$[0].slug").value("feeding-spots"))
+                .andExpect(jsonPath("$[?(@.reviewedBy != null)]").isEmpty())
+                .andExpect(jsonPath("$[?(@.lastReviewed == null)]").isEmpty())
+                .andExpect(jsonPath("$[?(@.sources.length() == 0)]").isEmpty());
+    }
+
+    @Test
+    void groomingAndHomeVetListsShowTheSeededBusinessesAndHideTheDraft() throws Exception {
+        mvc.perform(get("/api/v1/providers/home-vet"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.providers.length()").value(3))
+                .andExpect(jsonPath("$.providers[0].name").value("Paws Nexus Pet Clinic"))
+                .andExpect(jsonPath("$.providers[?(@.priceNote == null)]").isEmpty());
+        mvc.perform(get("/api/v1/providers/grooming"))
+                .andExpect(jsonPath("$.providers.length()").value(1))
+                .andExpect(jsonPath("$.providers[0].serviceAreas.length()").value(27))
+                .andExpect(jsonPath("$.providers[?(@.slug == 'tail-it-easy')]").isEmpty());
+    }
+
+    @Test
+    void aMigrationCannotPublishALawyerWithoutConsentOrEnrolmentNumber() {
+        String insert = "insert into place (type, slug, name, status, details) values ('LAWYER', ?, 'A. Lawyer', 'PUBLISHED', ?::jsonb)";
+
+        assertThatThrownBy(() -> db.sql(insert).params("l1", "{\"enrolment_no\": \"KAR/1/2000\"}").update())
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> db.sql(insert).params("l2", "{\"consent_given_at\": \"2026-12-15\"}").update())
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThat(db.sql(insert).params("l3", "{\"enrolment_no\": \"KAR/1/2000\", \"consent_given_at\": \"2026-12-15\"}")
+                .update()).isEqualTo(1);
+        db.sql("update place set deleted_at = now() where slug = 'l3'").update();
     }
 }

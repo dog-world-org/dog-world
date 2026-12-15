@@ -55,9 +55,9 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
  * HTTP behaviour through the real security rules, controllers and services: status codes, cookies, tokens
  * and roles. Only the database and email are mocked.
  */
-// The directory module has its own tests.
+// The directory and knowledge modules have their own tests.
 @WebMvcTest(excludeFilters = @ComponentScan.Filter(type = FilterType.REGEX,
-        pattern = "org\\.dogworld\\.directory\\..*"))
+        pattern = "org\\.dogworld\\.(directory|knowledge)\\..*"))
 @Import({SignInThrottle.class, UserAdminService.class, AccessPolicy.class, SecurityConfig.class, JwtConfig.class, JwtService.class, ActiveSessionValidator.class, RateLimiter.class,
         AuthService.class, AccountService.class, PasswordRules.class})
 @TestSettings

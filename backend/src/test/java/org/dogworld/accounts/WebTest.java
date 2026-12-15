@@ -21,9 +21,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** Ping, page forwarding, headers and what anonymous callers may reach. Needs no database. */
-// The directory module has its own tests.
+// The directory and knowledge modules have their own tests.
 @WebMvcTest(excludeFilters = @ComponentScan.Filter(type = FilterType.REGEX,
-        pattern = "org\\.dogworld\\.directory\\..*"))
+        pattern = "org\\.dogworld\\.(directory|knowledge)\\..*"))
 @Import({SignInThrottle.class, AccessPolicy.class, SecurityConfig.class, JwtConfig.class, ActiveSessionValidator.class, RateLimiter.class})
 @TestSettings
 class WebTest {
@@ -49,6 +49,19 @@ class WebTest {
         // Its controller lives in another module, so "not found" here means security let the call through.
         mvc.perform(get("/api/v1/emergency"))
                 .andExpect(status().isNotFound());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/v1/legal/faq", "/api/v1/legal/contacts", "/api/v1/providers/grooming", "/api/v1/providers/home-vet"})
+    void legalHelpAndProviderListsNeedNoSignIn(String address) throws Exception {
+        // Their controllers live in other modules, so "not found" here means security let the call through.
+        mvc.perform(get(address)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void otherLegalAddressesStayClosedToAnonymousCallers() throws Exception {
+        mvc.perform(post("/api/v1/legal/faq")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/legal/draft-notes")).andExpect(status().isNotFound());
     }
 
     @Test

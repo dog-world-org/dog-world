@@ -4,7 +4,7 @@ A dog welfare website for India. One Spring Boot jar serves a React app and a RE
 
 Plan and progress: [docs/Plan.md](docs/Plan.md) and [docs/Phase1.md](docs/Phase1.md).
 
-So far: accounts and sign-in, roles, and the Emergency page. The other Phase 1 pages are not built yet.
+So far: accounts and sign-in, roles, the Emergency page, Legal help, Home vets and Grooming at home. The other Phase 1 pages are not built yet.
 
 ## Prerequisites
 
@@ -155,3 +155,20 @@ gradle dependencyUpdates :frontend:outdated
 ## Credits
 
 [Noto Sans](https://fonts.google.com/noto) font, SIL Open Font License.
+
+## Legal help, home vets and grooming
+
+Businesses and organisations come with the migrations, all marked "not yet checked" with their source. People are never added without their agreement. To list a lawyer who asked to be listed (Bar Council Rule 36 forbids soliciting), record the date they agreed and their enrolment number; the database refuses a published lawyer without both:
+
+```sql
+INSERT INTO place (type, slug, name, status, city, phones, details)
+VALUES ('LAWYER', 'a-lawyer', 'A. Lawyer', 'PUBLISHED', 'Bengaluru', '{"080 0000 0000"}',
+        '{"enrolment_no": "KAR/0000/2000", "practice_area": "Animal law", "consent_given_at": "2026-12-15", "email": "lawyer@example.org"}');
+```
+
+A home vet or groomer who is one person (not a business) needs `"individual": "true"` and `consent_given_at` in `details` the same way (types `HOME_VET`, `GROOMER`). Prices go in `price_note` as a dated sentence. Once a lawyer has reviewed a FAQ answer, record it:
+
+```sql
+UPDATE article SET reviewer = '{"name": "A. Lawyer", "registration_no": "KAR/0000/2000"}', reviewed_at = current_date
+ WHERE kind = 'LEGAL_FAQ' AND slug = 'feeding-spots' AND deleted_at IS NULL;
+```

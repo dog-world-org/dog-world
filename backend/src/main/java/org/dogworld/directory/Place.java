@@ -29,7 +29,7 @@ import org.hibernate.type.SqlTypes;
 class Place extends SoftDeletable {
 
     enum Type {
-        HOSPITAL, CLINIC, RESCUE, AMBULANCE, SHELTER, HELPLINE, NGO, FEEDING_SPOT
+        HOSPITAL, CLINIC, RESCUE, AMBULANCE, SHELTER, HELPLINE, NGO, FEEDING_SPOT, LEGAL_AID, LAWYER, GROOMER, HOME_VET
     }
 
     enum Status {

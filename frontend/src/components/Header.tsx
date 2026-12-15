@@ -40,6 +40,15 @@ export default function Header() {
               {t('header.signIn')}
             </Link>
           )}
+          <Link to="/legal-help" className={LINK}>
+            {t('header.legal')}
+          </Link>
+          <Link to="/home-vet" className={LINK}>
+            {t('header.homeVet')}
+          </Link>
+          <Link to="/grooming" className={LINK}>
+            {t('header.grooming')}
+          </Link>
           <Link
             to="/emergency"
             className="rounded-lg bg-danger px-4 py-3 font-semibold text-on-danger"

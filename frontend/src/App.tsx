@@ -5,7 +5,9 @@ import AccountPage from './pages/AccountPage'
 import AdminPage from './pages/AdminPage'
 import EmergencyPage from './pages/EmergencyPage'
 import HomePage from './pages/HomePage'
+import LegalPage from './pages/LegalPage'
 import PrivacyPage from './pages/PrivacyPage'
+import ProvidersPage from './pages/ProvidersPage'
 import ResetPage from './pages/ResetPage'
 import SignInPage from './pages/SignInPage'
 import SignUpPage from './pages/SignUpPage'
@@ -19,6 +21,9 @@ export default function App() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/emergency" element={<EmergencyPage />} />
+          <Route path="/legal-help" element={<LegalPage />} />
+          <Route path="/grooming" element={<ProvidersPage kind="grooming" />} />
+          <Route path="/home-vet" element={<ProvidersPage kind="home-vet" />} />
           <Route path="/signup" element={<SignUpPage />} />
           <Route path="/signin" element={<SignInPage />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />

@@ -8,13 +8,13 @@
 - Target: Phase 1 working fully on Rishi's machine in about 10 days. Deployment and domain come later.
 - Phase 1 handles **no money**. No legal entity needed.
 
-## Where we are (2026-12-13)
+## Where we are (2026-12-15)
 
-**Working:** soft delete everywhere; 32 Bengaluru emergency contacts (none checked yet); sign-up, sign-in with "remember me", email verification and password reset (email itself is off), My account with signed-in devices, sign out; roles and the user management API; all settings in the database with encrypted secrets; the Emergency page and API; colours, Noto Sans and dark mode.
+**Working:** soft delete everywhere; 32 Bengaluru emergency contacts (none checked yet); sign-up, sign-in with "remember me", email verification and password reset (email itself is off), My account with signed-in devices, sign out; roles and the user management API; all settings in the database with encrypted secrets; the Emergency page and API; Legal help, Home vets and Grooming at home pages (all listings found on the web, none checked yet); colours, Noto Sans and dark mode.
 
 **Checked:** `gradle build` (backend and frontend unit tests) and the PostgreSQL 19 checks in `integrationTest` pass. The jar was run by hand against a throwaway database.
 
-**Not started:** first aid, food checker, breeds, directory, street dogs, support, shop, search, legal pages, Health Card, admin panel pages, media upload, offline use.
+**Not started:** first aid, food checker, breeds, directory, street dogs, support, shop, search, terms and privacy pages, Health Card, admin panel pages, media upload, offline use.
 
 **Not checked:** real email sending, page speed, screen readers, the look of the sign-in and account pages in the new colours.
 
@@ -22,6 +22,8 @@
 - Call and check the emergency contacts (PENDING 20).
 - Register for ZeptoMail when ready (PENDING 21).
 - Vet reviewers and launch content (PENDING 16).
+- A lawyer to review the legal FAQ, and any lawyers who agree to be listed (PENDING 24).
+- Check the home vet and grooming businesses, and send details of Pet Fit India (PENDING 25).
 
 ---
 
@@ -40,7 +42,9 @@
 10. Search across first aid, foods, breeds and directory.
 11. Legal pages: terms, privacy notice, grievance officer (Rishi), medical disclaimer, about, contact.
 12. Health Card (formerly "pet passport"): a signed-in user adds their dogs; each dog has photo, breed, sex, birth date (or approximate), sterilised, microchip number, vaccinations (name, date given, next due, vet), deworming and tick or flea treatments (date, product, next due), allergies (linked to the food checker), conditions, medicines, weight log, regular vet and emergency contact. A "due soon" list on My account and the home page (no email needed). A printable one-page card (browser print to PDF) to carry to the vet or when travelling. Private to the owner by default.
-13. Admin panel: dashboard, content editors, suggestion queue, users and roles, site settings, revisions.
+13. Legal help (added 2026-12-15): a FAQ in plain language with sources and review dates, free legal aid contacts, and a lawyer list that stays empty until a lawyer asks to be listed.
+14. Home services (added 2026-12-15): home vets and vaccination at home, and home grooming. Neutral A to Z lists of businesses, not rated or ranked.
+15. Admin panel: dashboard, content editors, suggestion queue, users and roles, site settings, revisions.
 
 **Out (later phases):** Health Card email or WhatsApp reminders, adoption, foster, lost and found, cruelty reports, donation cases, blood donors, volunteers, Hindi, phone OTP, payments, relocation, live dispatch, two-step verification, audit log, Google sign-in (later, optional).
 
@@ -59,6 +63,9 @@ Every page shares the header (logo, menu, search, red Emergency button, sign in)
 | Breed page | `/breeds/:slug` | Hero; quick facts; tabs Overview, Health, Food, Care, Living in India; adopt-don't-shop note; sources |
 | Directory | `/directory` | Map/list toggle; filters (type, open now, 24x7, area); cards with verified badge, hours, call, WhatsApp, directions, last verified, report wrong info |
 | Directory entry | `/directory/:slug` | Details, services, hours by day, photos, map, verified by and when, suggest an edit |
+| Legal help | `/legal-help` | Notice "General information, not legal advice"; link to Emergency; 10 FAQ answers (each with sources, date checked, "reviewed by a lawyer: pending"); free legal aid organisations (NALSA 15100, Karnataka State Legal Services Authority, FIAPO, CUPA); lawyers (empty until consent) |
+| Home vets | `/home-vet` | Notice "Dog World does not vouch for these providers" and "Ask to see the vet's registration"; A to Z list with dated price notes, areas, call or WhatsApp, "not yet checked" label with source |
+| Grooming at home | `/grooming` | Same notice and list for home groomers |
 | Street dog guide | `/street-dogs` | Feeder rights and duties; RWA duties (ABC Rules 2023); Supreme Court orders explained; reporting cruelty (BNS s.325, police complaint steps); helplines; sources |
 | Feeding spots | `/street-dogs/feeding-spots` | Map and list of approved spots by ward, with approving body, source and date |
 | Support an NGO | `/support` | Partner NGOs, what they do, area, donation page or UPI buttons; no-money notice; Indian donors only unless NGO is FCRA-registered |
@@ -136,10 +143,10 @@ Content tables also have `status` (DRAFT, IN_REVIEW, PUBLISHED, ARCHIVED), `crea
 | --- | --- | --- |
 | 1 | `app_user` | email (citext, unique), password_hash, display_name, role (OWNER, ADMIN, USER), status (ACTIVE, DISABLED, DELETED), token_version, email_verified_at, saved_items (JSONB list of {type, id}), adult_confirmed_at, privacy_notice_version, privacy_accepted_at, last_login_at, failed_logins, locked_until |
 | 2 | `user_token` | user_id, purpose (VERIFY_EMAIL, RESET_PASSWORD, REFRESH), token_hash, expires_at, used_at; REFRESH only: family_id, remember_me, user_agent, ip (shortened), session_started_at. Expired rows are marked deleted nightly. |
-| 3 | `article` | slug, kind (FIRST_AID, LAW_GUIDE, GENERAL), title, summary, situation, red_flags (JSONB list), body_md, reviewer (JSONB: name, registration_no, council), reviewed_at, sources (JSONB list), locale, search_vector |
+| 3 | `article` | slug, kind (FIRST_AID, LAW_GUIDE, GENERAL, LEGAL_FAQ), title, summary, situation, red_flags (JSONB list), body_md, position, reviewer (JSONB: name, registration_no, council; empty until signed off), reviewed_at, last_reviewed (when we last compared it with its sources), sources (JSONB list of {url, title, date}), locale, search_vector. Created in V8 with the columns the legal FAQ needs; the rest are added when first aid is built. FIRST_AID cannot be PUBLISHED without a reviewer and date (database check). |
 | 4 | `food_item` | name, aliases (text[]), verdict (SAFE, CAUTION, TOXIC), why, symptoms, article_id, search_vector |
 | 5 | `breed` | slug, name, is_indian, size, weight_kg (JSONB min/max), lifespan_years (JSONB min/max), energy, coat, climate_fit, apartment_fit, tabs (JSONB: overview, health, food, care, india as Markdown), health_items (JSONB list of {kind: PRONE_DISEASE/ALLERGY/RISKY_FOOD, name, notes}), photos (JSONB), sources (JSONB), search_vector |
-| 6 | `place` | type (HOSPITAL, CLINIC, RESCUE, AMBULANCE, SHELTER, HELPLINE, NGO, FEEDING_SPOT), slug, name, city, area, ward, address, latitude, longitude, phones (text[]), whatsapp, website, hours (JSONB), is_24x7, details (JSONB: services, donation_url, upi_id, fcra_registered, approving_body, source_url, source_date), verified_at, verified_by, verify_method, search_vector |
+| 6 | `place` | type (HOSPITAL, CLINIC, RESCUE, AMBULANCE, SHELTER, HELPLINE, NGO, FEEDING_SPOT, LEGAL_AID, LAWYER, GROOMER, HOME_VET), slug, name, city, area, ward, address, latitude, longitude, phones (text[]), whatsapp, website, hours (JSONB), is_24x7, details (JSONB: services, donation_url, upi_id, fcra_registered, approving_body, source_url, source_date, note, email, price_note, service_areas, practice_area, enrolment_no, individual, consent_given_at), verified_at, verified_by, verify_method, search_vector |
 | 7 | `dog` | One table for both kinds of dog. kind (OWNED, RESCUE), owner_user_id (OWNED dogs), name, photo, breed_id, sex, birth_date, birth_date_is_approx, sterilised, microchip, city, health (JSONB: vaccinations [{name, given_on, next_due, vet}], parasite_treatments [{type: DEWORMING/TICK_FLEA, product, given_on, next_due}], allergies [], conditions [], medicines [{name, dose, from, to}], weights [{date, kg}], vet {name, phone, clinic}, emergency_contact {name, phone}), next_due_date (computed on save, indexed, for the due-soon list). RESCUE dogs also have: description, current_status (WITH_RESCUER, IN_FOSTER, ADOPTED, RETURNED, DECEASED), rescued_by, placements (JSONB list, newest first: {kind: FOSTER or ADOPTION, person_name, phone, email, area, start_date, end_date, reason_ended, home_check_notes, follow_ups, notes}). **Placements are private: never shown in the UI or exposed by public APIs in Phase 1** (decision 2026-12-13). Health Card data is visible only to its owner. Both hold personal data and fall under DPDP export and erasure. |
 | 8 | `shop_link` | title, category, partner, url, image, price_text, last_checked_at |
 | 9 | `suggestion` | user_id, target_type, target_id, message, status, reviewer_id, reviewed_at |
@@ -149,6 +156,7 @@ Content tables also have `status` (DRAFT, IN_REVIEW, PUBLISHED, ARCHIVED), `crea
 | 13 | `dog_world_properties` | prop_key (primary key), prop_value (NULL = not set), encrypted, description, updated_at. Every technical setting of the app |
 
 Notes:
+- **Persons in listings (V8 checks):** a LAWYER, or any listing with `details.individual = true`, cannot be PUBLISHED without `details.consent_given_at`; a LAWYER also needs `details.enrolment_no`. Only name, enrolment number, practice area and contact are shown for a person: no notes, prices, ratings or source line. Nobody is ranked: lists are A to Z.
 - Cities are a plain `city` text column plus a small list in configuration (Bengaluru first), not a table.
 - Search: Postgres full-text (`search_vector` generated columns + GIN indexes). One search query unions article, food_item, breed and place.
 - Nearest: latitude/longitude with a bounding-box filter and Haversine ordering, indexed on (latitude, longitude). Switch to PostGIS only if needed.
@@ -232,6 +240,8 @@ Approved by Rishi 2026-12-13. Research: https://claude.ai/artifact/Y1tFrfupzWMyA
 - [x] 2026-12-13: Sign-in delays instead of account lock-out
 - [x] 2026-12-13: Role rules (`AccessPolicy`) and user management API (PENDING item 5)
 - [x] 2026-12-13: `place` table, Emergency API and page (V5); colour theme, Noto Sans and dark mode
+- [x] 2026-12-15: Legal help page and API, `article` table (V8); 4 legal aid organisations, 1 hidden draft and 10 FAQ answers with sources (V9); lawyer consent rule
+- [x] 2026-12-15: Home vets and Grooming at home pages and API: 3 home vet businesses, 1 groomer, 1 hidden draft (V9); new place types
 
 ## 9. PENDING
 
@@ -252,6 +262,8 @@ Order is the build order. Days are rough. Item numbers are kept when an item mov
 20. [ ] Rishi checks each emergency contact by phone and marks it verified (32 shown, one hidden draft); 24x7 claims; 1533 under GBA
 21. [ ] Email: Rishi registers with ZeptoMail; fill the mail settings, switch `dogworld.email.enabled` on and send real verification and reset emails (before going live)
 22. [ ] Emergency page, the rest: city picker, open-now hospitals nearest first, after-hours card, top 5 first aid guides (needs item 13), offline after one visit (item 15)
+24. [ ] Legal help: a lawyer reviews the 10 FAQ answers (set `article.reviewer` and `reviewed_at`); check the answers against the 22 Aug 2025 and 19 May 2026 Supreme Court texts and the official ABC Rules 2023 (we could read only summaries); find BNS section 356's text; add Sahavarthin's contact, and any lawyer who agrees to be listed (see README)
+25. [ ] Home vets and grooming: Rishi checks each business by phone and marks it verified; Pet Fit India details from Rishi; Tail It Easy contact; replace the Paws Nexus source if its site changes
 23. [ ] My data: saved items, suggestions, download my data, delete my own account
 
 ## 10. Assumptions
@@ -316,6 +328,11 @@ Order is the build order. Days are rough. Item numbers are kept when an item mov
 - **Emergency contacts are unchecked.** They are shown because Rishi asked, each marked "not yet checked: call to confirm" with its source. Several come from third-party directories. Differences to settle: VOSD's website gives +91 97597 50660, another list 080 4074 1410; Papa's, Sudheeksha and Dr. Santa have different numbers in different lists (the one with a readable source is shown); Neha (Yelahanka) could not be found anywhere and is a hidden draft. PFA says it cannot rescue dogs. 1962 is mostly for farm animals.
 - **Behind a proxy (prod):** Caddy or Nginx must pass the original Host and protocol, or the Origin check refuses sign-in.
 - **bootRun does not serve the React pages** unless the frontend was built into the jar; use `:frontend:dev` while developing.
+
+- **Lawyer listings (Bar Council of India Rule 36).** Advocates may not solicit work. The Madras High Court (P.N. Vignesh case, reported by Bar & Bench, 3 Jun 2025) held that JustDial/Sulekha-style listings broke the rule. So Dog World lists no lawyer unless the lawyer asked to be listed (consent date recorded), and shows only name, enrolment number, practice area and contact: no ranking, ratings, fees, reviews or "top lawyer" wording. Rows come only through the admin (SQL until the panel exists). Ask a lawyer to confirm this approach.
+- **The legal FAQ is not reviewed by a lawyer.** Every answer says so. Written from news reports, summaries (SCC Online, Animal Writes) and official contact pages; the Supreme Court PDFs and the ABC Rules text could not be read in full by the tool. Open points that the FAQ says plainly are unclear: gated societies, and a feeder's liability outside institutions. The GBA's 450 feeding centres come from a news report of 14 Feb 2026, not the notification.
+- **Home vet and grooming prices change.** They are stored as a dated note ("as listed on their site on 15 Dec 2026"). Vetic's ₹399 is shown on its page as a limited-time offer. Paws Nexus was first found on a pages.dev address that looks like a test site; its own site pawsnexus.in shows the same clinic and is used as the source. Dog World does not vouch for any of them.
+- **Individuals in other lists.** A home vet or groomer who is a person (not a business) gets `individual = true` and needs recorded consent too.
 
 ## 12. Open questions
 

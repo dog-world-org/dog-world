@@ -6,7 +6,10 @@
     "signOut": "Sign out",
     "account": "My account",
     "admin": "Admin",
-    "signOutFailed": "Could not sign out. Check your connection and try again."
+    "signOutFailed": "Could not sign out. Check your connection and try again.",
+    "legal": "Legal help",
+    "grooming": "Grooming at home",
+    "homeVet": "Home vets"
   },
   "home": {
     "heading": "Help for every dog",
@@ -131,5 +134,44 @@
     "link": {
       "invalid": "This link is wrong, already used or too old."
     }
+  },
+  "listing": {
+    "enrolment": "Bar Council enrolment no. {{number}}",
+    "areas": "Areas served",
+    "email": "Email",
+    "unchecked": "Not yet checked by Dog World: confirm before you rely on it",
+    "found": "found {{date}}",
+    "source": "Where this comes from"
+  },
+  "legal": {
+    "heading": "Legal help",
+    "notice": "General information, not legal advice. Laws and court orders change; check with a lawyer.",
+    "emergencyHint": "If a dog is being hurt right now, call 112. Vets and rescue groups are on the",
+    "emergencyLink": "Emergency page.",
+    "faq": "Common questions",
+    "contacts": "Free legal help and organisations",
+    "failed": "This could not be loaded. Check your connection and try again.",
+    "lastReviewed": "Checked against its sources on {{date}}",
+    "reviewedBy": "Reviewed by {{name}} on {{date}}",
+    "reviewPending": "Reviewed by a lawyer: pending",
+    "sources": "Sources",
+    "lawyers": "Lawyers",
+    "noLawyers": "No lawyers are listed yet. A lawyer is added only when they ask us to, so that we follow the Bar Council's rules.",
+    "lawyersNote": "Listed A to Z at their own request. Dog World does not rank or recommend lawyers."
+  },
+  "providers": {
+    "notice": "Dog World does not vouch for these providers. Check the person's credentials and prices before booking.",
+    "vetNotice": "Ask to see the vet's registration with the Veterinary Council.",
+    "failed": "The list could not be loaded. Check your connection and try again.",
+    "none": "None listed yet for {{city}}.",
+    "order": "Listed A to Z for {{city}}. There is no ranking and nobody pays to be listed."
+  },
+  "grooming": {
+    "heading": "Grooming at home",
+    "intro": "Bath and grooming by people who come to your door."
+  },
+  "homeVet": {
+    "heading": "Home vets and vaccination at home",
+    "intro": "Vet visits and vaccination at home. For an emergency, go to the Emergency page: home visits are not for emergencies."
   }
 }
