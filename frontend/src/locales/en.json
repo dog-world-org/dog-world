@@ -18,7 +18,8 @@
       "checking": "Checking the server…",
       "ok": "Server status: ok",
       "down": "The server cannot be reached."
-    }
+    },
+    "faq": "Questions people ask"
   },
   "emergency": {
     "heading": "Emergency",
@@ -157,7 +158,9 @@
     "sources": "Sources",
     "lawyers": "Lawyers",
     "noLawyers": "No lawyers are listed yet. A lawyer is added only when they ask us to, so that we follow the Bar Council's rules.",
-    "lawyersNote": "Listed A to Z at their own request. Dog World does not rank or recommend lawyers."
+    "lawyersNote": "Listed A to Z at their own request. Dog World does not rank or recommend lawyers.",
+    "moreQuestions": "Questions about rescue, sterilisation, feeding and neighbours are on the",
+    "moreQuestionsLink": "questions page."
   },
   "providers": {
     "notice": "Dog World does not vouch for these providers. Check the person's credentials and prices before booking.",
@@ -173,5 +176,19 @@
   "homeVet": {
     "heading": "Home vets and vaccination at home",
     "intro": "Vet visits and vaccination at home. For an emergency, go to the Emergency page: home visits are not for emergencies."
+  },
+  "faq": {
+    "heading": "Questions people ask",
+    "intro": "Short answers about rescue, sterilisation, feeding and living with neighbours.",
+    "notice": "General information, not legal or medical advice. Rules and court orders change; check with a lawyer or a vet.",
+    "legalLink": "Legal questions and free legal help",
+    "failed": "This could not be loaded. Check your connection and try again.",
+    "vetPending": "Vet review pending: for a hurt or sick dog, see a vet.",
+    "topics": {
+      "RESCUE": "Rescue",
+      "STERILISATION": "Sterilisation (ABC)",
+      "FEEDING": "Feeding",
+      "NEIGHBOURS": "Neighbours and societies"
+    }
   }
 }

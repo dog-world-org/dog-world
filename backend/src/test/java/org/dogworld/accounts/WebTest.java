@@ -52,7 +52,7 @@ class WebTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/api/v1/legal/faq", "/api/v1/legal/contacts", "/api/v1/providers/grooming", "/api/v1/providers/home-vet"})
+    @ValueSource(strings = {"/api/v1/legal/faq", "/api/v1/faq", "/api/v1/legal/contacts", "/api/v1/providers/grooming", "/api/v1/providers/home-vet"})
     void legalHelpAndProviderListsNeedNoSignIn(String address) throws Exception {
         // Their controllers live in other modules, so "not found" here means security let the call through.
         mvc.perform(get(address)).andExpect(status().isNotFound());

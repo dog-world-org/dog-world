@@ -4,6 +4,7 @@ import Header from './components/Header'
 import AccountPage from './pages/AccountPage'
 import AdminPage from './pages/AdminPage'
 import EmergencyPage from './pages/EmergencyPage'
+import FaqPage from './pages/FaqPage'
 import HomePage from './pages/HomePage'
 import LegalPage from './pages/LegalPage'
 import PrivacyPage from './pages/PrivacyPage'
@@ -21,6 +22,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/emergency" element={<EmergencyPage />} />
+          <Route path="/faq" element={<FaqPage />} />
           <Route path="/legal-help" element={<LegalPage />} />
           <Route path="/grooming" element={<ProvidersPage kind="grooming" />} />
           <Route path="/home-vet" element={<ProvidersPage kind="home-vet" />} />

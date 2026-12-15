@@ -2,17 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { readReply } from '../api'
+import FaqList, { type Faq } from './faq/FaqList'
 import ListingCard, { type Listing } from './listings/ListingCard'
 
-type Faq = {
-  slug: string
-  question: string
-  answer: string[]
-  lastReviewed: string
-  reviewedBy: string | null
-  reviewedAt: string | null
-  sources: { url: string; title: string | null; date: string | null }[]
-}
 type Contacts = { city: string; organisations: Listing[]; lawyers: Listing[] }
 
 /** Legal help: a short FAQ and contacts. Open to everyone. */
@@ -36,6 +28,12 @@ export default function LegalPage() {
         ⚠ {t('legal.notice')}
       </p>
       <p>
+        {t('legal.moreQuestions')}{' '}
+        <Link to="/faq" className="underline">
+          {t('legal.moreQuestionsLink')}
+        </Link>
+      </p>
+      <p>
         {t('legal.emergencyHint')}{' '}
         <Link to="/emergency" className="underline">
           {t('legal.emergencyLink')}
@@ -48,38 +46,7 @@ export default function LegalPage() {
         </h2>
         {faq.isPending && <p role="status">{t('common.loading')}</p>}
         {faq.isError && <p role="alert">{t('legal.failed')}</p>}
-        {faq.data?.map((item) => (
-          <details key={item.slug} className="rounded-lg border border-line bg-surface p-4">
-            <summary className="min-h-11 cursor-pointer text-lg font-semibold">
-              {item.question}
-            </summary>
-            <div className="mt-3 space-y-3">
-              {item.answer.map((paragraph) => (
-                <p key={paragraph}>{paragraph}</p>
-              ))}
-              <p className="text-sm text-muted">
-                {t('legal.lastReviewed', { date: item.lastReviewed })} ·{' '}
-                {item.reviewedBy && item.reviewedAt
-                  ? t('legal.reviewedBy', { name: item.reviewedBy, date: item.reviewedAt })
-                  : t('legal.reviewPending')}
-              </p>
-              {item.sources.length > 0 && (
-                <p className="text-sm">
-                  {t('legal.sources')}:{' '}
-                  {item.sources.map((source, index) => (
-                    <span key={source.url}>
-                      {index > 0 && '; '}
-                      <a href={source.url} className="underline" target="_blank" rel="noreferrer">
-                        {source.title ?? source.url}
-                      </a>
-                      {source.date && ` (${source.date})`}
-                    </span>
-                  ))}
-                </p>
-              )}
-            </div>
-          </details>
-        ))}
+        {faq.data && <FaqList items={faq.data} />}
       </section>
 
       <section aria-labelledby="contacts" className="space-y-3">

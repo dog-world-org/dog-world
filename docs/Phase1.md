@@ -4,13 +4,13 @@
 
 **Every work session:** (1) read Plan.md and this file; (2) check for dependency updates (`gradle dependencyUpdates`, `npm outdated` in `frontend/`) and upgrade to latest stable, then re-run tests; (3) after each code or config change, add or update unit tests and run the app where possible; (4) update DONE, PENDING, risks and the environment log here.
 
-- Last updated: 2026-12-13
+- Last updated: 2026-12-15
 - Target: Phase 1 working fully on Rishi's machine in about 10 days. Deployment and domain come later.
 - Phase 1 handles **no money**. No legal entity needed.
 
 ## Where we are (2026-12-15)
 
-**Working:** soft delete everywhere; 32 Bengaluru emergency contacts (none checked yet); sign-up, sign-in with "remember me", email verification and password reset (email itself is off), My account with signed-in devices, sign out; roles and the user management API; all settings in the database with encrypted secrets; the Emergency page and API; Legal help, Home vets and Grooming at home pages (all listings found on the web, none checked yet); colours, Noto Sans and dark mode.
+**Working:** soft delete everywhere; 32 Bengaluru emergency contacts (none checked yet); sign-up, sign-in with "remember me", email verification and password reset (email itself is off), My account with signed-in devices, sign out; roles and the user management API; all settings in the database with encrypted secrets; the Emergency page and API; Legal help, Home vets and Grooming at home pages, and a Questions page with 17 FAQs on rescue, sterilisation, feeding and neighbours (all found on the web or written from sources, none checked by Rishi, a lawyer or a vet yet); colours, Noto Sans and dark mode.
 
 **Checked:** `gradle build` (backend and frontend unit tests) and the PostgreSQL 19 checks in `integrationTest` pass. The jar was run by hand against a throwaway database.
 
@@ -44,7 +44,8 @@
 12. Health Card (formerly "pet passport"): a signed-in user adds their dogs; each dog has photo, breed, sex, birth date (or approximate), sterilised, microchip number, vaccinations (name, date given, next due, vet), deworming and tick or flea treatments (date, product, next due), allergies (linked to the food checker), conditions, medicines, weight log, regular vet and emergency contact. A "due soon" list on My account and the home page (no email needed). A printable one-page card (browser print to PDF) to carry to the vet or when travelling. Private to the owner by default.
 13. Legal help (added 2026-12-15): a FAQ in plain language with sources and review dates, free legal aid contacts, and a lawyer list that stays empty until a lawyer asks to be listed.
 14. Home services (added 2026-12-15): home vets and vaccination at home, and home grooming. Neutral A to Z lists of businesses, not rated or ranked.
-15. Admin panel: dashboard, content editors, suggestion queue, users and roles, site settings, revisions.
+15. Questions page (added 2026-12-15): 17 short FAQs grouped as Rescue, Sterilisation (ABC), Feeding, Neighbours and societies; each with sources, date checked, review state; medical ones show "Vet review pending".
+16. Admin panel: dashboard, content editors, suggestion queue, users and roles, site settings, revisions.
 
 **Out (later phases):** Health Card email or WhatsApp reminders, adoption, foster, lost and found, cruelty reports, donation cases, blood donors, volunteers, Hindi, phone OTP, payments, relocation, live dispatch, two-step verification, audit log, Google sign-in (later, optional).
 
@@ -64,6 +65,7 @@ Every page shares the header (logo, menu, search, red Emergency button, sign in)
 | Directory | `/directory` | Map/list toggle; filters (type, open now, 24x7, area); cards with verified badge, hours, call, WhatsApp, directions, last verified, report wrong info |
 | Directory entry | `/directory/:slug` | Details, services, hours by day, photos, map, verified by and when, suggest an edit |
 | Legal help | `/legal-help` | Notice "General information, not legal advice"; link to Emergency; 10 FAQ answers (each with sources, date checked, "reviewed by a lawyer: pending"); free legal aid organisations (NALSA 15100, Karnataka State Legal Services Authority, FIAPO, CUPA); lawyers (empty until consent) |
+| Questions | `/faq` | Notice (not legal or medical advice); link to Legal help; 17 FAQs under four topic headings; each opens to a plain answer, date checked, "Reviewed by a lawyer: pending", "Vet review pending" where medical, and sources |
 | Home vets | `/home-vet` | Notice "Dog World does not vouch for these providers" and "Ask to see the vet's registration"; A to Z list with dated price notes, areas, call or WhatsApp, "not yet checked" label with source |
 | Grooming at home | `/grooming` | Same notice and list for home groomers |
 | Street dog guide | `/street-dogs` | Feeder rights and duties; RWA duties (ABC Rules 2023); Supreme Court orders explained; reporting cruelty (BNS s.325, police complaint steps); helplines; sources |
@@ -143,7 +145,7 @@ Content tables also have `status` (DRAFT, IN_REVIEW, PUBLISHED, ARCHIVED), `crea
 | --- | --- | --- |
 | 1 | `app_user` | email (citext, unique), password_hash, display_name, role (OWNER, ADMIN, USER), status (ACTIVE, DISABLED, DELETED), token_version, email_verified_at, saved_items (JSONB list of {type, id}), adult_confirmed_at, privacy_notice_version, privacy_accepted_at, last_login_at, failed_logins, locked_until |
 | 2 | `user_token` | user_id, purpose (VERIFY_EMAIL, RESET_PASSWORD, REFRESH), token_hash, expires_at, used_at; REFRESH only: family_id, remember_me, user_agent, ip (shortened), session_started_at. Expired rows are marked deleted nightly. |
-| 3 | `article` | slug, kind (FIRST_AID, LAW_GUIDE, GENERAL, LEGAL_FAQ), title, summary, situation, red_flags (JSONB list), body_md, position, reviewer (JSONB: name, registration_no, council; empty until signed off), reviewed_at, last_reviewed (when we last compared it with its sources), sources (JSONB list of {url, title, date}), locale, search_vector. Created in V8 with the columns the legal FAQ needs; the rest are added when first aid is built. FIRST_AID cannot be PUBLISHED without a reviewer and date (database check). |
+| 3 | `article` | slug, kind (FIRST_AID, LAW_GUIDE, GENERAL, LEGAL_FAQ, FAQ), topic (RESCUE, STERILISATION, FEEDING, NEIGHBOURS; general FAQs only), needs_vet (medical: shows "vet review pending"), title, summary, situation, red_flags (JSONB list), body_md, position, reviewer (JSONB: name, registration_no, council; empty until signed off), reviewed_at, last_reviewed (when we last compared it with its sources), sources (JSONB list of {url, title, date}), locale, search_vector. Created in V8 with the columns the legal FAQ needs; the rest are added when first aid is built. FIRST_AID cannot be PUBLISHED without a reviewer and date (database check). |
 | 4 | `food_item` | name, aliases (text[]), verdict (SAFE, CAUTION, TOXIC), why, symptoms, article_id, search_vector |
 | 5 | `breed` | slug, name, is_indian, size, weight_kg (JSONB min/max), lifespan_years (JSONB min/max), energy, coat, climate_fit, apartment_fit, tabs (JSONB: overview, health, food, care, india as Markdown), health_items (JSONB list of {kind: PRONE_DISEASE/ALLERGY/RISKY_FOOD, name, notes}), photos (JSONB), sources (JSONB), search_vector |
 | 6 | `place` | type (HOSPITAL, CLINIC, RESCUE, AMBULANCE, SHELTER, HELPLINE, NGO, FEEDING_SPOT, LEGAL_AID, LAWYER, GROOMER, HOME_VET), slug, name, city, area, ward, address, latitude, longitude, phones (text[]), whatsapp, website, hours (JSONB), is_24x7, details (JSONB: services, donation_url, upi_id, fcra_registered, approving_body, source_url, source_date, note, email, price_note, service_areas, practice_area, enrolment_no, individual, consent_given_at, primary: "true" puts that contact first in colour without changing the A to Z order; set on NALSA 15100 by V10), verified_at, verified_by, verify_method, search_vector |
@@ -241,6 +243,8 @@ Approved by Rishi 2026-12-13. Research: https://claude.ai/artifact/Y1tFrfupzWMyA
 - [x] 2026-12-13: Role rules (`AccessPolicy`) and user management API (PENDING item 5)
 - [x] 2026-12-13: `place` table, Emergency API and page (V5); colour theme, Noto Sans and dark mode
 - [x] 2026-12-15: Legal help page and API, `article` table (V8); 4 legal aid organisations, 1 hidden draft and 10 FAQ answers with sources (V9); lawyer consent rule
+- [x] 2026-12-15: Questions page and API: 17 FAQs on rescue, sterilisation, feeding and neighbours (V11), with a topic and a vet-review flag
+- [x] 2026-12-15: NALSA 15100 is the primary (accent) contact on Legal help, by a flag (V10)
 - [x] 2026-12-15: Home vets and Grooming at home pages and API: 3 home vet businesses, 1 groomer, 1 hidden draft (V9); new place types
 
 ## 9. PENDING
@@ -262,13 +266,13 @@ Order is the build order. Days are rough. Item numbers are kept when an item mov
 20. [ ] Rishi checks each emergency contact by phone and marks it verified (32 shown, one hidden draft); 24x7 claims; 1533 under GBA
 21. [ ] Email: Rishi registers with ZeptoMail; fill the mail settings, switch `dogworld.email.enabled` on and send real verification and reset emails (before going live)
 22. [ ] Emergency page, the rest: city picker, open-now hospitals nearest first, after-hours card, top 5 first aid guides (needs item 13), offline after one visit (item 15)
-24. [ ] Legal help: a lawyer reviews the 10 FAQ answers (set `article.reviewer` and `reviewed_at`); check the answers against the 22 Aug 2025 and 19 May 2026 Supreme Court texts and the official ABC Rules 2023 (we could read only summaries); find BNS section 356's text; add Sahavarthin's contact, and any lawyer who agrees to be listed (see README)
+24. [ ] FAQs: a lawyer reviews the 10 legal answers and the legal parts of the 17 general ones, and a vet reviews the four medical ones (injured dog, puppies alone, sterilisation and biting, dog bite); several sources could not be opened by the tool (BBMP FAQ, PIB, Deccan Herald: marked in each row), so check them; the BBMP FAQ was written under the 2001 ABC Rules. Legal help: a lawyer reviews the 10 FAQ answers (set `article.reviewer` and `reviewed_at`); check the answers against the 22 Aug 2025 and 19 May 2026 Supreme Court texts and the official ABC Rules 2023 (we could read only summaries); find BNS section 356's text; add Sahavarthin's contact, and any lawyer who agrees to be listed (see README)
 25. [ ] Home vets and grooming: Rishi checks each business by phone and marks it verified; Pet Fit India details from Rishi; Tail It Easy contact; replace the Paws Nexus source if its site changes
 23. [ ] My data: saved items, suggestions, download my data, delete my own account
 
 ## 10. Assumptions
 
-- Rishi's machine has JDK 25, a local Gradle install at `$GRADLE_HOME` (latest release), Node.js 26 with npm, and Docker for PostgreSQL (confirmed).
+- Rishi's machine has JDK 25, a local Gradle install at `$GRADLE_HOME` (latest release), Node.js 26.15 with npm, and Docker for PostgreSQL (confirmed).
 - PostGIS may not be installed locally; Phase 1 uses lat/long with Haversine until it is.
 - No email server yet: nothing is sent while `dogworld.email.enabled` is `false`; a developer can have verification and reset links logged with `dogworld.email.log-links`. ZeptoMail SMTP is plugged in later through settings only; its rows exist with NULL values.
 - Single city (Bengaluru) in the data at launch, but the model supports more cities.
@@ -331,6 +335,7 @@ Order is the build order. Days are rough. Item numbers are kept when an item mov
 
 - **Lawyer listings (Bar Council of India Rule 36).** Advocates may not solicit work. The Madras High Court (P.N. Vignesh case, reported by Bar & Bench, 3 Jun 2025) held that JustDial/Sulekha-style listings broke the rule. So Dog World lists no lawyer unless the lawyer asked to be listed (consent date recorded), and shows only name, enrolment number, practice area and contact: no ranking, ratings, fees, reviews or "top lawyer" wording. Rows come only through the admin (SQL until the panel exists). Ask a lawyer to confirm this approach.
 - **The legal FAQ is not reviewed by a lawyer.** Every answer says so. Written from news reports, summaries (SCC Online, Animal Writes) and official contact pages; the Supreme Court PDFs and the ABC Rules text could not be read in full by the tool. Open points that the FAQ says plainly are unclear: gated societies, and a feeder's liability outside institutions. The GBA's 450 feeding centres come from a news report of 14 Feb 2026, not the notification.
+- **FAQ sources.** The 17 general FAQs use sources the tool could not open (BBMP FAQ, PIB press release, two Deccan Herald articles): their rows say so. The WHO rabies page was read (wash for at least 15 minutes; it gives no day count for vaccination, so the answer says "as soon as you can, ideally the same day"). CUPA's rescue hours are those of its Trauma and Rescue Centre (10 am to 5 pm, every day), not a helpline. Praana's 24/7 ambulance is unconfirmed. Milaap's direct-to-hospital payout is the company's own claim.
 - **Home vet and grooming prices change.** They are stored as a dated note ("as listed on their site on 15 Dec 2026"). Vetic's ₹399 is shown on its page as a limited-time offer. Paws Nexus was first found on a pages.dev address that looks like a test site; its own site pawsnexus.in shows the same clinic and is used as the source. Dog World does not vouch for any of them.
 - **Individuals in other lists.** A home vet or groomer who is a person (not a business) gets `individual = true` and needs recorded consent too.
 

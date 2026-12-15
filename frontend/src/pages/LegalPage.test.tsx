@@ -35,6 +35,8 @@ const faq = (more: object = {}) => ({
   lastReviewed: '2026-12-15',
   reviewedBy: null,
   reviewedAt: null,
+  topic: null,
+  vetReviewPending: false,
   sources: [{ url: 'https://example.org/order', title: 'Court order', date: '2026-08-22' }],
   ...more,
 })

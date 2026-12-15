@@ -13,16 +13,16 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-class LegalFaqControllerTest {
+class FaqControllerTest {
 
-    private final LegalFaqService service = mock();
-    private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new LegalFaqController(service)).build();
+    private final FaqService service = mock();
+    private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new FaqController(service)).build();
 
     @Test
     void theFaqIsReturnedWithItsSourcesAndNoReviewerYet() throws Exception {
-        when(service.faq()).thenReturn(List.of(new LegalFaqService.Faq("feeding", "Can I feed?", List.of("Yes."),
-                LocalDate.parse("2026-12-15"), null, null,
-                List.of(new LegalFaqService.Source("https://example.org", "Source", "2026-12-15")))));
+        when(service.legal()).thenReturn(List.of(new FaqService.Faq("feeding", null, "Can I feed?", List.of("Yes."),
+                LocalDate.parse("2026-12-15"), null, null, false,
+                List.of(new FaqService.Source("https://example.org", "Source", "2026-12-15")))));
 
         mvc.perform(get("/api/v1/legal/faq"))
                 .andExpect(status().isOk())
@@ -30,5 +30,16 @@ class LegalFaqControllerTest {
                 .andExpect(jsonPath("$[0].lastReviewed").value("2026-12-15"))
                 .andExpect(jsonPath("$[0].reviewedBy").doesNotExist())
                 .andExpect(jsonPath("$[0].sources[0].url").value("https://example.org"));
+    }
+
+    @Test
+    void theGeneralFaqIsOnItsOwnAddressWithTopicAndVetReviewFlag() throws Exception {
+        when(service.general()).thenReturn(List.of(new FaqService.Faq("bite", "NEIGHBOURS", "A dog bit someone?",
+                List.of("Wash the wound."), LocalDate.parse("2026-12-15"), null, null, true, List.of())));
+
+        mvc.perform(get("/api/v1/faq"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].topic").value("NEIGHBOURS"))
+                .andExpect(jsonPath("$[0].vetReviewPending").value(true));
     }
 }

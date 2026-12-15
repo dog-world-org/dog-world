@@ -3,8 +3,8 @@
 > **Source of truth.** This file holds the overall, high-level plan for Dog World. `Phase1.md` holds the detailed Phase 1 implementation plan and tracker. Later sessions must read both before doing any work, and must update them when decisions change.
 
 - Owner: Rishi (sole OWNER, Grievance Officer)
-- Last updated: 2026-12-13
-- Current stage: Phase 1 implementation. Accounts, roles, settings from the database and the Emergency page are built; content pages, Health Card and admin panel are next (Phase1.md, "Where we are").
+- Last updated: 2026-12-15
+- Current stage: Phase 1 implementation. Accounts, roles, settings from the database, the Emergency, Legal help, Home vets, Grooming and Questions pages are built (with unchecked data); other content pages, Health Card and admin panel are next (Phase1.md, "Where we are").
 - Repository folder: `/home/wolfer/GIT/dog-world` on WolferHQ
 - Timezone: Asia/Kolkata
 
@@ -149,6 +149,9 @@ Hard date: DPDP duties start **13 May 2027**. Accounts and stored personal data 
 | 2026-12-13 | Auth: email + password; JWT access tokens (15 min) + rotating refresh tokens in HttpOnly cookie; stateless; Spring Session removed; Google sign-in later, optional. |
 | 2026-12-15 | Legal help section added (FAQ plus contacts). No individual lawyer is listed without their recorded consent, and never ranked or rated (Bar Council Rule 36). The FAQ is marked "reviewed by a lawyer: pending" until one signs it off. |
 | 2026-12-15 | Home vet (with vaccination at home) and home grooming sections added, as neutral A to Z lists in `place`; businesses only, prices as dated notes, every row "not yet checked". |
+| 2026-12-15 | Questions page: 17 FAQs on rescue, sterilisation, feeding and neighbours, grouped by topic, each with sources and review state (lawyer pending; vet pending for medical ones). No question list for lawyers for now. |
+| 2026-12-15 | NALSA 15100 is the primary contact on Legal help (a flag, not a rename). |
+| 2026-12-15 | Rishi approved pushing ready work to `f-claude-code` (never main, no pull request, no force). |
 | 2026-12-13 | The first OWNER is created from the settings `dogworld.bootstrap-owner-email` and `dogworld.bootstrap-owner-password` (encrypted), so no password is ever written to a log. |
 | 2026-12-13 | Gradle build files in simple Groovy DSL, no Kotlin DSL; no wrapper; always the latest Gradle distribution, enforced by `minimumGradleVersion`. |
 | 2026-12-13 | Tests check behaviour, not coverage (project rule 11). |

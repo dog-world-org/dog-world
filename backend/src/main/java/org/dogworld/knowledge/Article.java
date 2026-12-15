@@ -30,7 +30,7 @@ import org.hibernate.type.SqlTypes;
 class Article extends SoftDeletable {
 
     enum Kind {
-        FIRST_AID, LAW_GUIDE, GENERAL, LEGAL_FAQ
+        FIRST_AID, LAW_GUIDE, GENERAL, LEGAL_FAQ, FAQ
     }
 
     enum Status {
@@ -47,6 +47,12 @@ class Article extends SoftDeletable {
     private String slug;
 
     private String title;
+
+    /** RESCUE, STERILISATION, FEEDING or NEIGHBOURS for a general FAQ; empty for the legal FAQ. */
+    private String topic;
+
+    /** Medical content: shows "vet review pending" until a reviewer is recorded. */
+    private boolean needsVet;
 
     private String summary = "";
 
@@ -93,6 +99,14 @@ class Article extends SoftDeletable {
 
     String getSlug() {
         return slug;
+    }
+
+    String getTopic() {
+        return topic;
+    }
+
+    boolean isNeedsVet() {
+        return needsVet;
     }
 
     String getTitle() {

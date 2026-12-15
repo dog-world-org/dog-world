@@ -30,7 +30,7 @@ class StartupIntegrationTest extends RealDatabase {
                 .containsExactlyInAnyOrder("app_user", "user_token", "dog_world_properties", "place",
                         "article", "flyway_schema_history");
         assertThat(db.sql("select version from flyway_schema_history where success order by installed_rank")
-                .query(String.class).list()).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10");
+                .query(String.class).list()).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11");
         mvc.perform(get("/actuator/health"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"));
@@ -96,6 +96,27 @@ class StartupIntegrationTest extends RealDatabase {
                 .andExpect(jsonPath("$[?(@.reviewedBy != null)]").isEmpty())
                 .andExpect(jsonPath("$[?(@.lastReviewed == null)]").isEmpty())
                 .andExpect(jsonPath("$[?(@.sources.length() == 0)]").isEmpty());
+    }
+
+    @Test
+    void theSeventeenGeneralFaqsHaveTopicsSourcesADateAndNoReviewerYet() throws Exception {
+        mvc.perform(get("/api/v1/faq"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(17))
+                .andExpect(jsonPath("$[0].topic").value("RESCUE"))
+                .andExpect(jsonPath("$[?(@.topic == 'RESCUE')].slug").value(org.hamcrest.Matchers.hasSize(5)))
+                .andExpect(jsonPath("$[?(@.topic == 'STERILISATION')].slug").value(org.hamcrest.Matchers.hasSize(4)))
+                .andExpect(jsonPath("$[?(@.topic == 'FEEDING')].slug").value(org.hamcrest.Matchers.hasSize(3)))
+                .andExpect(jsonPath("$[?(@.topic == 'NEIGHBOURS')].slug").value(org.hamcrest.Matchers.hasSize(5)))
+                .andExpect(jsonPath("$[?(@.reviewedBy != null)]").isEmpty())
+                .andExpect(jsonPath("$[?(@.sources.length() == 0)]").isEmpty())
+                .andExpect(jsonPath("$[?(@.vetReviewPending == true)].slug").value(
+                        org.hamcrest.Matchers.containsInAnyOrder("injured-dog", "puppies-alone", "sterilise-biting", "dog-bite")));
+    }
+
+    @Test
+    void theLegalFaqDoesNotIncludeTheGeneralOnes() throws Exception {
+        mvc.perform(get("/api/v1/legal/faq")).andExpect(jsonPath("$.length()").value(10));
     }
 
     @Test

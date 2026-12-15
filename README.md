@@ -4,7 +4,7 @@ A dog welfare website for India. One Spring Boot jar serves a React app and a RE
 
 Plan and progress: [docs/Plan.md](docs/Plan.md) and [docs/Phase1.md](docs/Phase1.md).
 
-So far: accounts and sign-in, roles, the Emergency page, Legal help, Home vets and Grooming at home. The other Phase 1 pages are not built yet.
+So far: accounts and sign-in, roles, the Emergency page, Legal help, Home vets, Grooming at home and the Questions page. The other Phase 1 pages are not built yet.
 
 ## Prerequisites
 
@@ -171,4 +171,13 @@ A home vet or groomer who is one person (not a business) needs `"individual": "t
 ```sql
 UPDATE article SET reviewer = '{"name": "A. Lawyer", "registration_no": "KAR/0000/2000"}', reviewed_at = current_date
  WHERE kind = 'LEGAL_FAQ' AND slug = 'feeding-spots' AND deleted_at IS NULL;
+```
+
+## FAQs
+
+The Questions page (`/faq`) and Legal help read the `article` table (kinds `FAQ` and `LEGAL_FAQ`). A vet's review of a medical answer is recorded the same way as a lawyer's (the `reviewer` and `reviewed_at` columns), and then "vet review pending" goes away:
+
+```sql
+UPDATE article SET reviewer = '{"name": "Dr A. Vet", "registration_no": "KVC/0000"}', reviewed_at = current_date
+ WHERE kind = 'FAQ' AND slug = 'dog-bite' AND deleted_at IS NULL;
 ```
