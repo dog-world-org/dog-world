@@ -18,14 +18,17 @@ java {
     }
 }
 
-// The defaults are for a local development database only.
+// The development database: PostgreSQL in Docker on port 5433 (see README, or the "Start dev database" run
+// configuration). Set DOGWORLD_DB_URL, DOGWORLD_DB_USER and DOGWORLD_DB_PASSWORD for any other database.
 def env = { name, devDefault -> System.getenv(name) ?: devDefault }
 
 flyway {
-    url = env('DOGWORLD_DB_URL', 'jdbc:postgresql://localhost:5432/dogworld')
+    url = env('DOGWORLD_DB_URL', 'jdbc:postgresql://localhost:5433/dogworld')
     user = env('DOGWORLD_DB_USER', 'dogworld')
     password = env('DOGWORLD_DB_PASSWORD', 'dogworld')
     locations = ['filesystem:' + file('src/main/resources/db/migration')]
+    // Stop on a file named wrongly (it must be V<n>__<name>.sql) instead of skipping it.
+    validateMigrationNaming = true
     // flywayClean deletes everything. Allow it only with -Pdogworld.allowClean=true
     cleanDisabled = providers.gradleProperty('dogworld.allowClean').orNull != 'true'
 }

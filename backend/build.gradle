@@ -59,6 +59,28 @@ tasks.register('integrationTest', Test) {
     useJUnitPlatform { includeTags 'integration' }
 }
 
+// `gradle :backend:bootRun` for development. Exported DOGWORLD_* variables win; otherwise it uses the
+// development database (port 5433, see README) and the master key in ~/.dogworld/master-key
+// (the "Make dev master key" run configuration creates it). Nothing secret is kept in the project.
+tasks.named('bootRun') {
+    doFirst {
+        def devDefaults = [
+                DOGWORLD_DB_URL     : 'jdbc:postgresql://localhost:5433/dogworld',
+                DOGWORLD_DB_USER    : 'dogworld',
+                DOGWORLD_DB_PASSWORD: 'dogworld',
+        ]
+        devDefaults.each { name, value ->
+            if (!System.getenv(name)) {
+                environment name, value
+            }
+        }
+        def keyFile = new File(System.getProperty('user.home'), '.dogworld/master-key')
+        if (!System.getenv('DOGWORLD_MASTER_KEY') && keyFile.exists()) {
+            environment 'DOGWORLD_MASTER_KEY', keyFile.text.trim()
+        }
+    }
+}
+
 // One runnable jar with the React build inside it.
 tasks.named('bootJar') {
     archiveBaseName = 'dogworld'

@@ -30,7 +30,7 @@ class StartupIntegrationTest extends RealDatabase {
                 .containsExactlyInAnyOrder("app_user", "user_token", "dog_world_properties", "place",
                         "article", "flyway_schema_history");
         assertThat(db.sql("select version from flyway_schema_history where success order by installed_rank")
-                .query(String.class).list()).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12");
+                .query(String.class).list()).containsExactly("1");
         mvc.perform(get("/actuator/health"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"));
@@ -67,10 +67,16 @@ class StartupIntegrationTest extends RealDatabase {
     }
 
     @Test
-    void nothingIsRemovedByTheMigrationsSamplesAreOnlyMarked() {
-        assertThat(db.sql("select count(*) from place where slug like 'sample-%' and deleted_at is not null")
-                .query(Long.class).single()).isEqualTo(3);
-        assertThat(environment.getProperty("dogworld.emergency.show-unverified")).isNull();
+    void theSingleMigrationStartsCleanWithoutMadeUpRowsOrOldColumns() {
+        assertThat(db.sql("select count(*) from place where slug like 'sample-%'").query(Long.class).single()).isZero();
+        assertThat(db.sql("select count(*) from dog_world_properties where prop_key = 'dogworld.emergency.show-unverified'")
+                .query(Long.class).single()).isZero();
+        assertThat(db.sql("select column_name from information_schema.columns where table_name = 'app_user'")
+                .query(String.class).list()).doesNotContain("failed_logins", "locked_until").contains("deleted_at", "deleted_by");
+        // Every table has the soft delete columns.
+        assertThat(db.sql("select count(distinct table_name) from information_schema.columns where table_schema = 'public' "
+                + "and column_name in ('deleted_at', 'deleted_by') and table_name <> 'flyway_schema_history'")
+                .query(Long.class).single()).isEqualTo(5);
     }
 
     @Test

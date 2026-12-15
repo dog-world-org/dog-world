@@ -41,7 +41,7 @@ These two files are the source of truth. If code and docs disagree, ask Rishi, t
 - Build files are simple Groovy DSL (`build.gradle`, `settings.gradle`). No Kotlin DSL, `buildSrc` or convention plugins.
 - `gradle build`: builds and tests db, backend and frontend (no Docker needed).
 - `gradle :backend:integrationTest`: start-up, migrations and database queries against PostgreSQL in Docker.
-- `gradle :backend:bootRun`: runs the app on http://localhost:8080. Export the start-up variables first (README).
+- `gradle :backend:bootRun`: runs the app on http://localhost:8080. Without exported start-up variables it uses the development database on port 5433 and the master key in `~/.dogworld/master-key` (README).
 - `gradle :frontend:dev`: Vite dev server with `/api` proxied to port 8080.
 - `gradle :backend:bootJar`: one jar at `backend/build/libs/dogworld-<version>.jar` (includes the frontend).
 - `gradle :db:flywayMigrate` / `flywayInfo` / `flywayValidate`: database migrations.
@@ -49,7 +49,8 @@ These two files are the source of truth. If code and docs disagree, ask Rishi, t
 
 ## Layout
 
-- `db/`: Flyway SQL migrations (`src/main/resources/db/migration`, `V<n>__<name>.sql`). Never edit an applied migration; add a new one.
+- `db/`: Flyway SQL migrations (`src/main/resources/db/migration`, `V<n>__<name>.sql`). Everything up to 2026-12-15 is in `V1__initial.sql`. Never edit an applied migration; add a new one (V2, V3 ...).
+- `.run/`: IntelliJ run configurations (build, run backend, UI or both, Flyway, tests, updates). Keep them in step with the Gradle tasks.
 - `backend/`: Spring Boot, package `org.dogworld` (note: `in` is a reserved word in Java, so `in.dogworld` cannot be used), one package per module (`config`, `accounts`, `knowledge`, `directory`, `streetdogs`, `support`, `shop`, `healthcard`, `admin`, `shared`). Modules talk through public service classes only (Spring Modulith verifies this).
 - `frontend/`: React + TypeScript + Vite. All UI text goes through i18n files.
 - `docs/`: Plan.md and Phase1.md.

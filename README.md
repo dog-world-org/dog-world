@@ -75,7 +75,7 @@ java -Ddogworld.db.url=jdbc:postgresql://localhost:5433/dogworld -Ddogworld.db.u
 
 Open http://localhost:8080. The first start creates the tables, the settings and the token signing secret.
 
-For development with instant reload, export the variables above, run these in two terminals and open http://localhost:5173:
+For development with instant reload, run these in two terminals and open http://localhost:5173:
 
 ```bash
 gradle :backend:bootRun
@@ -84,6 +84,35 @@ gradle :backend:bootRun
 ```bash
 gradle :frontend:dev
 ```
+
+`bootRun` needs no exported variables for the development database: it uses `jdbc:postgresql://localhost:5433/dogworld` (user and password `dogworld`) and reads the master key from `~/.dogworld/master-key`. Make that file once:
+
+```bash
+mkdir -p ~/.dogworld && (umask 077 && openssl rand -base64 32 > ~/.dogworld/master-key)
+```
+
+Exported `DOGWORLD_*` variables always win over these defaults.
+
+## IntelliJ run configurations
+
+The `.run/` folder holds ready-made run configurations, which IntelliJ IDEA shows in its run menu. Point IntelliJ at the local Gradle (Settings, Build Tools, Gradle: "Use Gradle from: local installation", Gradle JVM 25).
+
+| Folder | Configuration | What it does |
+| --- | --- | --- |
+| Setup | Make dev master key | Creates `~/.dogworld/master-key` once; never overwrites it |
+| Database | Start dev database | Starts (or first creates) PostgreSQL 19 in Docker on port 5433 |
+| Database | Flyway info / migrate / validate | `gradle :db:flywayInfo`, `flywayMigrate`, `flywayValidate` on the development database |
+| Build | Build all (backend + UI) | `gradle build`: compiles, unit tests and lint for backend and UI |
+| Build | Build jar | `gradle :backend:bootJar`: the one runnable jar |
+| Run | Run backend | `gradle :backend:bootRun` on http://localhost:8080 (the Debug button works too) |
+| Run | Run UI | `gradle :frontend:dev` on http://localhost:5173, with `/api` sent to port 8080 |
+| Run | Run backend + UI | Both of the above together |
+| Checks | Unit tests (backend + UI) | Backend JUnit and UI Vitest tests |
+| Checks | Integration tests (needs Docker) | `gradle :backend:integrationTest` against a real PostgreSQL |
+| Checks | Lint UI / Format UI | ESLint and Prettier check / Prettier rewrite |
+| Checks | Check for updates | `gradle dependencyUpdates :frontend:outdated` |
+
+First time: Make dev master key, Start dev database, then Run backend + UI.
 
 ## Settings
 
@@ -138,7 +167,9 @@ VALUES ('HOSPITAL', 'example-hospital', 'Name of the hospital', 'PUBLISHED', 'Be
 
 ## Database migrations
 
-The app applies new migrations when it starts. By hand:
+All tables and starting data are in one file, `db/src/main/resources/db/migration/V1__initial.sql`. A later change goes in a new file (`V2__<what>.sql`, and so on); a file that has run on a database is never edited. A development database made before 2026-12-15 (from the old 12 files) must be dropped and made again.
+
+The app applies new migrations when it starts. By hand (the tasks use the development database on port 5433 unless `DOGWORLD_DB_URL`, `DOGWORLD_DB_USER` and `DOGWORLD_DB_PASSWORD` are set):
 
 ```bash
 gradle :db:flywayInfo
@@ -158,7 +189,7 @@ gradle dependencyUpdates :frontend:outdated
 
 ## Legal help, home vets and grooming
 
-Businesses and organisations come with the migrations, all marked "not yet checked" with their source. People are never added without their agreement. To list a lawyer who asked to be listed (Bar Council Rule 36 forbids soliciting), record the date they agreed and their enrolment number; the database refuses a published lawyer without both:
+Businesses and organisations come with the migration, all marked "not yet checked" with their source. People are never added without their agreement. To list a lawyer who asked to be listed (Bar Council Rule 36 forbids soliciting), record the date they agreed and their enrolment number; the database refuses a published lawyer without both:
 
 ```sql
 INSERT INTO place (type, slug, name, status, city, phones, details)

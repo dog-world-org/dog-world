@@ -151,7 +151,10 @@ Hard date: DPDP duties start **13 May 2027**. Accounts and stored personal data 
 | 2026-12-15 | Home vet (with vaccination at home) and home grooming sections added, as neutral A to Z lists in `place`; businesses only, prices as dated notes, every row "not yet checked". |
 | 2026-12-15 | Questions page: 17 FAQs on rescue, sterilisation, feeding and neighbours, grouped by topic, each with sources and review state (lawyer pending; vet pending for medical ones). No question list for lawyers for now. |
 | 2026-12-15 | NALSA 15100 is the primary contact on Legal help (a flag, not a rename). |
-| 2026-12-15 | Rishi approved pushing ready work to `f-claude-code` (never main, no pull request, no force). |
+| 2026-12-15 | Rishi approved pushing ready work to `f-claude-code` (never main, no pull request, no force). Replaced the same day: work is committed directly to `main` (project instructions). |
+| 2026-12-15 | The 12 migrations were folded into one, `V1__initial.sql`, since the app is not deployed anywhere. The made-up sample places, the old `dogworld.emergency.show-unverified` setting and the unused `app_user.failed_logins` and `locked_until` columns are gone. From now on a change is a new migration (V2, V3 ...); an applied one is never edited. |
+| 2026-12-15 | All work (build, tests, running and debugging the app, PostgreSQL, storage) happens in Claude's cloud environment, not on Rishi's machine, unless he says otherwise. |
+| 2026-12-15 | IntelliJ run configurations live in `.run/` (build, run backend, UI or both, Flyway, tests, updates). `bootRun` and the Flyway tasks default to the development database on port 5433; `bootRun` reads the master key from `~/.dogworld/master-key` when it is not exported. |
 | 2026-12-13 | The first OWNER is created from the settings `dogworld.bootstrap-owner-email` and `dogworld.bootstrap-owner-password` (encrypted), so no password is ever written to a log. |
 | 2026-12-13 | Gradle build files in simple Groovy DSL, no Kotlin DSL; no wrapper; always the latest Gradle distribution, enforced by `minimumGradleVersion`. |
 | 2026-12-13 | Tests check behaviour, not coverage (project rule 11). |

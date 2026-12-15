@@ -1,0 +1,7 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Run backend + UI" type="CompoundRunConfigurationType" folderName="Run">
+    <toRun name="Run backend" type="GradleRunConfiguration" />
+    <toRun name="Run UI" type="GradleRunConfiguration" />
+    <method v="2" />
+  </configuration>
+</component>

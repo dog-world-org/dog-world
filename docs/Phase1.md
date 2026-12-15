@@ -12,7 +12,7 @@
 
 **Working:** soft delete everywhere; 32 Bengaluru emergency contacts (none checked yet); sign-up, sign-in with "remember me", email verification and password reset (email itself is off), My account with signed-in devices, sign out; roles and the user management API; all settings in the database with encrypted secrets; the Emergency page and API; Legal help, Home vets and Grooming at home pages, and a Questions page with 17 FAQs on rescue, sterilisation, feeding and neighbours (all found on the web or written from sources, none checked by Rishi, a lawyer or a vet yet); colours, Noto Sans and dark mode.
 
-**Checked:** `gradle build` (backend and frontend unit tests) and the PostgreSQL 19 checks in `integrationTest` pass. The jar was run by hand against a throwaway database.
+**Checked (2026-12-15, in the cloud):** `gradle build` (backend and frontend unit tests) and the PostgreSQL 19 checks in `integrationTest` pass with the single migration. The old 12 migrations and the new one were applied to two empty databases and compared: same tables, columns, constraints, indexes and visible rows, except the 2 unused columns that were dropped on purpose. Every `.run` configuration was run, and the app was started with "Run backend + UI".
 
 **Not started:** first aid, food checker, breeds, directory, street dogs, support, shop, search, terms and privacy pages, Health Card, admin panel pages, media upload, offline use.
 
@@ -158,7 +158,7 @@ Content tables also have `status` (DRAFT, IN_REVIEW, PUBLISHED, ARCHIVED), `crea
 | 13 | `dog_world_properties` | prop_key (primary key), prop_value (NULL = not set), encrypted, description, updated_at. Every technical setting of the app |
 
 Notes:
-- **Persons in listings (V8 checks):** a LAWYER, or any listing with `details.individual = true`, cannot be PUBLISHED without `details.consent_given_at`; a LAWYER also needs `details.enrolment_no`. Only name, enrolment number, practice area and contact are shown for a person: no notes, prices, ratings or source line. Nobody is ranked: lists are A to Z.
+- **Persons in listings (database checks):** a LAWYER, or any listing with `details.individual = true`, cannot be PUBLISHED without `details.consent_given_at`; a LAWYER also needs `details.enrolment_no`. Only name, enrolment number, practice area and contact are shown for a person: no notes, prices, ratings or source line. Nobody is ranked: lists are A to Z.
 - Cities are a plain `city` text column plus a small list in configuration (Bengaluru first), not a table.
 - Search: Postgres full-text (`search_vector` generated columns + GIN indexes). One search query unions article, food_item, breed and place.
 - Nearest: latitude/longitude with a bounding-box filter and Haversine ordering, indexed on (latitude, longitude). Switch to PostGIS only if needed.
@@ -172,6 +172,7 @@ dog-world/
   settings.gradle            # includes db, backend, frontend
   build.gradle               # shared config, versions plugin, minimum Gradle version
   gradle/libs.versions.toml  # version catalog
+  .run/                      # IntelliJ run configurations: build, run backend / UI / both, Flyway, tests, updates
   db/                        # build.gradle, Flyway migrations (src/main/resources/db/migration) + flyway tasks
   backend/                   # build.gradle, Spring Boot app (package org.dogworld); depends on db and bundles frontend dist
   frontend/                  # build.gradle, React + TS + Vite; Gradle tasks wrap npm
@@ -246,6 +247,8 @@ Approved by Rishi 2026-12-13. Research: https://claude.ai/artifact/Y1tFrfupzWMyA
 - [x] 2026-12-15: Questions page and API: 17 FAQs on rescue, sterilisation, feeding and neighbours (V11), with a topic and a vet-review flag
 - [x] 2026-12-15: NALSA 15100 is the primary (accent) contact on Legal help, by a flag (V10)
 - [x] 2026-12-15: Home vets and Grooming at home pages and API: 3 home vet businesses, 1 groomer, 1 hidden draft (V9); new place types
+- [x] 2026-12-15: The 12 migrations folded into one, `V1__initial.sql` (V-numbers in the lines above are the old files); unused `app_user` columns dropped; made-up samples removed
+- [x] 2026-12-15: IntelliJ run configurations in `.run/`; `bootRun` and Flyway default to the development database on port 5433
 
 ## 9. PENDING
 
@@ -308,7 +311,8 @@ Order is the build order. Days are rough. Item numbers are kept when an item mov
 - **Always-latest versions** can bring breaking changes; upgrade one thing at a time and run the full test suite after each.
 - **Unverified research items:** 1533 helpline status under GBA, GBA feeding spot list availability, CARE contact numbers.
 
-- **Unused columns:** `app_user.failed_logins` and `locked_until` are left from the old lock-out; drop them in a later migration.
+- **Databases made before 2026-12-15** (from the old 12 migrations) fail Flyway validation against the single `V1__initial.sql`. Only development databases existed; drop and recreate them (`docker rm -f dogworld-postgres && docker volume rm dogworld-pgdata`, then "Start dev database").
+- **From now on, never edit `V1__initial.sql`** once the app runs anywhere that matters: add V2, V3 and so on.
 - **No dependency vulnerability check in the build yet:** run `npm audit` by hand; nothing checks the Java libraries.
 - **Token table growth:** tokens are never removed, and each refresh adds a row (up to about one per 15 minutes of use per device). Indexes skip deleted rows, so speed holds, but storage grows. Decide on archiving before launch.
 - **Soft delete and the right to erasure:** a deleted account keeps its name and email. Under DPDP an erasure request needs the personal fields blanked (anonymised) while the row stays; build that with "delete my account" (PENDING 23).
@@ -349,6 +353,8 @@ Order is the build order. Days are rough. Item numbers are kept when an item mov
 - Kannada before Hindi for Phase 2?
 
 ## 13. Environment log
+
+Since 2026-12-15 everything runs in Claude's cloud environment (Ubuntu 24.04 container): OpenJDK 25.0.5 (Ubuntu package), Gradle 9.9.4, Node.js 26.15.0, Docker 29.9.3 and PostgreSQL 19.0 (`postgres:19` image, port 5433). The container is fresh for each work session, so these are installed again each time.
 
 Recorded 2026-12-13 on WolferHQ.
 
