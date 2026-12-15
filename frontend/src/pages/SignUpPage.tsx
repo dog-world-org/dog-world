@@ -25,7 +25,7 @@ export default function SignUpPage() {
   if (signUp.isSuccess) {
     return (
       <div className="mx-auto max-w-sm space-y-4">
-        <h1 className="text-2xl font-bold">{t('signUp.doneHeading')}</h1>
+        <h1 className="display text-4xl">{t('signUp.doneHeading')}</h1>
         <p role="status">{t('signUp.done')}</p>
         <Link to="/signin" className="underline">
           {t('signIn.heading')}
@@ -36,7 +36,7 @@ export default function SignUpPage() {
 
   return (
     <form onSubmit={submit} className="mx-auto max-w-sm space-y-4">
-      <h1 className="text-2xl font-bold">{t('signUp.heading')}</h1>
+      <h1 className="display text-4xl">{t('signUp.heading')}</h1>
       <Field
         label={t('fields.email')}
         type="email"

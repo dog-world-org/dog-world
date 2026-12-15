@@ -1,25 +1,50 @@
 {
   "header": {
     "title": "Dog World",
+    "main": "Main",
+    "explore": "Explore",
     "emergency": "Emergency",
     "signIn": "Sign in",
     "signOut": "Sign out",
     "account": "My account",
     "admin": "Admin",
-    "signOutFailed": "Could not sign out. Check your connection and try again.",
-    "legal": "Legal help",
-    "grooming": "Grooming at home",
-    "homeVet": "Home vets"
+    "signOutFailed": "Could not sign out. Check your connection and try again."
   },
   "home": {
     "heading": "Help for every dog",
-    "intro": "First aid, vets and rescue contacts are coming soon.",
-    "server": {
-      "checking": "Checking the server…",
-      "ok": "Server status: ok",
-      "down": "The server cannot be reached."
+    "intro": "First aid, vets, rescue and the law for Bengaluru's dogs and the people who care for them. Free, as sewa.",
+    "iAm": "I'm here as a",
+    "hurt": {
+      "heading": "Is a dog hurt right now?",
+      "text": "Call a 24x7 vet first. First aid helps on the way.",
+      "call": "Call a 24x7 vet",
+      "firstAid": "First aid now"
     },
-    "faq": "Questions people ask"
+    "card": {
+      "heading": "Never miss a vaccine again",
+      "text": "Keep your dog's vaccines, deworming and vet details in a free Health Card, and print it for the vet.",
+      "start": "Start a Health Card"
+    },
+    "featured": "Meet the {{name}}",
+    "adopt": "Thousands of Indies wait for homes in Bengaluru. Adopt, don't shop.",
+    "readBreed": "Read about the {{name}}",
+    "partners": "Groups doing the work",
+    "allPartners": "See all",
+    "sewa": {
+      "heading": "Built as sewa",
+      "money": {
+        "title": "We never touch your money",
+        "text": "Donations go straight to the NGO's own page."
+      },
+      "checked": {
+        "title": "Checked, and honest when not",
+        "text": "Every contact shows whether we have called it, and where it came from."
+      },
+      "sale": {
+        "title": "No dogs for sale, ever",
+        "text": "Dog World never sells dogs or puppies, and never lists anyone who does."
+      }
+    }
   },
   "emergency": {
     "heading": "Emergency",
@@ -42,12 +67,23 @@
     "unchecked": "Not yet checked by Dog World: call to confirm",
     "source": "Where this number comes from",
     "allDayReported": "Reported open 24 hours: call to confirm",
-    "openReported": "Listed as open now: call to confirm"
+    "openReported": "Listed as open now: call to confirm",
+    "jump": "Jump to",
+    "whileYouWait": "First aid while you get help"
   },
   "common": {
     "loading": "Loading…",
     "show": "Show",
-    "hide": "Hide"
+    "hide": "Hide",
+    "sample": "Sample content for review: not yet from the server and not checked.",
+    "checked": "Checked by Dog World",
+    "notChecked": "Not yet checked",
+    "close": "Close",
+    "yes": "Yes",
+    "no": "No",
+    "cancel": "Cancel",
+    "notFound": "This page does not exist, or it was moved.",
+    "skip": "Skip to content"
   },
   "fields": {
     "email": "Email",
@@ -116,7 +152,48 @@
   },
   "admin": {
     "heading": "Admin",
-    "placeholder": "The admin panel is not built yet."
+    "sections": "Admin sections",
+    "nav": {
+      "dashboard": "Overview",
+      "places": "Places",
+      "content": "Content",
+      "suggestions": "Suggestions",
+      "users": "Users and roles",
+      "settings": "Settings"
+    },
+    "stats": {
+      "unchecked": "Places not yet checked",
+      "uncheckedNote": "Call each and mark it checked.",
+      "suggestions": "Suggestions waiting",
+      "suggestionsNote": "Corrections from visitors.",
+      "vetPending": "Guides waiting for a vet",
+      "vetPendingNote": "Cannot be published without a reviewer.",
+      "users": "Accounts",
+      "usersNote": "Including disabled ones."
+    },
+    "addPlace": "Add a place",
+    "markChecked": "Mark checked",
+    "edit": "Edit",
+    "title": "Title",
+    "kind": "Kind",
+    "state": "State",
+    "states": {
+      "DRAFT": "Draft",
+      "IN_REVIEW": "In review",
+      "PUBLISHED": "Published",
+      "ARCHIVED": "Archived"
+    },
+    "from": "From {{name}}",
+    "accept": "Accept",
+    "reject": "Reject",
+    "ownerRules": "You can manage everyone except other owners.",
+    "adminRules": "You can manage users only. Owners and admins are managed by an owner.",
+    "hidden": "Hidden",
+    "disabled": "Disabled",
+    "changeRole": "Change role",
+    "enable": "Enable",
+    "disable": "Disable",
+    "delete": "Delete"
   },
   "errors": {
     "unknown": "Something went wrong. Please try again.",
@@ -189,6 +266,419 @@
       "STERILISATION": "Sterilisation (ABC)",
       "FEEDING": "Feeding",
       "NEIGHBOURS": "Neighbours and societies"
+    }
+  },
+  "nav": {
+    "home": "Home",
+    "more": "More",
+    "bottom": "Quick links",
+    "everything": "Everything on Dog World",
+    "groups": {
+      "help": "Get help",
+      "care": "Care for your dog",
+      "street": "Street dogs",
+      "give": "Give"
+    },
+    "emergency": {
+      "label": "Emergency",
+      "about": "24x7 vets, rescue and helplines, one tap to call."
+    },
+    "firstAid": {
+      "label": "First aid",
+      "short": "First aid",
+      "about": "What to do now: poisoning, accidents, heatstroke and more."
+    },
+    "directory": {
+      "label": "Find a vet or rescue",
+      "short": "Find a vet",
+      "about": "Hospitals, clinics, rescue groups and ambulances near you."
+    },
+    "homeVet": {
+      "label": "Home vets",
+      "about": "Vet visits and vaccination at home."
+    },
+    "legal": {
+      "label": "Legal help",
+      "about": "Your rights, cruelty complaints and free legal aid."
+    },
+    "healthCard": {
+      "label": "Health Card",
+      "about": "Your dog's vaccines, deworming and vet in one place."
+    },
+    "foodChecker": {
+      "label": "Is it safe?",
+      "about": "Check if a food is safe for dogs, in a second."
+    },
+    "breeds": {
+      "label": "Breeds",
+      "about": "Indian breeds first: health, food and care."
+    },
+    "grooming": {
+      "label": "Grooming at home",
+      "about": "Bath and grooming at your door."
+    },
+    "shop": {
+      "label": "Shop",
+      "about": "Hand-picked essentials from trusted stores."
+    },
+    "streetDogs": {
+      "label": "Law and feeder guide",
+      "about": "Feeding rules, RWAs, sterilisation and court orders."
+    },
+    "feedingSpots": {
+      "label": "Feeding spots",
+      "about": "Official feeding places by ward."
+    },
+    "faq": {
+      "label": "Questions people ask",
+      "about": "Rescue, sterilisation, feeding and neighbours."
+    },
+    "support": {
+      "label": "Support an NGO",
+      "about": "Give directly to groups that help dogs."
+    }
+  },
+  "roles": {
+    "parent": {
+      "name": "Pet parent",
+      "hub": "For pet parents",
+      "about": "Keep your dog healthy, know what to do in a scare, and find good care nearby."
+    },
+    "rescuer": {
+      "name": "Rescuer",
+      "hub": "For rescuers",
+      "about": "Get a hurt dog to help fast, and know your rights while you do it."
+    },
+    "feeder": {
+      "name": "Feeder",
+      "hub": "For feeders",
+      "about": "Feed safely and within the rules, and keep your dogs and neighbours at peace."
+    },
+    "fosterer": {
+      "name": "Fosterer",
+      "hub": "For fosterers",
+      "about": "Records, first aid and supplies for the dogs in your care."
+    },
+    "activist": {
+      "name": "Activist",
+      "hub": "For activists",
+      "about": "The law, the court orders and the groups to work with."
+    }
+  },
+  "search": {
+    "label": "Search Dog World",
+    "placeholder": "Search: chocolate, tick fever, a vet in Koramangala…",
+    "short": "Search",
+    "open": "Search",
+    "heading": "Search",
+    "count_one": "{{count}} result for “{{words}}”",
+    "count_other": "{{count}} results for “{{words}}”"
+  },
+  "footer": {
+    "label": "About Dog World",
+    "mission": "A dog welfare website for India, built as sewa. Starting in Bengaluru.",
+    "noMoney": "Dog World handles no money and sells no dogs.",
+    "about": "About",
+    "contact": "Contact",
+    "grievance": "Grievance officer",
+    "terms": "Terms",
+    "privacy": "Privacy",
+    "disclaimer": "Medical disclaimer"
+  },
+  "firstAid": {
+    "heading": "First aid",
+    "intro": "Calm, simple steps for the first minutes. First aid is never a replacement for a vet.",
+    "goNow": "Go to a vet now if the dog:",
+    "goNowSigns": {
+      "breathing": "is struggling to breathe or the gums are blue or grey",
+      "bleeding": "is bleeding heavily",
+      "collapse": "has collapsed or cannot stand",
+      "poison": "may have eaten poison",
+      "fits": "has a fit longer than 5 minutes"
+    },
+    "findVet": "Find a 24x7 vet",
+    "searchLabel": "What do you see?",
+    "placeholder": "Try: vomiting, ate chocolate, limping",
+    "noMatch": "No guide matches yet. If you are worried, call a vet.",
+    "urgent": "Urgent",
+    "common": "Common problems",
+    "back": "All first aid",
+    "redFlags": "Go to a vet now if you see:",
+    "steps": "What to do",
+    "donts": "What not to do",
+    "canWait": "Can it wait?",
+    "reviewedBy": "Reviewed by {{name}} (reg. no. {{number}}) on {{date}}",
+    "vetPending": "Vet review pending.",
+    "disclaimer": "General guidance, not a diagnosis. When in doubt, call a vet.",
+    "callVet": "Call a 24x7 vet"
+  },
+  "food": {
+    "heading": "Is it safe?",
+    "intro": "Can my dog eat this? Type a food and see at once. When a dog ate something toxic, call a vet.",
+    "quick": "Is it safe for my dog?",
+    "searchLabel": "Food or plant",
+    "placeholder": "Try: grapes, curd, onion, mango",
+    "notListed": "Not on our list yet. If in doubt, don't feed it.",
+    "notListedLong": "We have not listed this yet. If in doubt, don't feed it, and ask a vet.",
+    "seeAll": "See all foods",
+    "all": "All foods A to Z",
+    "alsoCalled": "Also called {{names}}",
+    "symptoms": "Signs to watch for:",
+    "ateIt": "My dog ate this: what to do",
+    "verdict": {
+      "SAFE": "Safe",
+      "CAUTION": "Careful",
+      "TOXIC": "Toxic"
+    }
+  },
+  "breeds": {
+    "heading": "Breeds",
+    "intro": "Indian breeds first. Health, food and care, and how each copes with Indian life.",
+    "filters": "Filter breeds",
+    "indian": "Indian breeds",
+    "heat": "Copes with heat",
+    "apartment": "Fine in a flat",
+    "size": {
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large"
+    },
+    "count_one": "{{count}} breed",
+    "count_other": "{{count}} breeds",
+    "indianBadge": "Indian breed",
+    "level": {
+      "low": "low",
+      "medium": "medium",
+      "high": "high"
+    },
+    "energyShort": "{{level}} energy",
+    "heatShort": "{{level}} heat tolerance",
+    "back": "All breeds",
+    "tabsLabel": "About this breed",
+    "tabs": {
+      "overview": "Overview",
+      "health": "Health",
+      "food": "Food",
+      "care": "Care",
+      "india": "Living in India"
+    },
+    "facts": {
+      "size": "Size",
+      "weight": "Weight",
+      "life": "Lifespan",
+      "energy": "Energy",
+      "heat": "Copes with heat",
+      "apartment": "Fine in a flat",
+      "kg": "{{min}}–{{max}} kg",
+      "years": "{{min}}–{{max}} years"
+    },
+    "adoptHeading": "Adopt, don't shop",
+    "adoptText": "Every breed is given up by someone. Ask a rescue group before you buy, and never buy from a pet shop or online seller."
+  },
+  "directory": {
+    "heading": "Find a vet or rescue",
+    "intro": "Hospitals, clinics, rescue groups, ambulances and helplines in Bengaluru.",
+    "view": "View",
+    "list": "List",
+    "map": "Map",
+    "nearMe": "Show nearest first",
+    "nearYou": "Nearest first",
+    "noLocation": "Your location is not available. Allow it in your browser, or search by area.",
+    "filters": "Filters",
+    "filterOpen": "Open now",
+    "filter24": "24x7",
+    "count_one": "{{count}} place",
+    "count_other": "{{count}} places",
+    "km": "{{km}} km away",
+    "call": "Call",
+    "hoursUnknown": "Hours not known: call first",
+    "allDay": "Open 24 hours",
+    "allDayReported": "Reported open 24 hours: call to confirm",
+    "openNow": "Open now, {{hours}}",
+    "closedNow": "Closed now. Today: {{hours}}",
+    "closedToday": "Closed",
+    "back": "All places",
+    "hours": "Opening hours",
+    "source": "Where this comes from:",
+    "report": "Report wrong information",
+    "types": {
+      "HOSPITAL": "Hospital",
+      "CLINIC": "Clinic",
+      "RESCUE": "Rescue",
+      "AMBULANCE": "Ambulance",
+      "SHELTER": "Shelter",
+      "HELPLINE": "Helpline"
+    },
+    "typesPlural": {
+      "HOSPITAL": "Hospitals",
+      "CLINIC": "Clinics",
+      "RESCUE": "Rescue groups",
+      "AMBULANCE": "Ambulances",
+      "SHELTER": "Shelters",
+      "HELPLINE": "Helplines"
+    }
+  },
+  "days": {
+    "mon": "Monday",
+    "tue": "Tuesday",
+    "wed": "Wednesday",
+    "thu": "Thursday",
+    "fri": "Friday",
+    "sat": "Saturday",
+    "sun": "Sunday"
+  },
+  "street": {
+    "heading": "Law and feeder guide",
+    "intro": "What the law says about feeding, sterilising and protecting street dogs, in plain words.",
+    "notice": "General information, not legal advice. Court orders change; check with a lawyer before you rely on it.",
+    "spots": "Find a feeding spot",
+    "call1533": "Call 1533 (GBA animal helpline)",
+    "legal": "Free legal help",
+    "contents": "On this page"
+  },
+  "spots": {
+    "heading": "Feeding spots",
+    "intro": "Places the city has approved for feeding community dogs.",
+    "official": "We only show spots named by the local body (GBA in Bengaluru), with the source and date. We are waiting for the official list.",
+    "approvedBy": "Approved by {{body}}, {{date}}",
+    "missing": "Can't find one near you? Call 1533 or ask your ward office."
+  },
+  "support": {
+    "heading": "Support an NGO",
+    "intro": "Give directly to the groups that rescue, treat and sterilise dogs.",
+    "noMoney": "Dog World never handles money. Every button takes you to the organisation's own page.",
+    "indianDonors": "Most groups can only accept money from Indian donors unless they are FCRA-registered.",
+    "donate": "Donate on their site",
+    "askHow": "Call them to ask how to help."
+  },
+  "shop": {
+    "heading": "Shop",
+    "intro": "A short, hand-picked list of things dogs really need.",
+    "disclosure": "These are affiliate links: the store may pay Dog World a small fee when you buy, at no cost to you. It never decides what we list.",
+    "categories": "Categories",
+    "category": {
+      "food": "Food",
+      "health": "Health",
+      "walk": "Walks",
+      "home": "Home",
+      "play": "Play"
+    },
+    "buyAt": "Buy at {{partner}}"
+  },
+  "healthCard": {
+    "heading": "Health Card",
+    "intro": "Your dogs' vaccines, deworming, allergies and vet in one place. Only you can see it.",
+    "dueHeading": "Due soon",
+    "dueFor": "{{dog}}: {{what}}",
+    "kinds": {
+      "vaccine": "Vaccine",
+      "deworming": "Deworming",
+      "tickFlea": "Tick and flea"
+    },
+    "overdue_one": "{{count}} day overdue",
+    "overdue_other": "{{count}} days overdue",
+    "today": "Due today",
+    "inDays_one": "In {{count}} day",
+    "inDays_other": "In {{count}} days",
+    "myDogs": "My dogs",
+    "add": "Add a dog",
+    "addHeading": "Add a dog",
+    "none": "No dogs yet. Add your first dog to start their Health Card.",
+    "age": "{{years}} y {{months}} m",
+    "approx": "(about)",
+    "dueCount_one": "{{count}} thing due soon",
+    "dueCount_other": "{{count}} things due soon",
+    "upToDate": "Up to date",
+    "fields": {
+      "name": "Name",
+      "breed": "Breed",
+      "breedHint": "Leave empty for an Indie or mixed breed.",
+      "sex": "Sex",
+      "birthDate": "Birth date (a guess is fine)",
+      "sterilised": "Sterilised"
+    },
+    "sex": {
+      "FEMALE": "Female",
+      "MALE": "Male"
+    },
+    "save": "Save dog",
+    "back": "All my dogs",
+    "backTo": "Back to {{name}}",
+    "print": "Printable card",
+    "printNow": "Print or save as PDF",
+    "tabsLabel": "Health Card sections",
+    "tabs": {
+      "overview": "Overview",
+      "vaccines": "Vaccines",
+      "parasites": "Deworming and ticks",
+      "health": "Health",
+      "weight": "Weight",
+      "vet": "Vet"
+    },
+    "given": "Given {{date}}",
+    "next": "Next due {{date}}",
+    "noVaccines": "No vaccines recorded yet.",
+    "noParasites": "No treatments recorded yet.",
+    "noWeights": "No weights recorded yet.",
+    "parasite": {
+      "DEWORMING": "Deworming",
+      "TICK_FLEA": "Tick and flea"
+    },
+    "regularVet": "Regular vet",
+    "emergencyContact": "Emergency contact",
+    "addEntry": "Add an entry",
+    "microchip": "Microchip",
+    "colour": "Colour",
+    "latestWeight": "Latest weight",
+    "notRecorded": "Not recorded",
+    "allergies": "Allergies",
+    "conditions": "Conditions",
+    "medicines": "Medicines",
+    "noneRecorded": "None recorded.",
+    "notAdvice": "These are your own records, not medical advice. Ask your vet which vaccines and when.",
+    "born": "born {{date}}",
+    "vaccine": "Vaccine",
+    "givenOn": "Given",
+    "nextDue": "Next due",
+    "printedFrom": "Printed from Dog World on {{date}}. Records are entered by the owner."
+  },
+  "static": {
+    "draft": "Draft. The final text will be published before Dog World goes live.",
+    "about": {
+      "heading": "About Dog World",
+      "body": [
+        "Dog World is a dog welfare website for India, built as sewa: service, with nothing asked in return.",
+        "We want every dog to have someone to call, someone to adopt it, and someone to speak for it. We start in Bengaluru, connecting pet parents, rescuers, feeders and fosterers with the vets, NGOs and knowledge they need.",
+        "We never handle money, and we never sell dogs or puppies."
+      ]
+    },
+    "contact": {
+      "heading": "Contact",
+      "body": [
+        "To report wrong information on a page, use the \"Report wrong information\" link on it.",
+        "For anything else, write to the Grievance officer. A contact email will be added before launch."
+      ]
+    },
+    "grievance": {
+      "heading": "Grievance officer",
+      "body": [
+        "Rishi is Dog World's Grievance officer under the IT Rules 2021.",
+        "Complaints are acknowledged quickly and resolved within the time the rules require. Contact details will be added before launch."
+      ]
+    },
+    "terms": {
+      "heading": "Terms of use",
+      "body": [
+        "Dog World gives general information about dog care, first aid and the law. It is not a vet, a lawyer or an emergency service.",
+        "Listings are not endorsements. Check a provider yourself before you rely on them."
+      ]
+    },
+    "disclaimer": {
+      "heading": "Medical disclaimer",
+      "body": [
+        "First aid guides help in the first minutes. They do not replace a vet.",
+        "Every guide names the vet who reviewed it and when. A guide still waiting for review says so."
+      ]
     }
   }
 }

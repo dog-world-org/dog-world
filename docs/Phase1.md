@@ -14,7 +14,9 @@
 
 **Checked (2026-12-15, in the cloud):** `gradle build` (backend and frontend unit tests) and the PostgreSQL 19 checks in `integrationTest` pass with the single migration. The old 12 migrations and the new one were applied to two empty databases and compared: same tables, columns, constraints, indexes and visible rows, except the 2 unused columns that were dropped on purpose. Every `.run` configuration was run, and the app was started with "Run backend + UI".
 
-**Not started:** first aid, food checker, breeds, directory, street dogs, support, shop, search, terms and privacy pages, Health Card, admin panel pages, media upload, offline use.
+**UI built, waiting for Rishi's sign-off (2026-12-15):** every Phase 1 screen exists in the web app: home with "I'm here as a" hubs (pet parent, rescuer, feeder, fosterer, activist), first aid list and guide, Is it safe?, breeds and breed page, directory with list, map, filters and "nearest first", directory entry, law and feeder guide, feeding spots, support an NGO, shop, search, Health Card (my dogs, dog page, printable card), admin panel (overview, places, content, suggestions, users and roles, settings), about, contact, grievance, terms and disclaimer. The shell has a header with an Explore menu, a phone bottom bar (Home, First aid, Find a vet, Health Card, More) and a footer. Pages without an API read sample data from `frontend/src/data/` and show a "Sample content" note; each data file names the API that replaces it. The directory uses the real V1 contacts; first aid, food, breed and street dog texts are written from common guidance and wait for a vet or lawyer.
+
+**Not started (server side):** APIs and tables for first aid, foods, breeds, directory, feeding spots, NGOs, shop, search, Health Card and admin; media upload; offline use.
 
 **Not checked:** real email sending, page speed, screen readers, the look of the sign-in and account pages in the new colours.
 
@@ -51,7 +53,7 @@
 
 ## 2. Pages and routes
 
-Every page shares the header (logo, menu, search, red Emergency button, sign in) and footer (about, contact, grievance officer, terms, privacy, disclaimer). Mobile bottom bar: Home, First aid, Find a vet, Breeds, More.
+Every page shares the header (logo, menu, search, red Emergency button, sign in) and footer (about, contact, grievance officer, terms, privacy, disclaimer). Mobile bottom bar: Home, First aid, Find a vet, Health Card, More (decision 2026-12-15).
 
 | Page | Route | Contents (top to bottom) |
 | --- | --- | --- |
@@ -248,6 +250,8 @@ Approved by Rishi 2026-12-13. Research: https://claude.ai/artifact/Y1tFrfupzWMyA
 - [x] 2026-12-15: NALSA 15100 is the primary (accent) contact on Legal help, by a flag (V10)
 - [x] 2026-12-15: Home vets and Grooming at home pages and API: 3 home vet businesses, 1 groomer, 1 hidden draft (V9); new place types
 - [x] 2026-12-15: The 12 migrations folded into one, `V1__initial.sql` (V-numbers in the lines above are the old files); unused `app_user` columns dropped; made-up samples removed
+- [x] 2026-12-15: Frontend shell (PENDING 8): header with Explore menu and search, phone bottom bar with "More" sheet, footer, route-level code splitting; sections listed once in `frontend/src/nav.ts`
+- [x] 2026-12-15: UI for every Phase 1 page with sample data (UI-first), 44 new Vitest tests; server side still to do (PENDING 10 to 13)
 - [x] 2026-12-15: IntelliJ run configurations in `.run/`; `bootRun` and Flyway default to the development database on port 5433
 
 ## 9. PENDING
@@ -255,7 +259,6 @@ Approved by Rishi 2026-12-13. Research: https://claude.ai/artifact/Y1tFrfupzWMyA
 Order is the build order. Days are rough. Item numbers are kept when an item moves to DONE, because code and docs refer to them.
 
 3. [ ] Next Flyway migration: suggestion, content_revision, media_file, site_setting (day 1-2)
-8. [ ] Frontend shell, the rest: footer, bottom bar, menu, search. Header with Emergency button, routing, i18n, colours and dark mode are done (day 3-4)
 10. [ ] Next Flyway migration: article, food_item, breed, dog, shop_link + search indexes (`place` is done) (day 4)
 11. [ ] Health Card: dog records, vaccine and parasite schedules, due-soon list, printable card, tests (day 5)
 12. [ ] Admin panel pages: dashboard, editors (places first, so contacts need no SQL), publish flow, revisions, users and roles (the API for users exists) (day 5-6)
@@ -271,6 +274,8 @@ Order is the build order. Days are rough. Item numbers are kept when an item mov
 22. [ ] Emergency page, the rest: city picker, open-now hospitals nearest first, after-hours card, top 5 first aid guides (needs item 13), offline after one visit (item 15)
 24. [ ] FAQs: a lawyer reviews the 10 legal answers and the legal parts of the 17 general ones, and a vet reviews the four medical ones (injured dog, puppies alone, sterilisation and biting, dog bite); the PIB press release could not be opened (marked in its rows), so check it; the BBMP FAQ was written under the 2001 ABC Rules. Legal help: a lawyer reviews the 10 FAQ answers (set `article.reviewer` and `reviewed_at`); check the answers against the 22 Aug 2025 and 19 May 2026 Supreme Court texts and the official ABC Rules 2023 (we could read only summaries); find BNS section 356's text; add Sahavarthin's contact, and any lawyer who agrees to be listed (see README)
 25. [ ] Home vets and grooming: Rishi checks each business by phone and marks it verified; Pet Fit India details from Rishi; Tail It Easy contact; replace the Paws Nexus source if its site changes
+26. [ ] Rishi signs off the UI (screenshots in project files, `dog-world/ui-review/2026-12-15/`); then replace each `frontend/src/data/*.ts` sample with its API, page by page
+27. [ ] Map tiles: OpenStreetMap's own tile server is for light use only; pick a tile provider before launch. Not checked in the cloud (tiles are blocked there)
 23. [ ] My data: saved items, suggestions, download my data, delete my own account
 
 ## 10. Assumptions
@@ -309,6 +314,8 @@ Order is the build order. Days are rough. Item numbers are kept when an item mov
 - **Private dog placement data** (adopter and fosterer names, phones) is personal data: never log it, never expose it in public APIs, include it in DPDP export/erasure.
 - **Table count creep:** later phases must reuse tables with a `type` column and JSONB where sensible (project rule 7); review before each new migration.
 - **Always-latest versions** can bring breaking changes; upgrade one thing at a time and run the full test suite after each.
+- **Sample data in the UI:** pages marked "Sample content" are not wired to the server yet. The sample first aid, food, breed and street dog texts are unreviewed; the three feeding spots are made up and named "Sample"; Health Card dogs and admin users are made up. Never launch with these files in place.
+- **Main JavaScript bundle is about 141 KB gzipped,** mostly React, React Router and TanStack Query; every page besides Home, Emergency and sign-in loads on demand. Measure LCP on a slow phone in PENDING 18.
 - **Unverified research items:** 1533 helpline status under GBA, GBA feeding spot list availability, CARE contact numbers.
 
 - **Databases made before 2026-12-15** (from the old 12 migrations) fail Flyway validation against the single `V1__initial.sql`. Only development databases existed; drop and recreate them (`docker rm -f dogworld-postgres && docker volume rm dogworld-pgdata`, then "Start dev database").

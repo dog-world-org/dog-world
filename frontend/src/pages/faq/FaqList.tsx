@@ -21,7 +21,7 @@ export default function FaqList({ items }: { items: Faq[] }) {
   return (
     <>
       {items.map((item) => (
-        <details key={item.slug} className="rounded-lg border border-line bg-surface p-4">
+        <details key={item.slug} className="rounded-2xl bg-surface p-4 ring-1 ring-hairline">
           <summary className="min-h-11 cursor-pointer text-lg font-semibold">
             {item.question}
           </summary>

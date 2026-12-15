@@ -41,6 +41,10 @@ const TEXT_PAIRS = [
   ['danger-ink', 'danger-soft'],
   ['warn-ink', 'warn-soft'],
   ['ok-ink', 'ok-soft'],
+  ['primary-ink', 'primary-soft'],
+  ['on-primary-deep', 'primary-deep'],
+  ['accent-ink', 'accent-soft'],
+  ['ink', 'primary-soft'],
 ]
 
 describe.each([

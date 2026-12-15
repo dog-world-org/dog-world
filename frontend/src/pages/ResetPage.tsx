@@ -27,7 +27,7 @@ function RequestLink() {
 
   return (
     <form onSubmit={submit} className="mx-auto max-w-sm space-y-4">
-      <h1 className="text-2xl font-bold">{t('reset.heading')}</h1>
+      <h1 className="display text-4xl">{t('reset.heading')}</h1>
       <Field
         label={t('fields.email')}
         type="email"
@@ -68,7 +68,7 @@ function NewPassword({ token }: { token: string }) {
 
   return (
     <form onSubmit={submit} className="mx-auto max-w-sm space-y-4">
-      <h1 className="text-2xl font-bold">{t('reset.newHeading')}</h1>
+      <h1 className="display text-4xl">{t('reset.newHeading')}</h1>
       <PasswordField
         label={t('fields.newPassword')}
         autoComplete="new-password"

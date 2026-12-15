@@ -23,8 +23,8 @@ export default function LegalPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">{t('legal.heading')}</h1>
-      <p className="rounded-lg bg-warn-soft p-4 font-semibold text-warn-ink">
+      <h1 className="display text-4xl">{t('legal.heading')}</h1>
+      <p className="rounded-2xl bg-warn-soft p-4 font-semibold text-warn-ink">
         ⚠ {t('legal.notice')}
       </p>
       <p>

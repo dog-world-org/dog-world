@@ -17,9 +17,9 @@ export default function ProvidersPage({ kind }: { kind: 'grooming' | 'home-vet' 
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">{t(`${key}.heading`)}</h1>
+      <h1 className="display text-4xl">{t(`${key}.heading`)}</h1>
       <p>{t(`${key}.intro`)}</p>
-      <p className="rounded-lg bg-warn-soft p-4 font-semibold text-warn-ink">
+      <p className="rounded-2xl bg-warn-soft p-4 font-semibold text-warn-ink">
         ⚠ {t('providers.notice')}
         {kind === 'home-vet' && ` ${t('providers.vetNotice')}`}
       </p>

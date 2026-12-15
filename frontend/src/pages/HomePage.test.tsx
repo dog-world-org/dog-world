@@ -1,38 +1,92 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
-import { expect, test, vi } from 'vitest'
-import HomePage from './HomePage'
+import { fireEvent, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, expect, test } from 'vitest'
+import { forget } from '../auth/session'
+import { DENIED, fakeServer, renderApp, SIGNED_IN } from '../test-utils'
 
-function renderWithServer(response: Response) {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response))
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter>
-        <HomePage />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
-}
+beforeEach(() => localStorage.clear())
+afterEach(forget)
 
-test('shows that the server is ok', async () => {
-  renderWithServer(Response.json({ status: 'ok' }))
+const signedOut = { 'POST /api/v1/auth/refresh': DENIED }
 
-  expect(await screen.findByText('Server status: ok')).toBeInTheDocument()
+const hub = () => screen.getByRole('heading', { level: 2, name: /^For / }).closest('section')!
+
+test('a first visit shows the pet parent hub, starting with the Health Card', async () => {
+  fakeServer(signedOut)
+  renderApp('/')
+
+  expect(await screen.findByRole('heading', { name: 'For pet parents' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Pet parent' })).toHaveAttribute('aria-pressed', 'true')
+  const links = within(hub()).getAllByRole('link')
+  expect(links[0]).toHaveAttribute('href', '/account/dogs')
 })
 
-test('says when the server cannot be reached', async () => {
-  renderWithServer(new Response(null, { status: 500 }))
+test('picking Feeder shows feeding spots and the law guide, and is remembered next visit', async () => {
+  fakeServer(signedOut)
+  renderApp('/')
+  fireEvent.click(await screen.findByRole('button', { name: 'Feeder' }))
 
-  expect(await screen.findByText('The server cannot be reached.')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'For feeders' })).toBeInTheDocument()
+  const links = within(hub())
+    .getAllByRole('link')
+    .map((link) => link.getAttribute('href'))
+  expect(links.slice(0, 2)).toEqual(['/street-dogs/feeding-spots', '/street-dogs'])
+  expect(links).not.toContain('/shop')
+  expect(localStorage.getItem('dogworld.role')).toBe('feeder')
 })
 
-test('links to the questions page', async () => {
-  renderWithServer(Response.json({ status: 'ok' }))
+test('a remembered role that no longer exists falls back to pet parent', async () => {
+  localStorage.setItem('dogworld.role', 'breeder')
+  fakeServer(signedOut)
+  renderApp('/')
 
-  expect(await screen.findByRole('link', { name: 'Questions people ask' })).toHaveAttribute(
+  expect(await screen.findByRole('heading', { name: 'For pet parents' })).toBeInTheDocument()
+})
+
+test('the hurt-dog box leads to the Emergency page and to first aid', async () => {
+  fakeServer(signedOut)
+  renderApp('/')
+
+  const box = (await screen.findByRole('heading', { name: 'Is a dog hurt right now?' })).closest(
+    'section',
+  )!
+  expect(within(box).getByRole('link', { name: /Call a 24x7 vet/ })).toHaveAttribute(
     'href',
-    '/faq',
+    '/emergency',
   )
+  expect(within(box).getByRole('link', { name: /First aid now/ })).toHaveAttribute(
+    'href',
+    '/first-aid',
+  )
+})
+
+test('the quick food check calls grapes toxic, by its Hindi name too', async () => {
+  fakeServer(signedOut)
+  renderApp('/')
+
+  const box = (await screen.findByRole('heading', { name: 'Is it safe for my dog?' })).closest(
+    'section',
+  )!
+  fireEvent.change(within(box).getByLabelText('Food or plant'), { target: { value: 'angoor' } })
+
+  expect(await within(box).findByText('Grapes and raisins')).toBeInTheDocument()
+  expect(within(box).getByText('Toxic')).toBeInTheDocument()
+})
+
+test('signed out, the home page invites you to start a Health Card', async () => {
+  fakeServer(signedOut)
+  renderApp('/')
+
+  expect(await screen.findByRole('link', { name: 'Start a Health Card' })).toHaveAttribute(
+    'href',
+    '/account/dogs',
+  )
+})
+
+test('signed in, the home page lists what is due for your dogs instead', async () => {
+  fakeServer(SIGNED_IN)
+  renderApp('/')
+
+  const due = await screen.findByRole('heading', { name: 'Due soon' })
+  expect(within(due.closest('section')!).getByText(/Bruno: Vaccine/)).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Start a Health Card' })).not.toBeInTheDocument()
 })

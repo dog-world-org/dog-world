@@ -4,7 +4,7 @@
 
 - Owner: Rishi (sole OWNER, Grievance Officer)
 - Last updated: 2026-12-15
-- Current stage: Phase 1 implementation. Accounts, roles, settings from the database, the Emergency, Legal help, Home vets, Grooming and Questions pages are built (with unchecked data); other content pages, Health Card and admin panel are next (Phase1.md, "Where we are").
+- Current stage: Phase 1 implementation. UI for all Phase 1 pages built with sample data, waiting for Rishi's review before the server side. Accounts, roles, settings from the database, the Emergency, Legal help, Home vets, Grooming and Questions pages are built (with unchecked data); other content pages, Health Card and admin panel are next (Phase1.md, "Where we are").
 - Repository folder: `/home/wolfer/GIT/dog-world` on WolferHQ
 - Timezone: Asia/Kolkata
 
@@ -156,6 +156,8 @@ Hard date: DPDP duties start **13 May 2027**. Accounts and stored personal data 
 | 2026-12-15 | The `lower(city)` index for listings waits until the app is deployed and the data grows (Rishi). |
 | 2026-12-15 | All work (build, tests, running and debugging the app, PostgreSQL, storage) happens in Claude's cloud environment, not on Rishi's machine, unless he says otherwise. |
 | 2026-12-15 | IntelliJ run configurations live in `.run/` (build, run backend, UI or both, Flyway, tests, updates). `bootRun` and the Flyway tasks default to the development database on port 5433; `bootRun` reads the master key from `~/.dogworld/master-key` when it is not exported. |
+| 2026-12-15 | UI first: every Phase 1 screen is built with sample data in `frontend/src/data/` for Rishi to review before the server side. Pages are grouped by need (Get help, Care for your dog, Street dogs, Give), and the home page has a hub per role (pet parent, rescuer, feeder, fosterer, activist), remembered on the device. |
+| 2026-12-15 | The phone bottom bar is Home, First aid, Find a vet, Health Card, More (Health Card replaces Breeds, which moves under More), pending Rishi's review. Headings use Noto Sans narrowed (width axis) and heavy; icons from Lucide; maps from Leaflet, loaded only when a map is opened. |
 | 2026-12-13 | The first OWNER is created from the settings `dogworld.bootstrap-owner-email` and `dogworld.bootstrap-owner-password` (encrypted), so no password is ever written to a log. |
 | 2026-12-13 | Gradle build files in simple Groovy DSL, no Kotlin DSL; no wrapper; always the latest Gradle distribution, enforced by `minimumGradleVersion`. |
 | 2026-12-13 | Tests check behaviour, not coverage (project rule 11). |

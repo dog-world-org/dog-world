@@ -24,7 +24,7 @@ export default function SignInPage() {
 
   return (
     <form onSubmit={submit} className="mx-auto max-w-sm space-y-4">
-      <h1 className="text-2xl font-bold">{t('signIn.heading')}</h1>
+      <h1 className="display text-4xl">{t('signIn.heading')}</h1>
       <Field
         label={t('fields.email')}
         type="email"

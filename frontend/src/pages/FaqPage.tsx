@@ -17,9 +17,11 @@ export default function FaqPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">{t('faq.heading')}</h1>
+      <h1 className="display text-4xl">{t('faq.heading')}</h1>
       <p>{t('faq.intro')}</p>
-      <p className="rounded-lg bg-warn-soft p-4 font-semibold text-warn-ink">⚠ {t('faq.notice')}</p>
+      <p className="rounded-2xl bg-warn-soft p-4 font-semibold text-warn-ink">
+        ⚠ {t('faq.notice')}
+      </p>
       <p>
         <Link to="/legal-help" className="underline">
           {t('faq.legalLink')}

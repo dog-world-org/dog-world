@@ -23,7 +23,7 @@ export type Listing = {
   primary: boolean
 }
 
-const BUTTON = 'flex min-h-12 items-center justify-center rounded-lg px-4 font-semibold'
+const BUTTON = 'flex min-h-12 items-center justify-center rounded-xl px-4 font-semibold'
 const PLAIN = `${BUTTON} border border-line text-primary`
 
 /** A phone number as a link: spaces and brackets are for reading, not for dialling. */
@@ -35,7 +35,7 @@ export default function ListingCard({ listing, first }: { listing: Listing; firs
   const call = first ? `${BUTTON} bg-accent text-on-accent` : `${BUTTON} bg-primary text-on-primary`
 
   return (
-    <li className="space-y-2 rounded-lg border border-line bg-surface p-4">
+    <li className="space-y-2 rounded-2xl bg-surface p-4 ring-1 ring-hairline">
       <h3 className="text-lg font-semibold">{listing.name}</h3>
       {listing.practiceArea && <p>{listing.practiceArea}</p>}
       {listing.enrolmentNo && (

@@ -19,7 +19,7 @@ export type Place = {
 }
 
 // Big enough to tap with a thumb, in a hurry.
-const BUTTON = 'flex min-h-12 items-center justify-center rounded-lg px-4 font-semibold'
+const BUTTON = 'flex min-h-12 items-center justify-center rounded-xl px-4 font-semibold'
 const PLAIN = `${BUTTON} border border-line text-primary`
 
 /** A phone number as a link: spaces and brackets are for reading, not for dialling. */
@@ -39,8 +39,8 @@ export default function PlaceCard({ place, first }: { place: Place; first: boole
   const call = first ? `${BUTTON} bg-accent text-on-accent` : `${BUTTON} bg-primary text-on-primary`
 
   return (
-    <li className="space-y-2 rounded-lg border border-line bg-surface p-4">
-      <h3 className="text-lg font-semibold">{place.name}</h3>
+    <li className="space-y-2 rounded-2xl bg-surface p-4 ring-1 ring-hairline">
+      <h3 className="text-lg font-bold">{place.name}</h3>
       <p className="font-medium">{opening(place, t)}</p>
       {(place.address || place.area) && (
         <p className="text-muted">{[place.address, place.area].filter(Boolean).join(', ')}</p>
@@ -71,11 +71,11 @@ export default function PlaceCard({ place, first }: { place: Place; first: boole
       </div>
 
       {place.verified && place.verifiedAt ? (
-        <p className="rounded-lg bg-ok-soft p-2 text-sm text-ok-ink">
+        <p className="rounded-xl bg-ok-soft px-3 py-1 text-sm text-ok-ink">
           ✓ {t('emergency.checked', { date: day(place.verifiedAt) })}
         </p>
       ) : (
-        <p className="rounded-lg bg-warn-soft p-2 text-sm text-warn-ink">
+        <p className="rounded-xl bg-warn-soft px-3 text-sm text-warn-ink">
           ⚠ {t('emergency.unchecked')}
           {place.sourceUrl && (
             <>

@@ -5,7 +5,7 @@ export default function PrivacyPage() {
 
   return (
     <div className="space-y-3">
-      <h1 className="text-2xl font-bold">{t('privacy.heading')}</h1>
+      <h1 className="display text-4xl">{t('privacy.heading')}</h1>
       <p className="rounded-lg bg-warn-soft text-warn-ink p-3">{t('privacy.draft')}</p>
       <p>{t('privacy.stored')}</p>
       <p>{t('privacy.use')}</p>

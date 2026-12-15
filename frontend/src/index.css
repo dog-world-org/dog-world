@@ -1,5 +1,6 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/noto-sans';
+/* The width axis lets headings be set narrow and heavy, like a painted shop sign, from the same one font file. */
+@import '@fontsource-variable/noto-sans/wdth.css';
 
 /*
  * Every colour of the site is defined here and nowhere else. theme.test.ts checks that the pairs that are
@@ -31,6 +32,16 @@
   --warn-ink: #92400e;
   --ok-soft: #f0fdf4;
   --ok-ink: #166534;
+
+  /* Thin lines between parts of a box. Only decoration: anything you must see uses --line. */
+  --hairline: #e2e8e6;
+  /* Quiet teal areas (chips, selected tabs) and the deep teal of the large panels */
+  --primary-soft: #e6f2f0;
+  --primary-ink: #134e4a;
+  --primary-deep: #115e59;
+  --on-primary-deep: #ffffff;
+  --accent-soft: #fef3c7;
+  --accent-ink: #78350f;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -54,6 +65,14 @@
     --warn-ink: #fde68a;
     --ok-soft: #052e16;
     --ok-ink: #bbf7d0;
+
+    --hairline: #334155;
+    --primary-soft: #133a38;
+    --primary-ink: #99f6e4;
+    --primary-deep: #134e4a;
+    --on-primary-deep: #f0fdfa;
+    --accent-soft: #422006;
+    --accent-ink: #fde68a;
   }
 }
 
@@ -78,6 +97,13 @@
   --color-warn-ink: var(--warn-ink);
   --color-ok-soft: var(--ok-soft);
   --color-ok-ink: var(--ok-ink);
+  --color-hairline: var(--hairline);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-ink: var(--primary-ink);
+  --color-primary-deep: var(--primary-deep);
+  --color-on-primary-deep: var(--on-primary-deep);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
 }
 
 @layer base {
@@ -85,6 +111,37 @@
     background: var(--page);
     color: var(--ink);
     line-height: 1.6;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1,
+  h2,
+  h3 {
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Large headings: narrow and heavy. */
+@utility display {
+  font-stretch: 78%;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+/* Page content sits above the bottom bar on phones. */
+@utility pb-bar {
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+}
+
+@media print {
+  .no-print {
+    display: none !important;
   }
 }
 

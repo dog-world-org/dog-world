@@ -20,7 +20,7 @@ export default function VerifyEmailPage() {
 
   return (
     <div className="mx-auto max-w-sm space-y-4">
-      <h1 className="text-2xl font-bold">{t('verify.heading')}</h1>
+      <h1 className="display text-4xl">{t('verify.heading')}</h1>
       {verify.isSuccess ? (
         <p role="status">{t('verify.done')}</p>
       ) : (
