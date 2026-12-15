@@ -1,1 +1,99 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/noto-sans';
+
+/*
+ * Every colour of the site is defined here and nowhere else. theme.test.ts checks that the pairs that are
+ * used together can be read (WCAG 2.2 AA). The reasons are in docs/Phase1.md, "Visual design".
+ */
+:root {
+  color-scheme: light dark;
+
+  --page: #fafaf7;
+  --surface: #ffffff;
+  --ink: #1e293b;
+  --muted: #475569;
+  --line: #64748b;
+
+  /* Header, links and ordinary buttons */
+  --primary: #0f766e;
+  --on-primary: #ffffff;
+  /* Only for the one most important action on a page */
+  --accent: #f59e0b;
+  --on-accent: #1e293b;
+  /* Only for the Emergency button and urgent warnings */
+  --danger: #dc2626;
+  --on-danger: #ffffff;
+
+  /* Status boxes. They always carry words too, never colour alone. */
+  --danger-soft: #fef2f2;
+  --danger-ink: #991b1b;
+  --warn-soft: #fffbeb;
+  --warn-ink: #92400e;
+  --ok-soft: #f0fdf4;
+  --ok-ink: #166534;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0f172a;
+    --surface: #1e293b;
+    --ink: #f1f5f9;
+    --muted: #cbd5e1;
+    --line: #94a3b8;
+
+    --primary: #2dd4bf;
+    --on-primary: #042f2e;
+    --accent: #fbbf24;
+    --on-accent: #1e293b;
+    --danger: #dc2626;
+    --on-danger: #ffffff;
+
+    --danger-soft: #450a0a;
+    --danger-ink: #fecaca;
+    --warn-soft: #451a03;
+    --warn-ink: #fde68a;
+    --ok-soft: #052e16;
+    --ok-ink: #bbf7d0;
+  }
+}
+
+/* Gives Tailwind classes such as bg-primary and text-on-primary. */
+@theme inline {
+  --font-sans: 'Noto Sans Variable', system-ui, sans-serif;
+
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-danger: var(--danger);
+  --color-on-danger: var(--on-danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-ink: var(--danger-ink);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-ink: var(--warn-ink);
+  --color-ok-soft: var(--ok-soft);
+  --color-ok-ink: var(--ok-ink);
+}
+
+@layer base {
+  body {
+    background: var(--page);
+    color: var(--ink);
+    line-height: 1.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

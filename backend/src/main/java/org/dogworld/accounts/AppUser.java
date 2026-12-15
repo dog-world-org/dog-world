@@ -1,6 +1,5 @@
 package org.dogworld.accounts;
 
-import java.time.Duration;
 import java.time.Instant;
 
 import jakarta.persistence.Column;
@@ -12,12 +11,15 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+import org.dogworld.shared.SoftDeletable;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
+
 @Entity
 @Table(name = "app_user")
-class AppUser {
-
-    private static final int MAX_FAILED_LOGINS = 5;
-    private static final Duration LOCK_TIME = Duration.ofMinutes(15);
+@SQLRestriction("deleted_at is null")
+@SQLDelete(sql = "update app_user set deleted_at = now() where id = ?")
+class AppUser extends SoftDeletable {
 
     enum Status {
         ACTIVE, DISABLED, DELETED
@@ -44,11 +46,13 @@ class AppUser {
 
     private Instant emailVerifiedAt;
 
+    private Instant adultConfirmedAt;
+
     private Instant lastLoginAt;
 
-    private int failedLogins;
+    private String privacyNoticeVersion;
 
-    private Instant lockedUntil;
+    private Instant privacyAcceptedAt;
 
     protected AppUser() {
     }
@@ -60,35 +64,52 @@ class AppUser {
         this.role = role;
     }
 
+    /** Sign-up requires the user to say they are 18 or older and to accept the privacy notice. */
+    void acceptPrivacyNotice(String version, Instant now) {
+        adultConfirmedAt = now;
+        privacyNoticeVersion = version;
+        privacyAcceptedAt = now;
+    }
+
+    void changePassword(String newPasswordHash) {
+        passwordHash = newPasswordHash;
+    }
+
+    void rename(String newDisplayName) {
+        displayName = newDisplayName;
+    }
+
+    boolean isEmailVerified() {
+        return emailVerifiedAt != null;
+    }
+
     boolean isActive() {
         return status == Status.ACTIVE;
     }
 
-    boolean isLocked() {
-        return lockedUntil != null && lockedUntil.isAfter(Instant.now());
+    void loginSucceeded(Instant now) {
+        lastLoginAt = now;
     }
 
-    void loginFailed() {
-        failedLogins++;
-        if (failedLogins >= MAX_FAILED_LOGINS) {
-            lockedUntil = Instant.now().plus(LOCK_TIME);
-            failedLogins = 0;
-        }
+    void changeRole(Role newRole) {
+        role = newRole;
     }
 
-    void loginSucceeded() {
-        failedLogins = 0;
-        lockedUntil = null;
-        lastLoginAt = Instant.now();
+    void changeStatus(Status newStatus) {
+        status = newStatus;
     }
 
-    /** Makes access tokens issued before now fail the admin check. */
+    Status getStatus() {
+        return status;
+    }
+
+    /** Makes every access token issued before now stop working. */
     void raiseTokenVersion() {
         tokenVersion++;
     }
 
-    void markEmailVerified() {
-        emailVerifiedAt = Instant.now();
+    void markEmailVerified(Instant now) {
+        emailVerifiedAt = now;
     }
 
     Long getId() {
@@ -101,6 +122,10 @@ class AppUser {
 
     String getPasswordHash() {
         return passwordHash;
+    }
+
+    String getDisplayName() {
+        return displayName;
     }
 
     Role getRole() {

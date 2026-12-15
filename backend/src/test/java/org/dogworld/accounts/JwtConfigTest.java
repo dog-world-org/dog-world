@@ -6,30 +6,29 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.time.Duration;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class JwtConfigTest {
 
     private final JwtConfig config = new JwtConfig();
 
-    @Test
-    void startingWithoutASecretFailsOutsideDevAndTest() {
-        assertThatThrownBy(() -> config.jwtKey(properties("", false)))
-                .hasMessageContaining("DOGWORLD_JWT_SECRET");
+    @ParameterizedTest
+    @ValueSource(strings = {"", "too-short", "31-bytes-is-one-byte-too-short!"})
+    void startingWithoutASecretOf32BytesFails(String secret) {
+        assertThatThrownBy(() -> config.jwtKey(properties(secret)))
+                .hasMessageContaining("dogworld.jwt.secret must be at least 32 bytes");
     }
 
     @Test
-    void aShortSecretIsRefused() {
-        assertThatThrownBy(() -> config.jwtKey(properties("too-short", true)))
-                .hasMessageContaining("at least 32 bytes");
+    void theSecretFromTheSettingsSignsTheTokens() {
+        String secret = "a-test-secret-that-is-long-enough-for-hs256";
+
+        assertThat(config.jwtKey(properties(secret)).getEncoded()).isEqualTo(secret.getBytes());
     }
 
-    @Test
-    void devMayUseARandomSecret() {
-        assertThat(config.jwtKey(properties("", true)).getEncoded()).hasSize(32);
-    }
-
-    private static JwtProperties properties(String secret, boolean allowRandomSecret) {
+    private static JwtProperties properties(String secret) {
         return new JwtProperties(secret, "dogworld", Duration.ofMinutes(15), Duration.ofDays(30),
-                Duration.ofDays(1), true, allowRandomSecret);
+                Duration.ofDays(1), Duration.ofDays(90), true);
     }
 }

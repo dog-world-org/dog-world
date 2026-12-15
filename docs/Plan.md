@@ -3,8 +3,8 @@
 > **Source of truth.** This file holds the overall, high-level plan for Dog World. `Phase1.md` holds the detailed Phase 1 implementation plan and tracker. Later sessions must read both before doing any work, and must update them when decisions change.
 
 - Owner: Rishi (sole OWNER, Grievance Officer)
-- Last updated: 2026-12-13
-- Current stage: Phase 1 implementation (skeleton project created)
+- Last updated: 2026-12-15
+- Current stage: Phase 1 implementation. Accounts, roles, settings from the database, the Emergency, Legal help, Home vets, Grooming and Questions pages are built (with unchecked data); other content pages, Health Card and admin panel are next (Phase1.md, "Where we are").
 - Repository folder: `/home/wolfer/GIT/dog-world` on WolferHQ
 - Timezone: Asia/Kolkata
 
@@ -23,10 +23,12 @@ Related documents (drafts written during ideation and design):
 4. User security is critical.
 5. System stability and security are critical.
 6. Write all code in a simple, human-readable and understandable way. Simplicity is the guiding principle.
-7. Avoid too much normalisation in the database. Keep the number of tables, sequences and views reasonable. Use JSONB columns for small nested lists instead of extra tables. (Phase 1 target: about 12 tables.)
+7. Avoid too much normalisation in the database. Keep the number of tables, sequences and views reasonable. Use JSONB columns for small nested lists instead of extra tables. (Phase 1 target: about 13 tables.)
 8. After each code or config change, write or update the related unit tests and test by running the app where possible.
 9. Code runs on Rishi's local Linux machine or a managed Linux VPS, both likely Ubuntu.
 10. Focus on performance and efficient code at all times.
+11. Write every test to check real behaviour, never only to make it pass or to raise line coverage. Unit tests mock the database, storage, files and other external dependencies with Mockito. Details in `AGENTS.md` (Testing).
+12. Soft delete only: the app never removes a row. Deleting sets `deleted_at` and `deleted_by`; every table has both, and deleted rows are never shown.
 
 ## 1. Vision, mission, principles
 
@@ -141,11 +143,31 @@ Hard date: DPDP duties start **13 May 2027**. Accounts and stored personal data 
 | 2026-12-13 | No two-step verification in Phase 1 (moved to Phase 2). No email server in Phase 1 locally; links are logged. |
 | 2026-12-13 | Keep adopter and foster history for each dog (people, dates, durations, notes) but do not show it in the UI. |
 | 2026-12-13 | Audit logging moved to Phase 2. |
-| 2026-12-13 | Pet passport brought back into Phase 1, renamed "Health Card" (working name until Rishi confirms; alternatives: Care Record, Dog Health Book). Reminders shown in the app only until an email or messaging service exists. |
+| 2026-12-13 | Pet passport brought back into Phase 1, renamed "Health Card" (working name then, confirmed later; alternatives considered: Care Record, Dog Health Book). Reminders shown in the app only until an email or messaging service exists. |
 | 2026-12-13 | Agent instructions live in AGENTS.md at the repo root; CLAUDE.md imports it. |
 | 2026-12-13 | Java base package `org.dogworld` (`in` is a reserved word in Java). |
 | 2026-12-13 | Auth: email + password; JWT access tokens (15 min) + rotating refresh tokens in HttpOnly cookie; stateless; Spring Session removed; Google sign-in later, optional. |
-| 2026-12-13 | The first OWNER is created from `DOGWORLD_BOOTSTRAP_OWNER_EMAIL` and `DOGWORLD_BOOTSTRAP_OWNER_PASSWORD`, so no password is ever written to a log. |
+| 2026-12-15 | Legal help section added (FAQ plus contacts). No individual lawyer is listed without their recorded consent, and never ranked or rated (Bar Council Rule 36). The FAQ is marked "reviewed by a lawyer: pending" until one signs it off. |
+| 2026-12-15 | Home vet (with vaccination at home) and home grooming sections added, as neutral A to Z lists in `place`; businesses only, prices as dated notes, every row "not yet checked". |
+| 2026-12-15 | Questions page: 17 FAQs on rescue, sterilisation, feeding and neighbours, grouped by topic, each with sources and review state (lawyer pending; vet pending for medical ones). No question list for lawyers for now. |
+| 2026-12-15 | NALSA 15100 is the primary contact on Legal help (a flag, not a rename). |
+| 2026-12-15 | Rishi approved pushing ready work to `f-claude-code` (never main, no pull request, no force). |
+| 2026-12-13 | The first OWNER is created from the settings `dogworld.bootstrap-owner-email` and `dogworld.bootstrap-owner-password` (encrypted), so no password is ever written to a log. |
+| 2026-12-13 | Gradle build files in simple Groovy DSL, no Kotlin DSL; no wrapper; always the latest Gradle distribution, enforced by `minimumGradleVersion`. |
+| 2026-12-13 | Tests check behaviour, not coverage (project rule 11). |
+| 2026-12-13 | Unit tests use Mockito for the database, storage, files and other external dependencies; no real database in unit tests; optional integrationTest task for migrations. |
+| 2026-12-13 | Sessions: "remember me" 30 days, otherwise 1 day and until the browser closes; every sign-in ends after 90 days. Every signed-in request checks that the sign-in is still active, so sign out, password change and reset take effect at once. |
+| 2026-12-13 | No `.properties` or `.yml` files. All settings live in the table `dog_world_properties`, secrets encrypted with a master key given at start-up; loaded before Spring Boot configures anything. |
+| 2026-12-13 | Email goes through SMTP (ZeptoMail later, Rishi registers). Off by default with `dogworld.email.enabled`. |
+| 2026-12-13 | Roles: ADMIN manages USERs only. OWNER manages everyone except another OWNER and cannot demote one. Only an OWNER changes roles. |
+| 2026-12-13 | Wrong passwords: growing delay per email and address; only an address is ever locked. Accounts are not locked. |
+| 2026-12-13 | Emergency pages before the admin panel; all contacts come from the database and only checked ones are shown. |
+| 2026-12-13 | "Health Card" is the final name. |
+| 2026-12-13 | Colours and UI rules approved (Phase1.md, "Visual design"). |
+| 2026-12-13 | Soft delete for everything; the app never hard-deletes. |
+| 2026-12-13 | An OWNER is removed or deactivated only by a special technical request, done directly in the database. |
+| 2026-12-13 | Weak passwords are recognised by pattern rules in the code; no downloaded password list. |
+| 2026-12-13 | Emergency contacts found on the web are shown before they are checked, clearly marked, with their source. |
 
 ## 6. Architecture
 
@@ -155,12 +177,12 @@ Hard date: DPDP duties start **13 May 2027**. Accounts and stored personal data 
 - Backend: Spring Boot (latest stable 4.x): Web MVC, Security with OAuth2 resource server (JWT), Data JPA, Validation, Actuator. Spring Modulith to enforce module boundaries.
 - Database: PostgreSQL (latest stable), Flyway migrations in their own Gradle module. Few tables (project rule 7): similar things share a table with a `type` column, small nested lists live in JSONB. PostGIS for "nearest" queries (added when installed locally). Postgres full-text search, no Elasticsearch.
 - Frontend: React + TypeScript + Vite, React Router, TanStack Query, Tailwind CSS, shadcn/ui (Radix), Lucide icons, Leaflet + OpenStreetMap, i18n from day one.
-- Build: Gradle (Kotlin DSL), multi-module: `db`, `backend`, `frontend`. No wrapper. `bootJar` bundles the frontend build into `static/`. One command gives one jar.
+- Build: Gradle (simple Groovy DSL), multi-module: `db`, `backend`, `frontend`. No wrapper; always the latest Gradle distribution, enforced by `minimumGradleVersion`. `bootJar` bundles the frontend build into `static/`. One command gives one jar.
 - Auth: email + password (Argon2id). Stateless: short-lived JWT access tokens (15 minutes, HS256, `Authorization: Bearer`) and rotating refresh tokens in an HttpOnly, SameSite=Strict cookie; only token hashes are stored. No server sessions. Google sign-in later, optional. Two-step (TOTP) in Phase 2.
 - Jobs: Spring scheduling plus a database outbox; no extra infrastructure.
 - Media: `MediaStorage` interface (`put`, `get`, `delete`, `signedUrl`); `LocalDiskStorage` now (folder outside the jar, e.g. `/var/dogworld/media`), `S3Storage` later. Random file names, type check by content, size caps, WebP resizing, EXIF location stripped, private folder for sensitive files, nightly backups.
 - Money (Phase 3): integer paise, ledger entries, RazorPay webhooks as source of truth.
-- Testing: JUnit 5, Testcontainers (real Postgres), Vitest, Playwright.
+- Testing: JUnit 5 and Mockito (no real database in unit tests), an optional Testcontainers `integrationTest` for start-up, migrations and queries, Vitest, Playwright.
 - Dependency updates: Gradle versions plugin (`dependencyUpdates`) and `npm outdated`, run every session (project rule 3).
 - Ops (later, Ubuntu): systemd service behind Caddy or Nginx with automatic HTTPS; nightly database and media backups to off-site storage (encrypted).
 
@@ -170,16 +192,15 @@ Backend modules (packages): `accounts`, `knowledge`, `directory`, `streetdogs`, 
 
 Roles: **OWNER, ADMIN, USER**. One role per account. Sign-up creates USER.
 
-- OWNER has absolute rights. Only Rishi for now; multiple OWNERs expected later.
-- ADMIN has the same rights as OWNER, except: cannot delete, disable or modify any OWNER (name, email, password reset, role, status, sessions), and cannot make anyone (including themselves) an OWNER.
-- Only an OWNER can grant or remove OWNER.
+- OWNER can manage anyone except another OWNER, and cannot demote another OWNER. Only Rishi for now; multiple OWNERs expected later. An OWNER may step down while another active OWNER remains.
+- ADMIN manages USERs only: not an OWNER, not another ADMIN.
+- Only an OWNER changes roles, including making another OWNER.
 - The last active OWNER can never be disabled, deleted or demoted.
 - Two-step verification (TOTP + backup codes) for OWNER and ADMIN: Phase 2.
 - Audit log of every admin action: Phase 2.
 - Delete means anonymise (DPDP erasure); content stays with an anonymous author.
 - Users confirm they are 18 or older (avoids DPDP parental consent).
 - Internally, roles map to permissions so new roles (NGO, vet, fosterer) can be added later.
-- Open design questions: may ADMINs manage other ADMINs (current design: yes)? May one OWNER disable or demote another (current design: yes, except the last)?
 
 ## 8. Legal and compliance summary (India)
 

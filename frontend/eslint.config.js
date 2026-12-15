@@ -15,6 +15,8 @@ export default defineConfig([
   },
   {
     files: ['src/**/*.tsx'],
+    // Test helpers are never hot-reloaded.
+    ignores: ['src/test-utils.tsx'],
     extends: [reactHooks.configs.flat.recommended, reactRefresh.configs.vite()],
   },
   prettier,

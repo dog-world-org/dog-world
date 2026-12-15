@@ -1,0 +1,74 @@
+import org.springframework.boot.gradle.plugin.SpringBootPlugin
+
+plugins {
+    id 'java'
+    alias(libs.plugins.spring.boot)
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+dependencies {
+    implementation platform(SpringBootPlugin.BOM_COORDINATES)
+    implementation platform(libs.spring.modulith.bom)
+
+    implementation project(':db')
+    implementation libs.spring.boot.webmvc
+    implementation libs.spring.boot.security
+    implementation libs.spring.boot.resource.server
+    implementation libs.spring.boot.data.jpa
+    implementation libs.spring.boot.validation
+    implementation libs.spring.boot.actuator
+    implementation libs.spring.boot.mail
+    implementation libs.spring.modulith.core
+    implementation libs.flyway.core
+    implementation libs.flyway.postgresql
+    runtimeOnly libs.postgresql
+    runtimeOnly libs.bouncycastle
+
+    testImplementation libs.spring.boot.test
+    testImplementation libs.spring.boot.webmvc.test
+    testImplementation libs.spring.boot.security.test
+    testImplementation libs.spring.boot.testcontainers
+    testImplementation libs.testcontainers.junit
+    testImplementation libs.testcontainers.postgresql
+    testImplementation libs.spring.modulith.test
+    testRuntimeOnly libs.junit.launcher
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs.add('-parameters')
+}
+
+// `gradle build` runs the unit tests only. They need no database.
+tasks.named('test') {
+    useJUnitPlatform { excludeTags 'integration' }
+    // Unit tests use no database, so they must not read the settings table.
+    systemProperty 'dogworld.config.load', 'false'
+}
+
+// Run by choice: does the app start, and do the migrations apply, on a real PostgreSQL? Needs Docker.
+tasks.register('integrationTest', Test) {
+    group = 'verification'
+    description = 'Starts the app against a real PostgreSQL in Docker.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform { includeTags 'integration' }
+}
+
+// One runnable jar with the React build inside it.
+tasks.named('bootJar') {
+    archiveBaseName = 'dogworld'
+    dependsOn ':frontend:frontendBuild'
+    from(project(':frontend').layout.projectDirectory.dir('dist')) {
+        into 'BOOT-INF/classes/static'
+    }
+}
+
+// Only the bootJar is needed.
+tasks.named('jar') {
+    enabled = false
+}
