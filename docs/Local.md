@@ -30,6 +30,7 @@ cd ~/GIT/dog-world-review
 | `scripts/local.sh restart` | Stop, then start (needed after changing a setting) |
 | `scripts/local.sh status` | Running or not, built version, database state |
 | `scripts/local.sh logs` | Follows the log; Ctrl+C to leave |
+| `scripts/local.sh owner` | Makes the first OWNER account if setup skipped it: asks for your email and a password (10 or more characters, not shown), restarts, then empties the stored password |
 | `scripts/local.sh update` | Pulls the latest `main`, builds and tests it, then restarts on it. A failed build leaves the running app as it was. New migrations run as the app starts |
 
 `setup` can be run again safely: it keeps the key, the password, the database and its data, and an existing OWNER.

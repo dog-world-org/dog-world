@@ -8,6 +8,7 @@
 #   scripts/local.sh status    is it running, which version
 #   scripts/local.sh logs      follows the app's log (Ctrl+C to leave)
 #   scripts/local.sh update    gets the latest main, builds and tests it, restarts the app
+#   scripts/local.sh owner     makes the first OWNER account (asks for email and password)
 #
 # It uses its own PostgreSQL container, so the development database (port 5433) and any other
 # PostgreSQL on the computer are left alone. Everything it keeps is in ~/.dogworld/review.
@@ -202,23 +203,27 @@ setup() {
     set_setting dogworld.media-dir "$HOME_DIR/media"
     set_setting dogworld.public-url "http://localhost:$APP_PORT"
 
+    start
+    owner
+}
+
+owner() {
+    [ -f "$JAR" ] || fail "Nothing built yet. Run: scripts/local.sh setup"
     say "First OWNER account (made only while there is no OWNER)"
     local email password
     read -r -p "Your email for the OWNER account (Enter to skip): " email
-    if [ -n "$email" ]; then
-        read -r -s -p "Password (10 or more characters, not shown): " password
-        echo
-        set_setting dogworld.bootstrap-owner-email "$email"
-        set_setting dogworld.bootstrap-owner-password "$password"
-    fi
-
+    [ -n "$email" ] || { echo "Skipped. Later: scripts/local.sh owner"; return; }
+    read -r -s -p "Password (10 or more characters, not shown): " password
+    echo
+    [ "${#password}" -ge 10 ] || fail "The password needs 10 or more characters."
+    set_setting dogworld.bootstrap-owner-email "$email"
+    set_setting dogworld.bootstrap-owner-password "$password"
+    # The account is made as the app starts.
+    stop
     start
-
-    if [ -n "$email" ]; then
-        # The account exists now, so the stored password is no longer needed.
-        set_setting dogworld.bootstrap-owner-password ""
-        echo "Sign in at http://localhost:$APP_PORT/signin as $email"
-    fi
+    # The account exists now, so the stored password is no longer needed.
+    set_setting dogworld.bootstrap-owner-password ""
+    echo "Sign in at http://localhost:$APP_PORT/signin as $email"
 }
 
 update() {
@@ -240,8 +245,9 @@ case "${1:-}" in
     start) start ;;
     stop) stop ;;
     restart) stop; start ;;
+    owner) owner ;;
     status) status ;;
     logs) tail -n 100 -f "$LOG_FILE" ;;
     update) update ;;
-    *) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+    *) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
