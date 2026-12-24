@@ -17,7 +17,7 @@ import org.springframework.stereotype.Component;
  * "attempts/time", for example "10/1m".
  */
 @Component
-class RateLimiter {
+public class RateLimiter {
 
     enum Limit {
         SIGNUP_IP("signup-ip", "10/1m"),
@@ -31,6 +31,7 @@ class RateLimiter {
         PASSWORD_USER("password-user", "5/15m"),
         RESEND_USER("resend-user", "3/15m"),
         SUGGESTION_USER("suggestion-user", "10/1h"),
+        SEARCH_IP("search-ip", "60/1m"),
         DELETE_ACCOUNT_USER("password-user", "5/15m");
 
         private final String setting;
@@ -75,6 +76,11 @@ class RateLimiter {
         if (window.count() > allowed.attempts()) {
             throw ApiError.tooManyRequests(Duration.between(now, window.endsAt()));
         }
+    }
+
+    /** For other modules: counts one search from this address, and throws "429" when there were too many. */
+    public void checkSearch(String address) {
+        check(Limit.SEARCH_IP, address);
     }
 
     void clear() {

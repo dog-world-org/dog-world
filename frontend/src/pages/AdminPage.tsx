@@ -185,14 +185,12 @@ function Places() {
       <ul className="divide-y divide-hairline rounded-2xl bg-surface ring-1 ring-hairline">
         {places.data?.items.map((place) => (
           <li key={place.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 basis-56">
               <a href={`/directory/${place.slug}`} className="font-semibold hover:underline">
                 {place.name}
               </a>
               <p className="text-sm text-muted">
-                {[t(`directory.types.${place.type}`, { defaultValue: place.type }), place.area]
-                  .filter(Boolean)
-                  .join(', ')}
+                {[t(`directory.types.${place.type}`), place.area].filter(Boolean).join(', ')}
               </p>
             </div>
             <CheckedBadge checked={place.verified} />

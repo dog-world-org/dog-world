@@ -576,7 +576,13 @@
       "RESCUE": "Rescue",
       "AMBULANCE": "Ambulance",
       "SHELTER": "Shelter",
-      "HELPLINE": "Helpline"
+      "HELPLINE": "Helpline",
+      "NGO": "NGO",
+      "FEEDING_SPOT": "Feeding spot",
+      "LEGAL_AID": "Legal aid",
+      "LAWYER": "Lawyer",
+      "GROOMER": "Groomer",
+      "HOME_VET": "Home vet"
     },
     "typesPlural": {
       "HOSPITAL": "Hospitals",

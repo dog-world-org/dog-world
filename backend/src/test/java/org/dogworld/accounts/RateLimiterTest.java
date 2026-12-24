@@ -42,6 +42,16 @@ class RateLimiterTest {
     }
 
     @Test
+    void searchFromOneAddressIsRefusedAfterSixtyInAMinuteButOtherAddressesStillSearch() {
+        for (int i = 0; i < 60; i++) {
+            limiter.checkSearch("10.0.0.1");
+        }
+
+        assertThatThrownBy(() -> limiter.checkSearch("10.0.0.1")).isInstanceOf(ApiError.class);
+        assertThatCode(() -> limiter.checkSearch("10.0.0.2")).doesNotThrowAnyException();
+    }
+
+    @Test
     void aLimitThatIsNotSetKeepsItsStandardValue() {
         for (int i = 0; i < 3; i++) {
             limiter.check(SIGNUP_EMAIL, "a");

@@ -174,6 +174,14 @@ Hard date: DPDP duties start **13 May 2027**. Accounts and stored personal data 
 | 2026-12-13 | An OWNER is removed or deactivated only by a special technical request, done directly in the database. |
 | 2026-12-13 | Weak passwords are recognised by pattern rules in the code; no downloaded password list. |
 | 2026-12-13 | Emergency contacts found on the web are shown before they are checked, clearly marked, with their source. |
+| 2026-12-24 | Server and UI are built in parallel for the Phase 1 build pass (UI sign-off no longer blocks server work). |
+| 2026-12-24 | First aid guides waiting for a vet are hidden on a live site. A development setting, `dogworld.content.preview-in-review`, shows them marked "preview" for review. Publishing a first aid guide without a named vet is refused by the server. |
+| 2026-12-24 | Search uses PostgreSQL full-text search (generated columns with GIN indexes), no separate search server. |
+| 2026-12-24 | The map tile URL is a setting (`dogworld.map.tile-url`); the security policy allows only that host for images. Markers are styled by a CSS class, never inline styles. |
+| 2026-12-24 | "Something wrong? Tell us" needs a signed-in account with a confirmed email, limited to 10 an hour, so the admin queue is not flooded. |
+| 2026-12-24 | A person can download all their data and delete their own account (DPDP). Deleting anonymises the account row and marks their dogs deleted; an OWNER cannot delete itself from the site. |
+| 2026-12-24 | Health Card records are one `dog` row per dog with the health record as JSON, not separate tables. |
+| 2026-12-24 | Every content change is kept as a revision (`content_revision`, one table for all kinds). |
 
 ## 6. Architecture
 

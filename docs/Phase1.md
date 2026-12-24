@@ -8,7 +8,25 @@
 - Target: Phase 1 working fully on Rishi's machine in about 10 days. Deployment and domain come later.
 - Phase 1 handles **no money**. No legal entity needed.
 
-## Where we are (2026-12-15)
+## Where we are (2026-12-24)
+
+**Built this pass (server and UI in parallel, Rishi's request of 2026-12-24):** every Phase 1 table and API, and every Phase 1 screen reads from the server. Migration V2 adds food_item, breed, dog, shop_link, suggestion, content_revision, media_file and site_setting, extends article and place, adds PostgreSQL full-text search (generated `search_vector` columns with GIN indexes) and the new settings. V3 (content thread) seeds 10 first aid guides, 59 foods, 27 breeds and the street dog law guide. New APIs: first aid, foods, breeds, directory (filters, nearest first), feeding spots, NGOs, shop links, street dog guide, search, public settings, Health Card (`/api/v1/me/dogs`), saved items, suggestions, download my data, delete my account, and the admin API (dashboard, places with "mark checked", articles, foods, breeds, shop links, publish and revisions, suggestions queue, site settings, technical settings read-only). The UI adds a not-found page, an error boundary, "something wrong? tell us" on listings and guides, Your data (download, delete) on My account, the home page notice, and empty, loading and failed states on every list.
+
+**Bugs fixed (audit of 2026-12-24):** the map works in the jar (the security policy allows the tile server from `dogworld.map.tile-url`; markers use the `dw-pin` CSS class instead of a blocked inline style); unknown addresses show a 404 page with Emergency first; `settings set --help` prints help and saves nothing (unknown names are refused); the directory reads the database. Still open: the signed-out 401 in the browser console, and the dependency updates (PENDING 28).
+
+**Checked (2026-12-24, in the cloud):** `gradle build` (all backend unit tests, ModularityTest, 167 frontend tests, lint) passes; `gradle :backend:integrationTest` (37 tests on PostgreSQL 19 with V1 to V3) passes. A fresh database was migrated with `flywayMigrate` (V1, V2, V3), the jar was started on it with `dogworld.content.preview-in-review=true`, and a Playwright run in Chromium went through home, first aid, a guide, Is it safe?, a breed, the directory list and map (25 pins drawn; tiles are blocked by the cloud network, not by the app), the street dog guide, feeding spots (empty state), search, two 404s, sign-in as the first OWNER, admin "mark checked" (unchecked count went down by one), publishing a first aid guide without a vet (refused with the right message), adding a dog to the Health Card, and reporting a problem on a listing (reached the admin queue).
+
+**Not checked:** real email sending, page speed, screen readers, map tiles in a real browser on Rishi's network.
+
+**Waiting on Rishi:**
+- Review the build (UI and server) and sign off the UI (PENDING 26).
+- Vet reviewers for the 10 first aid guides; they stay hidden on a live site until a vet is named (PENDING 16).
+- Call and check the emergency contacts (PENDING 20), now possible from the admin panel's Places section.
+- Donation links for the NGOs, so the Support page can list them (PENDING 29).
+- Register for ZeptoMail when ready (PENDING 21).
+
+### Earlier status (2026-12-15)
+
 
 **Working:** soft delete everywhere; 32 Bengaluru emergency contacts (none checked yet); sign-up, sign-in with "remember me", email verification and password reset (email itself is off), My account with signed-in devices, sign out; roles and the user management API; all settings in the database with encrypted secrets; the Emergency page and API; Legal help, Home vets and Grooming at home pages, and a Questions page with 17 FAQs on rescue, sterilisation, feeding and neighbours (all found on the web or written from sources, none checked by Rishi, a lawyer or a vet yet); colours, Noto Sans and dark mode.
 
@@ -254,16 +272,21 @@ Approved by Rishi 2026-12-13. Research: https://claude.ai/artifact/Y1tFrfupzWMyA
 - [x] 2026-12-15: UI for every Phase 1 page with sample data (UI-first), 44 new Vitest tests; server side still to do (PENDING 10 to 13)
 - [x] 2026-12-15: IntelliJ run configurations in `.run/`; `bootRun` and Flyway default to the development database on port 5433
 - [x] 2026-12-24: Launch content seeded in V3 (PENDING 16, first pass): 10 first aid guides (IN_REVIEW, cannot publish until a vet signs), 59 foods and plants (24 toxic, 23 caution, 12 safe, India-specific items such as tamarind, areca and paan, sago palm, oleander and datura), 27 breeds (10 Indian first), 5 street dog law guide sections. Written in our own words from PDSA, RSPCA, Blue Cross, RVC, VCA, Merck Veterinary Manual, ASPCA, Pet Poison Helpline, AKC and ICAR-NBAGR; every row lists sources and the date checked. Applied cleanly after V1 and V2 on PostgreSQL 19.
+- [x] 2026-12-24: Migration V2: food_item, breed, dog, shop_link, suggestion, content_revision, media_file, site_setting; article and place extended; full-text search indexes; rough map positions for the 25 V1 places (`details.location_approx`) (PENDING 3, 10)
+- [x] 2026-12-24: Server side for every Phase 1 module: knowledge (first aid, foods, breeds, street dog guide), directory (filters, nearest first, feeding spots, NGOs), shop links, search, Health Card, my data (saved items, suggestions, export, delete account), admin API with revisions (PENDING 11, 12 API, 13 API, 23 API)
+- [x] 2026-12-24: Every Phase 1 screen reads from the API; sample data removed; admin panel wired (dashboard, mark checked, publish, suggestions, users and roles, home notice, settings); not-found page and error boundary; "something wrong?" reports; Your data on My account; 167 frontend tests on a fake server (PENDING 13, 26 wiring)
+- [x] 2026-12-24: Audit bugs fixed: map in the jar (security policy and marker class), 404 page, `settings set --help`, directory from the database
+- [x] 2026-12-24: End-to-end run of the jar on a freshly migrated database (V1 to V3) with Playwright (see "Where we are")
 
 ## 9. PENDING
 
 Order is the build order. Days are rough. Item numbers are kept when an item moves to DONE, because code and docs refer to them.
 
-3. [ ] Next Flyway migration: suggestion, content_revision, media_file, site_setting (day 1-2)
-10. [ ] Next Flyway migration: article, food_item, breed, dog, shop_link + search indexes (`place` is done) (day 4)
-11. [ ] Health Card: dog records, vaccine and parasite schedules, due-soon list, printable card, tests (day 5)
-12. [ ] Admin panel pages: dashboard, editors (places first, so contacts need no SQL), publish flow, revisions, users and roles (the API for users exists) (day 5-6)
-13. [ ] Public pages: first aid, food checker, breeds, directory with Leaflet map, street dogs, feeding spots, support, shop, search, legal pages (day 6-8)
+3. [x] Done 2026-12-24 (V2)
+10. [x] Done 2026-12-24 (V2)
+11. [x] Done 2026-12-24: API and screens. Photo upload waits for item 14 (`photo_media_id` is not yet checked against the owner).
+12. [ ] Admin panel: dashboard, mark checked, publish, suggestions, users and roles, home notice are done (2026-12-24). Still to do: the add and edit forms for places, guides, foods, breeds and shop links (the API exists: POST and PUT under `/api/v1/admin/...`), and a revisions view
+13. [x] Done 2026-12-24: all read from the API
 14. [ ] Media upload with LocalDiskStorage (resize to WebP, strip EXIF) (day 7)
 15. [ ] PWA: installable, offline cache for emergency and first aid (day 8)
 16. [ ] Content review: the V3 first pass needs a named vet for each first aid guide, food and breed (set `reviewer` and `reviewed_at`), a lawyer for the law guide, and a native speaker to check the Hindi, Kannada and Tamil names in `aliases`. Kombai, Bakharwal and Rampur Greyhound have no reliable size data yet. Web pages could only be read through search summaries in the cloud (direct fetches are blocked), so a reviewer should open each source link once. Photos still to add.
@@ -275,9 +298,13 @@ Order is the build order. Days are rough. Item numbers are kept when an item mov
 22. [ ] Emergency page, the rest: city picker, open-now hospitals nearest first, after-hours card, top 5 first aid guides (needs item 13), offline after one visit (item 15)
 24. [ ] FAQs: a lawyer reviews the 10 legal answers and the legal parts of the 17 general ones, and a vet reviews the four medical ones (injured dog, puppies alone, sterilisation and biting, dog bite); the PIB press release could not be opened (marked in its rows), so check it; the BBMP FAQ was written under the 2001 ABC Rules. Legal help: a lawyer reviews the 10 FAQ answers (set `article.reviewer` and `reviewed_at`); check the answers against the 22 Aug 2025 and 19 May 2026 Supreme Court texts and the official ABC Rules 2023 (we could read only summaries); find BNS section 356's text; add Sahavarthin's contact, and any lawyer who agrees to be listed (see README)
 25. [ ] Home vets and grooming: Rishi checks each business by phone and marks it verified; Pet Fit India details from Rishi; Tail It Easy contact; replace the Paws Nexus source if its site changes
-26. [ ] Rishi signs off the UI (screenshots in project files, `dog-world/ui-review/2026-12-15/`); then replace each `frontend/src/data/*.ts` sample with its API, page by page
-27. [ ] Map tiles: OpenStreetMap's own tile server is for light use only; pick a tile provider before launch. Not checked in the cloud (tiles are blocked there)
-23. [ ] My data: saved items, suggestions, download my data, delete my own account
+26. [ ] Rishi signs off the UI (screenshots in project files, `dog-world/ui-review/2026-12-15/`). The pages already read from the API (2026-12-24), so sign-off now covers the real data
+27. [ ] Map tiles (the URL is now the setting `dogworld.map.tile-url`, and the security policy follows it): OpenStreetMap's own tile server is for light use only; pick a tile provider before launch. Not checked in the cloud (tiles are blocked there)
+23. [ ] My data: suggestions, download my data and delete my own account are done (2026-12-24). Saved items have an API (`/api/v1/me/saved`) but no save button on pages yet
+28. [ ] Updates waiting (audit 2026-12-24): Spring Boot 4.2.1, Flyway 13.15.0, 11 npm patch releases; TypeScript 7 is held back until typescript-eslint supports it. Also: the signed-out 401 in the browser console on first load, and an unknown `/api/...` address answers 401 to a signed-out caller instead of 404
+29. [ ] Support page: NGOs are listed only with a donation link or as type NGO (so the button always goes somewhere real). None of the seeded rescue groups has one yet, so the page shows "No organisations listed yet". Rishi to send donation pages, or decide to list rescue groups with just their website
+30. [ ] Search snippets for guides show the first 200 characters of the Markdown body; strip the Markdown or use the summary
+31. [x] 2026-12-24: Search is limited per address (`dogworld.rate-limit.search-ip`, 60 a minute)
 
 ## 10. Assumptions
 
@@ -350,6 +377,8 @@ Order is the build order. Days are rough. Item numbers are kept when an item mov
 - **FAQ sources.** The 17 general FAQs use one source nobody here could open, the PIB press release (its rows say so). The BBMP FAQ and two Deccan Herald articles were read in full on 2026-12-15 and confirm the points used (V12 removed their "could not open" label); the Deccan Herald piece itself says BBMP's July 2024 guidelines have been slow to take effect. The WHO rabies page was read (wash for at least 15 minutes; it gives no day count for vaccination, so the answer says "as soon as you can, ideally the same day"). CUPA's rescue hours are those of its Trauma and Rescue Centre (10 am to 5 pm, every day), not a helpline. Praana's 24/7 ambulance is unconfirmed. Milaap's direct-to-hospital payout is the company's own claim.
 - **Home vet and grooming prices change.** They are stored as a dated note ("as listed on their site on 15 Dec 2026"). Vetic's ₹399 is shown on its page as a limited-time offer. Paws Nexus was first found on a pages.dev address that looks like a test site; its own site pawsnexus.in shows the same clinic and is used as the source. Dog World does not vouch for any of them.
 - **Individuals in other lists.** A home vet or groomer who is a person (not a business) gets `individual = true` and needs recorded consent too.
+- **First aid is hidden on a live site until a vet signs.** All 10 guides are IN_REVIEW. With `dogworld.content.preview-in-review=false` (the default) the First aid page shows only "waiting for a vet" and a link to Emergency, and the Emergency page's top guides are empty. Set it to true only on a development or review machine.
+- **Map positions are rough.** The 25 V1 places have area-centre coordinates (`details.location_approx`); "nearest first" says "about N km", the entry page says the pin is the rough area, and directions use the address, not the pin. Admins should set exact coordinates when they check a place.
 
 ## 12. Open questions
 
@@ -363,6 +392,8 @@ Order is the build order. Days are rough. Item numbers are kept when an item mov
 ## 13. Environment log
 
 Since 2026-12-15 everything runs in Claude's cloud environment (Ubuntu 24.04 container): OpenJDK 25.0.5 (Ubuntu package), Gradle 9.9.4, Node.js 26.15.0, Docker 29.9.3 and PostgreSQL 19.0 (`postgres:19` image, port 5433). The container is fresh for each work session, so these are installed again each time.
+
+2026-12-24 (cloud): OpenJDK 25 (Ubuntu package), Gradle 9.9.4, Node.js 26.15.1, Docker with `postgres:19` (PostgreSQL 19.0). Maven Central answered 429 through the cloud proxy, so a Gradle init script (`~/.gradle/init.d/mirror.gradle`, not in the repo) used Google's mirror of Maven Central. Flyway warns that PostgreSQL 19 is newer than the versions it was verified with (18); migrations and queries work.
 
 Recorded 2026-12-13 on WolferHQ.
 
