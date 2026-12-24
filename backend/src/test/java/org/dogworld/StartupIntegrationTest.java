@@ -31,7 +31,7 @@ class StartupIntegrationTest extends RealDatabase {
                         "article", "food_item", "breed", "dog", "shop_link", "suggestion", "content_revision",
                         "media_file", "site_setting", "flyway_schema_history");
         assertThat(db.sql("select version from flyway_schema_history where success order by installed_rank")
-                .query(String.class).list()).containsExactly("1", "2", "3");
+                .query(String.class).list()).containsExactly("1", "2", "3", "4");
         mvc.perform(get("/actuator/health"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"));

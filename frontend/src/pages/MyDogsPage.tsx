@@ -8,6 +8,7 @@ import { PageHeader } from '../components/ui'
 import { ACCENT, PLAIN } from '../components/styles'
 import { addDog, age, dueSoon, loadDogs, type Dog } from '../data/dogs'
 import DueList from './healthcard/DueList'
+import { DogPicture } from './healthcard/DogPhoto'
 
 /** Health Card: my dogs, and what is due soon for all of them. Private to the owner. */
 export default function MyDogsPage() {
@@ -62,13 +63,7 @@ function DogCardLink({ dog, today }: { dog: Dog; today: Date }) {
         to={`/account/dogs/${dog.id}`}
         className="flex items-center gap-4 rounded-2xl bg-surface p-4 ring-1 ring-hairline hover:ring-primary"
       >
-        <span
-          className="display grid size-16 shrink-0 place-items-center rounded-2xl text-3xl text-ink/70"
-          style={{ background: dog.photoTone }}
-          aria-hidden
-        >
-          {dog.name.charAt(0)}
-        </span>
+        <DogPicture dog={dog} className="size-16 shrink-0 rounded-2xl text-3xl" />
         <span className="min-w-0 flex-1">
           <span className="block text-xl font-bold">{dog.name}</span>
           <span className="block text-muted">

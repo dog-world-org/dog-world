@@ -106,8 +106,14 @@ async function requestRefresh(): Promise<RefreshResult> {
 
 /** A call that needs the user to be signed in. On "401" it refreshes and tries once more. */
 export async function authFetch<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  return readReply<T>(await authRequest(path, jsonRequest(method, body)))
+}
+
+/**
+ * The same, for any request (an upload, a picture): gives back the reply as it is, good or not.
+ */
+export async function authRequest(path: string, request: RequestInit = {}): Promise<Response> {
   const send = () => {
-    const request = jsonRequest(method, body)
     const headers = new Headers(request.headers)
     if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`)
     return fetch(path, { ...request, headers })
@@ -118,7 +124,7 @@ export async function authFetch<T>(path: string, method = 'GET', body?: unknown)
     response = await send()
   }
   if (response.status === 401 && accessToken) ended()
-  return readReply<T>(response)
+  return response
 }
 
 export async function signIn(email: string, password: string, rememberMe: boolean) {

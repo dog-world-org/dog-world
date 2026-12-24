@@ -122,7 +122,7 @@ class Phase1IntegrationTest extends RealDatabase {
                 List.of(new HealthCard.Vaccination("Rabies", today.minusYears(1), today.plusDays(5), "Dr Rao")),
                 List.of(), List.of("Chicken"), List.of(), List.of(), List.of(new HealthCard.Weight(today, 18.5)), null, null);
         var form = new HealthCard.DogForm("Bruno", "Indie", "indie", "MALE", today.minusYears(3), true, true, null,
-                "Brown", "Bengaluru", null, health);
+                "Brown", "Bengaluru", health);
 
         var saved = healthCards.create(owner, form);
 

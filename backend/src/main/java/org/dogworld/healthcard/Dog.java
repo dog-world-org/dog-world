@@ -160,9 +160,12 @@ class Dog extends SoftDeletable {
         this.microchip = form.microchip() == null || form.microchip().isBlank() ? null : form.microchip().strip();
         this.colour = form.colour() == null ? "" : form.colour().strip();
         this.city = form.city();
-        this.photoMediaId = form.photoMediaId();
         this.health = health;
         this.nextDueDate = nextDueDate;
+    }
+
+    void changePhoto(Long mediaId) {
+        this.photoMediaId = mediaId;
     }
 
     /** DPDP erasure: the row stays (soft delete) but nothing personal is left in it. */

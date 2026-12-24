@@ -48,6 +48,7 @@ describe('due soon', () => {
   const dog = (overrides: Partial<Dog>): Dog => ({
     id: 1,
     name: 'Bruno',
+    photoMediaId: null,
     breed: 'Indie',
     sex: 'MALE',
     birthDate: '2022-01-01',

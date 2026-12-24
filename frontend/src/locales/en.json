@@ -751,7 +751,20 @@
     "vaccine": "Vaccine",
     "givenOn": "Given",
     "nextDue": "Next due",
-    "printedFrom": "Printed from Dog World on {{date}}. Records are entered by the owner."
+    "printedFrom": "Printed from Dog World on {{date}}. Records are entered by the owner.",
+    "photo": {
+      "choose": "Choose a photo of your dog",
+      "add": "Add a photo",
+      "change": "Change photo",
+      "remove": "Remove photo",
+      "sending": "Sending…",
+      "privacy": "Only you can see this photo. We make it smaller and remove hidden data such as where it was taken.",
+      "errors": {
+        "photo.too_big": "This photo is too large. Please choose one under 5 MB.",
+        "photo.unreadable": "This file is not a photo we can use. Please choose a JPEG or PNG picture.",
+        "other": "Could not save the photo. Please try again."
+      }
+    }
   },
   "static": {
     "draft": "Draft. The final text will be published before Dog World goes live.",

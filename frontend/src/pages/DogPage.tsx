@@ -6,6 +6,7 @@ import { Link, useParams } from 'react-router'
 import { Notice, Tabs } from '../components/ui'
 import { dial, PLAIN } from '../components/styles'
 import { age, dueSoon, loadDog, type Dog } from '../data/dogs'
+import { DogPicture, PhotoControls } from './healthcard/DogPhoto'
 import DueList from './healthcard/DueList'
 import NotFoundPage from './NotFoundPage'
 
@@ -33,13 +34,7 @@ export default function DogPage() {
         {t('healthCard.back')}
       </Link>
       <header className="mb-6 flex flex-wrap items-center gap-4">
-        <span
-          className="display grid size-20 place-items-center rounded-3xl text-4xl text-ink/70"
-          style={{ background: item.photoTone }}
-          aria-hidden
-        >
-          {item.name.charAt(0)}
-        </span>
+        <DogPicture dog={item} className="size-20 shrink-0 rounded-3xl text-4xl" />
         <div className="flex-1">
           <h1 className="display text-4xl">{item.name}</h1>
           <p className="text-muted">
@@ -57,6 +52,9 @@ export default function DogPage() {
         <Link to={`/account/dogs/${item.id}/card`} className={PLAIN}>
           <Printer aria-hidden size={18} /> {t('healthCard.print')}
         </Link>
+        <div className="w-full">
+          <PhotoControls dog={item} />
+        </div>
       </header>
 
       <Tabs

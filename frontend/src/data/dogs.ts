@@ -1,4 +1,6 @@
-import { authFetch } from '../auth/session'
+import { ApiError } from '../api'
+import { authFetch, authRequest } from '../auth/session'
+import { shrinkPhoto } from './photos'
 
 /**
  * Health Card: a signed-in person's own dogs, from /api/v1/me/dogs. Only the owner can read or
@@ -28,7 +30,9 @@ export type Dog = {
   sterilised: boolean
   microchip: string | null
   colour: string
-  /** A soft colour for the picture area until photos can be uploaded. */
+  /** The photo's id, or null. It changes with every new photo, so it also names the picture's version. */
+  photoMediaId: number | null
+  /** A soft colour for the picture area when there is no photo. */
   photoTone: string
   vaccinations: Vaccination[]
   parasites: Parasite[]
@@ -63,7 +67,7 @@ function fromReply({ health, ...dog }: DogReply): Dog {
 }
 
 /** What the server stores: the basics plus the health record. */
-function toForm(dog: Omit<Dog, 'id' | 'photoTone'>) {
+function toForm(dog: Omit<Dog, 'id' | 'photoTone' | 'photoMediaId'>) {
   const {
     vaccinations,
     parasites,
@@ -192,4 +196,32 @@ export function age(
     (today.getFullYear() - birth.getFullYear()) * 12 + today.getMonth() - birth.getMonth()
   if (today.getDate() < birth.getDate()) months -= 1
   return { years: Math.floor(months / 12), months: months % 12 }
+}
+
+/** Sends a new photo for the dog, made smaller in the browser first. The server checks it again. */
+export async function uploadPhoto(dogId: number, file: File): Promise<Dog> {
+  const form = new FormData()
+  form.append('photo', await shrinkPhoto(file), 'photo.jpg')
+  const response = await authRequest(`/api/v1/me/dogs/${dogId}/photo`, {
+    method: 'POST',
+    body: form,
+  })
+  return fromReply(await readDog(response))
+}
+
+export async function removePhoto(dogId: number): Promise<Dog> {
+  return fromReply(await authFetch<DogReply>(`/api/v1/me/dogs/${dogId}/photo`, 'DELETE'))
+}
+
+/** The dog's photo as a picture file. It needs the sign-in, so an <img> cannot load it by address. */
+export async function loadPhoto(dogId: number): Promise<Blob> {
+  const response = await authRequest(`/api/v1/me/dogs/${dogId}/photo`)
+  if (!response.ok) throw new ApiError(response.status, 'photo.unknown')
+  return response.blob()
+}
+
+async function readDog(response: Response): Promise<DogReply> {
+  const body = await response.json().catch(() => undefined)
+  if (!response.ok) throw new ApiError(response.status, body?.code ?? 'unknown')
+  return body as DogReply
 }

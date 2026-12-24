@@ -21,6 +21,7 @@ import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Size;
 
 import org.dogworld.shared.ApiProblem;
+import org.dogworld.shared.Media;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -91,7 +92,6 @@ public class HealthCard {
             @Pattern(regexp = "[A-Za-z0-9 -]{0,30}") String microchip,
             @Size(max = 60) String colour,
             @Size(max = 60) String city,
-            Long photoMediaId,
             @NotNull @Valid Health health) {
     }
 
@@ -114,14 +114,16 @@ public class HealthCard {
             .build();
 
     private final DogRepository dogs;
+    private final Media media;
     private final Clock clock;
     private final int dueSoonDays;
     private final int maxDogs;
 
-    HealthCard(DogRepository dogs, Clock clock,
+    HealthCard(DogRepository dogs, Media media, Clock clock,
             @Value("${dogworld.health-card.due-soon-days:30}") int dueSoonDays,
             @Value("${dogworld.health-card.max-dogs:20}") int maxDogs) {
         this.dogs = dogs;
+        this.media = media;
         this.clock = clock;
         this.dueSoonDays = dueSoonDays;
         this.maxDogs = maxDogs;
@@ -153,7 +155,38 @@ public class HealthCard {
     }
 
     public void delete(long ownerId, long dogId) {
-        find(ownerId, dogId).markDeleted(ownerId, clock.instant());
+        Dog dog = find(ownerId, dogId);
+        media.forget(dog.getPhotoMediaId(), ownerId);
+        dog.markDeleted(ownerId, clock.instant());
+    }
+
+    /**
+     * A new photo for one of the person's own dogs. The photo is only ever set here, after the dog is found
+     * among the owner's dogs, so nobody can attach (or see) a picture through someone else's dog.
+     */
+    public DogView changePhoto(long ownerId, long dogId, byte[] upload) {
+        Dog dog = find(ownerId, dogId);
+        Long old = dog.getPhotoMediaId();
+        dog.changePhoto(media.storePhoto(upload, ownerId));
+        media.forget(old, ownerId);
+        return view(dogs.save(dog));
+    }
+
+    public DogView removePhoto(long ownerId, long dogId) {
+        Dog dog = find(ownerId, dogId);
+        media.forget(dog.getPhotoMediaId(), ownerId);
+        dog.changePhoto(null);
+        return view(dogs.save(dog));
+    }
+
+    /** The photo of one of the person's own dogs. */
+    @Transactional(readOnly = true)
+    public Media.Stored photo(long ownerId, long dogId) {
+        Long id = find(ownerId, dogId).getPhotoMediaId();
+        if (id == null) {
+            throw ApiProblem.notFound("photo.unknown", "This dog has no photo.");
+        }
+        return media.read(id);
     }
 
     /** Vaccines and treatments due within the setting's days (30), overdue ones first. */
@@ -187,7 +220,10 @@ public class HealthCard {
     /** For "delete my account": every dog of the person is blanked and marked deleted. */
     public int eraseAll(long ownerId, Instant now) {
         List<Dog> owned = dogs.findByOwnerUserIdAndKindOrderByName(ownerId, OWNED);
-        owned.forEach(dog -> dog.erase(ownerId, now));
+        owned.forEach(dog -> {
+            media.forget(dog.getPhotoMediaId(), ownerId);
+            dog.erase(ownerId, now);
+        });
         return owned.size();
     }
 

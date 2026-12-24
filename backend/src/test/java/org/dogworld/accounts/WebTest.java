@@ -73,7 +73,7 @@ class WebTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/api/v1/me/dogs", "/api/v1/me/dogs/due-soon", "/api/v1/me/saved", "/api/v1/me/export",
+    @ValueSource(strings = {"/api/v1/me/dogs", "/api/v1/me/dogs/due-soon", "/api/v1/me/dogs/1/photo", "/api/v1/me/saved", "/api/v1/me/export",
             "/api/v1/admin/places", "/api/v1/admin/articles", "/api/v1/admin/dashboard", "/api/v1/admin/settings",
             "/api/v1/admin/suggestions", "/api/v1/first-aid/poisoning/extra"})
     void privateAndAdminAddressesGet401WhenNotSignedIn(String address) throws Exception {

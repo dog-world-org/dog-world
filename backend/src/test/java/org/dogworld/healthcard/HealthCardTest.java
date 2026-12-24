@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.Clock;
@@ -19,6 +20,7 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.dogworld.shared.ApiProblem;
+import org.dogworld.shared.Media;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -30,7 +32,8 @@ class HealthCardTest {
     private static final long OWNER = 5L;
 
     private final DogRepository dogs = mock();
-    private final HealthCard cards = new HealthCard(dogs, NOW, 30, 2);
+    private final Media media = mock();
+    private final HealthCard cards = new HealthCard(dogs, media, NOW, 30, 2);
 
     @Test
     void someoneElsesDogAnswersNotFound() {
@@ -113,6 +116,13 @@ class HealthCardTest {
         assertThat(bruno.getDeletedBy()).isEqualTo(OWNER);
     }
 
+    /** One of the owner's dogs, stored and found by id 1. */
+    private Dog owned(String name) {
+        Dog dog = stored(name, HealthCard.Health.empty());
+        when(dogs.findByIdAndOwnerUserIdAndKind(1L, OWNER, "OWNED")).thenReturn(Optional.of(dog));
+        return dog;
+    }
+
     /** A dog as the service would have stored it. */
     private Dog stored(String name, HealthCard.Health health) {
         AtomicReference<Dog> saved = new AtomicReference<>();
@@ -130,8 +140,80 @@ class HealthCardTest {
         return dog;
     }
 
+    @Test
+    void aPhotoCannotBeAddedToSomeoneElsesDogAndNothingIsStored() {
+        when(dogs.findByIdAndOwnerUserIdAndKind(9L, OWNER, "OWNED")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> cards.changePhoto(OWNER, 9L, new byte[] {1, 2, 3}))
+                .isInstanceOfSatisfying(ApiProblem.class, e -> assertThat(e.code()).isEqualTo("dog.unknown"));
+        verifyNoInteractions(media);
+    }
+
+    @Test
+    void someoneElsesDogPhotoCannotBeRead() {
+        when(dogs.findByIdAndOwnerUserIdAndKind(9L, OWNER, "OWNED")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> cards.photo(OWNER, 9L))
+                .isInstanceOfSatisfying(ApiProblem.class, e -> assertThat(e.code()).isEqualTo("dog.unknown"));
+        verifyNoInteractions(media);
+    }
+
+    @Test
+    void aNewPhotoReplacesTheOldOneAndTheOldOneIsForgotten() {
+        Dog dog = owned("Bruno");
+        dog.changePhoto(40L);
+        byte[] upload = {1, 2, 3};
+        when(media.storePhoto(upload, OWNER)).thenReturn(41L);
+
+        var view = cards.changePhoto(OWNER, 1L, upload);
+
+        assertThat(view.photoMediaId()).isEqualTo(41L);
+        verify(media).forget(40L, OWNER);
+    }
+
+    @Test
+    void removingThePhotoForgetsItAndTheDogHasNone() {
+        Dog dog = owned("Bruno");
+        dog.changePhoto(40L);
+
+        var view = cards.removePhoto(OWNER, 1L);
+
+        assertThat(view.photoMediaId()).isNull();
+        verify(media).forget(40L, OWNER);
+    }
+
+    @Test
+    void aDogWithoutAPhotoAnswersNotFoundForThePhoto() {
+        owned("Bruno");
+
+        assertThatThrownBy(() -> cards.photo(OWNER, 1L))
+                .isInstanceOfSatisfying(ApiProblem.class, e -> assertThat(e.code()).isEqualTo("photo.unknown"));
+    }
+
+    @Test
+    void savingTheFormNeverChangesThePhoto() {
+        Dog dog = owned("Bruno");
+        dog.changePhoto(40L);
+
+        var view = cards.update(OWNER, 1L, form("Bruno", HealthCard.Health.empty()));
+
+        assertThat(view.photoMediaId()).isEqualTo(40L);
+    }
+
+    @Test
+    void deletingADogOrTheAccountForgetsTheDogsPhoto() {
+        Dog dog = owned("Bruno");
+        dog.changePhoto(40L);
+        when(dogs.findByOwnerUserIdAndKindOrderByName(OWNER, "OWNED")).thenReturn(List.of(dog));
+
+        cards.eraseAll(OWNER, NOW.instant());
+
+        verify(media).forget(40L, OWNER);
+        assertThat(dog.getPhotoMediaId()).isNull();
+    }
+
     private static HealthCard.DogForm form(String name, HealthCard.Health health) {
         return new HealthCard.DogForm(name, "Indie", "indie", "MALE", TODAY.minusYears(3), true, true, null, "Brown",
-                "Bengaluru", null, health);
+                "Bengaluru", health);
     }
 }
