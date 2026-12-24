@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { Clock, List, Map, MapPinned } from 'lucide-react'
+import { Clock, List, Map, MapPinned, Phone } from 'lucide-react'
+import { Link } from 'react-router'
+import { PLAIN } from '../components/styles'
 import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LoadFailed, Notice, PageHeader } from '../components/ui'
@@ -23,7 +25,17 @@ export default function FeedingSpotsPage() {
       {spots.isPending && <p role="status">{t('common.loading')}</p>}
       {spots.isError && <LoadFailed onRetry={() => spots.refetch()} />}
       {spots.data?.length === 0 && (
-        <p className="rounded-2xl bg-surface p-4 ring-1 ring-hairline">{t('spots.noneYet')}</p>
+        <div className="space-y-3 rounded-2xl bg-surface p-4 ring-1 ring-hairline">
+          <p>{t('spots.noneYet')}</p>
+          <div className="flex flex-wrap gap-2">
+            <a href="tel:1533" className={PLAIN}>
+              <Phone aria-hidden size={18} /> {t('street.call1533')}
+            </a>
+            <Link to="/street-dogs" className={PLAIN}>
+              {t('spots.yourRights')}
+            </Link>
+          </div>
+        </div>
       )}
       {Boolean(spots.data?.length) && (
         <>

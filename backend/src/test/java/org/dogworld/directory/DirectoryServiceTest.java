@@ -136,21 +136,27 @@ class DirectoryServiceTest {
     }
 
     @Test
-    void ngosNeedTheirOwnDonationPageAndJunkUpiIdsAreDropped() {
+    void givingListsDonationPagesAndRescueGroupsWithAContactButNotGroupsNobodyCanReach() {
         Map<String, Object> cupaDetails = new HashMap<>(Map.of("source_url", SOURCE,
                 "donation_url", "https://cupa.example/donate", "upi_id", "javascript:x"));
         Place cupa = place("cupa", Place.Type.RESCUE, cupaDetails);
-        Place noDonation = place("rescue", Place.Type.RESCUE, Map.of("source_url", SOURCE));
+        Place noContact = place("unreachable", Place.Type.RESCUE, Map.of("source_url", SOURCE));
+        Place rescue = place("rescue", Place.Type.RESCUE, Map.of("source_url", SOURCE));
+        ReflectionTestUtils.setField(rescue, "phones", new String[] {"+91 98450 00000"});
         Place ngo = place("ngo", Place.Type.NGO, Map.of("source_url", SOURCE, "upi_id", "dogs.help@okbank",
                 "fcra_registered", "true"));
-        when(places.findPublished(any(), eq("Bengaluru"), any())).thenReturn(List.of(cupa, noDonation, ngo));
+        when(places.findPublished(any(), eq("Bengaluru"), any())).thenReturn(List.of(cupa, noContact, rescue, ngo));
 
         var ngos = service.ngos("Bengaluru");
 
-        assertThat(ngos).extracting(DirectoryService.Ngo::slug).containsExactly("cupa", "ngo");
+        assertThat(ngos).extracting(DirectoryService.Ngo::slug).containsExactly("cupa", "ngo", "rescue");
+        var contactOnly = ngos.getLast();
+        assertThat(contactOnly.donateUrl()).isNull();
+        assertThat(contactOnly.phones()).containsExactly("+91 98450 00000");
+        assertThat(contactOnly.verified()).isFalse();
         assertThat(ngos.getFirst().upi()).isNull();
-        assertThat(ngos.getLast().upi()).isEqualTo("dogs.help@okbank");
-        assertThat(ngos.getLast().fcra()).isTrue();
+        assertThat(ngos.get(1).upi()).isEqualTo("dogs.help@okbank");
+        assertThat(ngos.get(1).fcra()).isTrue();
     }
 
     @Test

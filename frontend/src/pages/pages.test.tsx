@@ -367,6 +367,11 @@ test('feeding spots say so when the official list is not entered yet', async () 
   renderApp('/street-dogs/feeding-spots')
 
   expect(await screen.findByText(/No official feeding spots are listed yet/)).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /Call 1533/ })).toHaveAttribute('href', 'tel:1533')
+  expect(screen.getByRole('link', { name: 'Your rights as a feeder' })).toHaveAttribute(
+    'href',
+    '/street-dogs',
+  )
   expect(screen.queryByRole('button', { name: 'Map' })).not.toBeInTheDocument()
 })
 
@@ -410,5 +415,152 @@ test('an admin records a vet review from the document, and the guide is no longe
     name: 'Dr A. Rao',
     registrationNo: 'KVC-1234',
     reviewedAt: '2026-12-20',
+  })
+})
+
+test('a rescue group without a donation page is listed with its contacts and marked unchecked', async () => {
+  fakeServer({
+    ...signedOut,
+    'GET /api/v1/ngos': () =>
+      Response.json([
+        {
+          slug: 'charlies',
+          name: "Charlie's Animal Rescue Centre",
+          area: 'Yelahanka',
+          does: [],
+          about: null,
+          website: 'https://charlies.example',
+          phones: ['+91 98450 00000'],
+          whatsapp: null,
+          donateUrl: null,
+          upi: null,
+          fcra: false,
+          verified: false,
+          sourceUrl: 'https://charlies.example',
+        },
+      ]),
+  })
+  renderApp('/support')
+
+  const card = (
+    await screen.findByRole('heading', { name: "Charlie's Animal Rescue Centre" })
+  ).closest('li')!
+  expect(within(card).getByText('Not yet checked')).toBeInTheDocument()
+  expect(within(card).getByRole('link', { name: /Call \+91 98450 00000/ })).toHaveAttribute(
+    'href',
+    'tel:+919845000000',
+  )
+  expect(within(card).getByRole('link', { name: /Visit their site/ })).toHaveAttribute(
+    'href',
+    'https://charlies.example',
+  )
+  expect(within(card).queryByRole('link', { name: /Donate/ })).not.toBeInTheDocument()
+})
+
+const ADMIN_SERVER = {
+  ...SIGNED_IN,
+  'GET /api/v1/me': () => Response.json({ ...USER, role: 'ADMIN' }),
+  'GET /api/v1/admin/dashboard': () =>
+    Response.json({ uncheckedPlaces: 1, openSuggestions: 0, firstAidWaitingForVet: 0, users: 1 }),
+  'GET /api/v1/admin/places?size=100&unchecked=true&q=': () =>
+    Response.json({
+      items: [
+        {
+          id: 4,
+          type: 'HOSPITAL',
+          slug: 'cessna-domlur',
+          name: 'Cessna Lifeline',
+          area: 'Domlur',
+          city: 'Bengaluru',
+          status: 'PUBLISHED',
+          verified: false,
+          verifiedAt: null,
+          updatedAt: '2026-12-24T10:00:00Z',
+        },
+      ],
+      page: 0,
+      size: 100,
+      total: 1,
+    }),
+}
+
+test('an admin adds an approved feeding spot with its own fields', async () => {
+  const server = fakeServer({
+    ...ADMIN_SERVER,
+    'POST /api/v1/admin/places': () => Response.json({ id: 9 }, { status: 201 }),
+  })
+  renderApp('/admin')
+  fireEvent.click(await screen.findByRole('button', { name: 'Places' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Add a place' }))
+  fireEvent.change(await screen.findByLabelText('Type'), { target: { value: 'FEEDING_SPOT' } })
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ward 150 feeding point' } })
+  fireEvent.change(screen.getByLabelText('Approved by (for example GBA)'), {
+    target: { value: 'GBA' },
+  })
+  fireEvent.change(screen.getByLabelText(/^Feeding times/), { target: { value: '7 am and 7 pm' } })
+  fireEvent.change(screen.getByLabelText(/^Latitude/), { target: { value: '12.9716' } })
+  fireEvent.change(screen.getByLabelText(/^Longitude/), { target: { value: '77.5946' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+  await screen.findByRole('button', { name: 'Add a place' })
+  await waitFor(() => expect(sentBody(server, 'POST', '/api/v1/admin/places')).toBeDefined())
+  expect(sentBody(server, 'POST', '/api/v1/admin/places')).toMatchObject({
+    type: 'FEEDING_SPOT',
+    name: 'Ward 150 feeding point',
+    slug: 'ward-150-feeding-point',
+    city: 'Bengaluru',
+    latitude: 12.9716,
+    longitude: 77.5946,
+    phones: [],
+    details: { approving_body: 'GBA', times: '7 am and 7 pm', location_approx: 'false' },
+  })
+})
+
+test("correcting a place's map position keeps its other details and drops rough area", async () => {
+  const server = fakeServer({
+    ...ADMIN_SERVER,
+    'GET /api/v1/admin/places/4': () =>
+      Response.json({
+        id: 4,
+        status: 'PUBLISHED',
+        verified: false,
+        form: {
+          type: 'HOSPITAL',
+          slug: 'cessna-domlur',
+          name: 'Cessna Lifeline',
+          city: 'Bengaluru',
+          area: 'Domlur',
+          ward: null,
+          address: null,
+          latitude: 12.96,
+          longitude: 77.64,
+          phones: ['+91 76763 65365'],
+          whatsapp: null,
+          website: null,
+          hours: {},
+          is24x7: true,
+          details: {
+            location_approx: 'true',
+            source_url: 'https://cessna.example',
+            price_note: 'x',
+          },
+        },
+      }),
+    'PUT /api/v1/admin/places/4': () => Response.json({ id: 4 }),
+  })
+  renderApp('/admin')
+  fireEvent.click(await screen.findByRole('button', { name: 'Places' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+  fireEvent.change(await screen.findByLabelText(/^Latitude/), { target: { value: '12.9612' } })
+  fireEvent.click(screen.getByLabelText('The position is only the rough area'))
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+  await waitFor(() => expect(sentBody(server, 'PUT', '/api/v1/admin/places/4')).toBeDefined())
+  expect(sentBody(server, 'PUT', '/api/v1/admin/places/4')).toMatchObject({
+    latitude: 12.9612,
+    longitude: 77.64,
+    phones: ['+91 76763 65365'],
+    is24x7: true,
+    details: { location_approx: 'false', source_url: 'https://cessna.example', price_note: 'x' },
   })
 })

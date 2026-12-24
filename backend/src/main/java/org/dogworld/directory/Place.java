@@ -227,7 +227,7 @@ class Place extends SoftDeletable {
         website = blankToNull(form.website());
         hours = form.hours() == null ? Map.of() : Map.copyOf(form.hours());
         is24x7 = form.is24x7();
-        details = form.details() == null ? Map.of() : Map.copyOf(form.details());
+        details = filled(form.details());
         updatedBy = by;
     }
 
@@ -255,5 +255,19 @@ class Place extends SoftDeletable {
 
     private static String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value.strip();
+    }
+
+    /** The details the form filled in: empty boxes are left out, so they are not stored as blanks. */
+    private static Map<String, Object> filled(Map<String, Object> details) {
+        if (details == null) {
+            return Map.of();
+        }
+        Map<String, Object> kept = new java.util.LinkedHashMap<>();
+        details.forEach((key, value) -> {
+            if (value != null && !(value instanceof String text && text.isBlank())) {
+                kept.put(key, value);
+            }
+        });
+        return Map.copyOf(kept);
     }
 }

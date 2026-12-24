@@ -180,7 +180,6 @@
       "users": "Accounts",
       "usersNote": "Including disabled ones."
     },
-    "addPlace": "Add a place",
     "markChecked": "Mark checked",
     "edit": "Edit",
     "title": "Title",
@@ -241,7 +240,20 @@
     "vetName": "Vet’s name",
     "vetNumber": "Registration number (optional)",
     "reviewedOn": "Reviewed on",
-    "saveReview": "Save review"
+    "saveReview": "Save review",
+    "add": {
+      "places": "Add a place",
+      "articles": "Add a guide or page",
+      "foods": "Add a food",
+      "breeds": "Add a breed"
+    },
+    "hide": "Hide",
+    "editTitle": {
+      "places": "Edit place",
+      "articles": "Edit guide or page",
+      "foods": "Edit food",
+      "breeds": "Edit breed"
+    }
   },
   "errors": {
     "unknown": "Something went wrong. Please try again.",
@@ -636,7 +648,8 @@
     "official": "We only show spots named by the local body (GBA in Bengaluru), with the source and date. We are waiting for the official list.",
     "approvedBy": "Approved by {{body}}, {{date}}",
     "missing": "Can't find one near you? Call 1533 or ask your ward office.",
-    "noneYet": "No official feeding spots are listed yet. We add them only from the GBA list."
+    "noneYet": "No official feeding spots are listed yet. We add them only from the GBA list.",
+    "yourRights": "Your rights as a feeder"
   },
   "support": {
     "heading": "Support an NGO",
@@ -644,8 +657,9 @@
     "noMoney": "Dog World never handles money. Every button takes you to the organisation's own page.",
     "indianDonors": "Most groups can only accept money from Indian donors unless they are FCRA-registered.",
     "donate": "Donate on their site",
-    "askHow": "Call them to ask how to help.",
-    "noneYet": "No organisations listed yet."
+    "askHow": "No donation page known yet. Contact them to ask how you can help.",
+    "noneYet": "No organisations listed yet.",
+    "visit": "Visit their site"
   },
   "shop": {
     "heading": "Shop",

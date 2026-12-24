@@ -50,7 +50,8 @@ class DirectoryService {
     }
 
     record Ngo(String slug, String name, String area, List<String> does, String about, String website,
-            String donateUrl, String upi, boolean fcra, boolean verified, String sourceUrl) {
+            List<String> phones, String whatsapp, String donateUrl, String upi, boolean fcra, boolean verified,
+            String sourceUrl) {
     }
 
     private final PlaceRepository places;
@@ -113,9 +114,12 @@ class DirectoryService {
     List<Ngo> ngos(String city) {
         return cache.get("ngos:" + city, () -> places.findPublished(GIVING_TYPES, city, MOST).stream()
                 .filter(this::mayBeShown)
-                .filter(p -> p.getType() == Place.Type.NGO || webAddress(p.detail("donation_url")) != null)
+                // Rishi, 2026-12-24: until donation pages are known, list rescue groups people can contact.
+                .filter(p -> p.getType() == Place.Type.NGO || webAddress(p.detail("donation_url")) != null
+                        || !p.getPhones().isEmpty() || webAddress(p.getWebsite()) != null)
                 .map(p -> new Ngo(p.getSlug(), p.getName(), p.getArea(), p.detailList("does"), p.detail("note"),
-                        webAddress(p.getWebsite()), webAddress(p.detail("donation_url")), upi(p.detail("upi_id")),
+                        webAddress(p.getWebsite()), p.getPhones(), p.getWhatsapp(), webAddress(p.detail("donation_url")),
+                        upi(p.detail("upi_id")),
                         "true".equals(p.detail("fcra_registered")), p.isVerified(), webAddress(p.detail("source_url"))))
                 .sorted(Comparator.comparing(Ngo::name, String.CASE_INSENSITIVE_ORDER))
                 .toList());

@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { ExternalLink, HandHeart } from 'lucide-react'
+import { ExternalLink, Globe, HandHeart, Phone } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { ListStatus, Notice, PageHeader } from '../components/ui'
-import { ACCENT, PLAIN } from '../components/styles'
+import { CheckedBadge, ListStatus, Notice, PageHeader } from '../components/ui'
+import { ACCENT, dial, PLAIN } from '../components/styles'
 import { loadNgos } from '../data/support'
 
 /** Give directly to organisations that help dogs. Dog World handles no money. */
@@ -24,6 +24,9 @@ export default function SupportPage() {
             key={ngo.slug}
             className="flex flex-col rounded-2xl bg-surface p-5 ring-1 ring-hairline"
           >
+            <div className="mb-1">
+              <CheckedBadge checked={ngo.verified} />
+            </div>
             <h2 className="text-xl font-bold">{ngo.name}</h2>
             <p className="text-muted">{ngo.area}</p>
             <ul className="my-3 flex flex-wrap gap-1.5">
@@ -49,7 +52,20 @@ export default function SupportPage() {
                   {t('support.donate')} <ExternalLink aria-hidden size={16} />
                 </a>
               ) : (
-                <p className="text-sm text-muted">{t('support.askHow')}</p>
+                <>
+                  <p className="basis-full text-sm text-muted">{t('support.askHow')}</p>
+                  {ngo.phones[0] && (
+                    <a href={`tel:${dial(ngo.phones[0])}`} className={PLAIN}>
+                      <Phone aria-hidden size={16} />{' '}
+                      {t('emergency.call', { number: ngo.phones[0] })}
+                    </a>
+                  )}
+                  {ngo.website && (
+                    <a href={ngo.website} target="_blank" rel="noreferrer" className={PLAIN}>
+                      <Globe aria-hidden size={16} /> {t('support.visit')}
+                    </a>
+                  )}
+                </>
               )}
             </div>
           </li>

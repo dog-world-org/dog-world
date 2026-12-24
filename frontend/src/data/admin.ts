@@ -111,6 +111,8 @@ export const loadAdminPlaces = (uncheckedOnly: boolean, words: string) =>
   )
 export const markChecked = (id: number, checkedBy: string, method: CheckMethod) =>
   authFetch<unknown>(`/api/v1/admin/places/${id}/check`, 'POST', { checkedBy, method })
+export const changePlaceStatus = (id: number, status: 'PUBLISHED' | 'DRAFT' | 'ARCHIVED') =>
+  authFetch<unknown>(`/api/v1/admin/places/${id}/status`, 'PUT', { status })
 export const markUnchecked = (id: number) =>
   authFetch<unknown>(`/api/v1/admin/places/${id}/check`, 'DELETE')
 

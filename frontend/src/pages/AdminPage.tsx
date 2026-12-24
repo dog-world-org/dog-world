@@ -3,6 +3,7 @@ import { BadgeCheck, FileText, Inbox, LayoutDashboard, MapPin, Settings, Users }
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../auth/useAuth'
+import Editor from './admin/Editor'
 import { ErrorMessage } from '../components/form'
 import { CheckedBadge, LoadFailed } from '../components/ui'
 import {
@@ -22,6 +23,7 @@ import {
   loadUsers,
   markChecked,
   markUnchecked,
+  changePlaceStatus,
   recordVetReview,
   reviewSuggestion,
   setEnabled,
@@ -146,10 +148,32 @@ function Places() {
     markChecked(id, user?.displayName ?? 'admin', method),
   )
   const uncheck = useAdminAction(markUnchecked)
+  const status = useAdminAction(({ id, to }: { id: number; to: 'PUBLISHED' | 'DRAFT' }) =>
+    changePlaceStatus(id, to),
+  )
+  const [editing, setEditing] = useState<number | 'new' | null>(null)
   return (
     <>
-      <h2 className="mb-2 text-2xl font-bold">{t('admin.nav.places')}</h2>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-2xl font-bold">{t('admin.nav.places')}</h2>
+        <button
+          type="button"
+          onClick={() => setEditing('new')}
+          className={`${SMALL} bg-primary text-on-primary`}
+        >
+          {t('admin.add.places')}
+        </button>
+      </div>
       <p className="mb-4 text-muted">{t('admin.placesHelp')}</p>
+      {editing !== null && (
+        <div className="mb-6">
+          <Editor
+            kind="places"
+            id={editing === 'new' ? null : editing}
+            onDone={() => setEditing(null)}
+          />
+        </div>
+      )}
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <input
           type="search"
@@ -182,7 +206,7 @@ function Places() {
           </select>
         </label>
       </div>
-      <ErrorMessage error={check.error ?? uncheck.error} />
+      <ErrorMessage error={check.error ?? uncheck.error ?? status.error} />
       {places.isError && <LoadFailed onRetry={() => places.refetch()} />}
       {places.data?.items.length === 0 && <p className="text-muted">{t('admin.nothingHere')}</p>}
       <ul className="divide-y divide-hairline rounded-2xl bg-surface ring-1 ring-hairline">
@@ -215,6 +239,25 @@ function Places() {
                 {t('admin.markChecked')}
               </button>
             )}
+            <button
+              type="button"
+              onClick={() =>
+                status.mutate({
+                  id: place.id,
+                  to: place.status === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED',
+                })
+              }
+              className={`${SMALL} ring-1 ring-line`}
+            >
+              {t(place.status === 'PUBLISHED' ? 'admin.hide' : 'admin.publish')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditing(place.id)}
+              className={`${SMALL} text-primary`}
+            >
+              {t('admin.edit')}
+            </button>
             <History kind="places" id={place.id} />
           </li>
         ))}
@@ -230,6 +273,7 @@ function Content() {
   const [kind, setKind] = useState<ContentKind>('articles')
   const [words, setWords] = useState('')
   const [waitingOnly, setWaitingOnly] = useState(false)
+  const [editing, setEditing] = useState<number | 'new' | null>(null)
   const rows = useQuery({
     queryKey: ['admin', 'content', kind, words],
     queryFn: () => loadContent(kind, words),
@@ -239,7 +283,26 @@ function Content() {
   )
   return (
     <>
-      <h2 className="mb-4 text-2xl font-bold">{t('admin.nav.content')}</h2>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-2xl font-bold">{t('admin.nav.content')}</h2>
+        <button
+          type="button"
+          onClick={() => setEditing('new')}
+          className={`${SMALL} bg-primary text-on-primary`}
+        >
+          {t(`admin.add.${kind}`)}
+        </button>
+      </div>
+      {editing !== null && (
+        <div className="mb-6">
+          <Editor
+            key={`${kind}-${editing}`}
+            kind={kind}
+            id={editing === 'new' ? null : editing}
+            onDone={() => setEditing(null)}
+          />
+        </div>
+      )}
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {KINDS.map((option) => (
           <button
@@ -294,6 +357,13 @@ function Content() {
                       <span className="ml-2 text-sm text-warn-ink">{t('review.vetPending')}</span>
                     )}
                     <div className="flex flex-wrap gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setEditing(row.id)}
+                        className={`${SMALL} text-primary`}
+                      >
+                        {t('admin.edit')}
+                      </button>
                       <History kind={kind} id={row.id} />
                       {row.vetReviewPending && <VetReviewForm kind={kind} id={row.id} />}
                     </div>
