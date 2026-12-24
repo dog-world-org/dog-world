@@ -39,7 +39,11 @@ export default function PlaceSummary({ place, now, km }: { place: Place; now: Da
           {t(`directory.types.${place.type}`)}
         </span>
         <CheckedBadge checked={place.verified} />
-        {km !== undefined && <span>{t('directory.km', { km: km.toFixed(1) })}</span>}
+        {km !== undefined && (
+          <span>
+            {t(place.locationApprox ? 'directory.kmApprox' : 'directory.km', { km: km.toFixed(1) })}
+          </span>
+        )}
       </div>
       <h3 className="text-lg font-bold">
         <Link to={`/directory/${place.slug}`} className="hover:underline">

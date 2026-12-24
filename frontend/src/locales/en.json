@@ -75,7 +75,6 @@
     "loading": "Loading…",
     "show": "Show",
     "hide": "Hide",
-    "sample": "Sample content for review: not yet from the server and not checked.",
     "checked": "Checked by Dog World",
     "notChecked": "Not yet checked",
     "close": "Close",
@@ -141,7 +140,14 @@
     "thisDevice": "this device",
     "unknownDevice": "Unknown device",
     "times": "signed in {{created}}, last active {{used}}",
-    "signOutAll": "Sign out everywhere"
+    "signOutAll": "Sign out everywhere",
+    "myData": "Your data",
+    "myDataText": "Download a copy of everything Dog World keeps about you, or delete your account.",
+    "download": "Download my data",
+    "deleteAccount": "Delete my account",
+    "deleteWarning": "This removes your name, email, saved items and Health Cards. It cannot be undone.",
+    "deleteForever": "Delete my account for good",
+    "ownerCannotDelete": "An OWNER account cannot be deleted from the site. Ask another OWNER to change it in the database."
   },
   "privacy": {
     "heading": "Privacy notice",
@@ -193,7 +199,37 @@
     "changeRole": "Change role",
     "enable": "Enable",
     "disable": "Disable",
-    "delete": "Delete"
+    "delete": "Delete",
+    "actions": "Actions",
+    "checkedHow": "Checked by",
+    "confirmDelete": "Yes, delete {{name}}",
+    "homeNotice": "Notice on the home page",
+    "homeNoticeHelp": "One short line, such as a heatwave or festival warning. Leave it empty to hide it.",
+    "markUnchecked": "Mark not checked",
+    "noSuggestions": "No open suggestions. Well done.",
+    "nothingHere": "Nothing here.",
+    "placesHelp": "Call or visit, then mark the place checked. Unchecked places say \"not yet checked\" to visitors.",
+    "publish": "Publish",
+    "unpublish": "Back to review",
+    "save": "Save",
+    "saved": "Saved",
+    "searchContent": "Search by title",
+    "searchPlaces": "Search by name or area",
+    "technical": "Technical settings",
+    "technicalHelp": "Read only. Changed with the settings tool on the server; the app needs a restart.",
+    "uncheckedOnly": "Only not yet checked",
+    "kinds": {
+      "articles": "Guides and pages",
+      "foods": "Foods",
+      "breeds": "Breeds"
+    },
+    "methods": {
+      "PHONE": "phone call",
+      "VISIT": "visit",
+      "EMAIL": "email",
+      "OFFICIAL_LIST": "official list",
+      "WEBSITE": "their website"
+    }
   },
   "errors": {
     "unknown": "Something went wrong. Please try again.",
@@ -207,10 +243,28 @@
       "too_long": "Use at most 128 characters.",
       "too_common": "This password is too easy to guess. Choose another.",
       "own_name": "Do not use your name or email address in the password.",
-      "wrong_current": "The current password is wrong."
+      "wrong_current": "The current password is wrong.",
+      "wrong": "The password is not right."
     },
     "link": {
       "invalid": "This link is wrong, already used or too old."
+    },
+    "loadFailed": "We could not load this. Check your internet connection.",
+    "retry": "Try again",
+    "pageHeading": "Something went wrong on this page",
+    "pageText": "Sorry about that. Reload the page, or go to Emergency if a dog needs help now.",
+    "reload": "Reload",
+    "article": {
+      "needs_vet": "A first aid guide needs a named vet reviewer before it can be published."
+    },
+    "slug": {
+      "taken": "That web address is already used. Choose another."
+    },
+    "email": {
+      "unverified": "Please confirm your email address first."
+    },
+    "owner": {
+      "cannot_delete": "An OWNER account cannot be deleted from the site."
     }
   },
   "listing": {
@@ -372,7 +426,14 @@
     "open": "Search",
     "heading": "Search",
     "count_one": "{{count}} result for “{{words}}”",
-    "count_other": "{{count}} results for “{{words}}”"
+    "count_other": "{{count}} results for “{{words}}”",
+    "groups": {
+      "firstAid": "First aid",
+      "foods": "Is it safe?",
+      "breeds": "Breeds",
+      "guides": "Guides and help",
+      "places": "Vets, rescue and more"
+    }
   },
   "footer": {
     "label": "About Dog World",
@@ -410,7 +471,8 @@
     "reviewedBy": "Reviewed by {{name}} (reg. no. {{number}}) on {{date}}",
     "vetPending": "Vet review pending.",
     "disclaimer": "General guidance, not a diagnosis. When in doubt, call a vet.",
-    "callVet": "Call a 24x7 vet"
+    "callVet": "Call a 24x7 vet",
+    "noneYet": "Our first aid guides are waiting for a vet to check them. Until then, call a vet or a rescue helpline straight away."
   },
   "food": {
     "heading": "Is it safe?",
@@ -470,10 +532,18 @@
       "heat": "Copes with heat",
       "apartment": "Fine in a flat",
       "kg": "{{min}}–{{max}} kg",
-      "years": "{{min}}–{{max}} years"
+      "years": "{{min}}–{{max}} years",
+      "kgRange": "{{range}} kg",
+      "yearsRange": "{{range}} years",
+      "unknown": "Not known"
     },
     "adoptHeading": "Adopt, don't shop",
-    "adoptText": "Every breed is given up by someone. Ask a rescue group before you buy, and never buy from a pet shop or online seller."
+    "adoptText": "Every breed is given up by someone. Ask a rescue group before you buy, and never buy from a pet shop or online seller.",
+    "healthKind": {
+      "DISEASE": "condition",
+      "ALLERGY": "allergy",
+      "FOOD": "food"
+    }
   },
   "directory": {
     "heading": "Find a vet or rescue",
@@ -500,7 +570,6 @@
     "back": "All places",
     "hours": "Opening hours",
     "source": "Where this comes from:",
-    "report": "Report wrong information",
     "types": {
       "HOSPITAL": "Hospital",
       "CLINIC": "Clinic",
@@ -516,7 +585,11 @@
       "AMBULANCE": "Ambulances",
       "SHELTER": "Shelters",
       "HELPLINE": "Helplines"
-    }
+    },
+    "checkedOn": "Checked by Dog World on {{date}} ({{how}}).",
+    "locationApprox": "The map pin is the rough area, not the exact building. Use the address.",
+    "services": "Services",
+    "kmApprox": "about {{km}} km away"
   },
   "days": {
     "mon": "Monday",
@@ -541,7 +614,8 @@
     "intro": "Places the city has approved for feeding community dogs.",
     "official": "We only show spots named by the local body (GBA in Bengaluru), with the source and date. We are waiting for the official list.",
     "approvedBy": "Approved by {{body}}, {{date}}",
-    "missing": "Can't find one near you? Call 1533 or ask your ward office."
+    "missing": "Can't find one near you? Call 1533 or ask your ward office.",
+    "noneYet": "No official feeding spots are listed yet. We add them only from the GBA list."
   },
   "support": {
     "heading": "Support an NGO",
@@ -549,7 +623,8 @@
     "noMoney": "Dog World never handles money. Every button takes you to the organisation's own page.",
     "indianDonors": "Most groups can only accept money from Indian donors unless they are FCRA-registered.",
     "donate": "Donate on their site",
-    "askHow": "Call them to ask how to help."
+    "askHow": "Call them to ask how to help.",
+    "noneYet": "No organisations listed yet."
   },
   "shop": {
     "heading": "Shop",
@@ -563,7 +638,8 @@
       "home": "Home",
       "play": "Play"
     },
-    "buyAt": "Buy at {{partner}}"
+    "buyAt": "Buy at {{partner}}",
+    "noneYet": "No products listed yet. We only add items we have checked."
   },
   "healthCard": {
     "heading": "Health Card",
@@ -680,5 +756,29 @@
         "Every guide names the vet who reviewed it and when. A guide still waiting for review says so."
       ]
     }
+  },
+  "notFound": {
+    "heading": "We could not find that page",
+    "text": "The address may be wrong, or the page has moved. If a dog needs help now, go straight to Emergency.",
+    "emergency": "Emergency help",
+    "home": "Home",
+    "search": "Or search Dog World"
+  },
+  "report": {
+    "open": "Something wrong or out of date? Tell us",
+    "label": "What is wrong?",
+    "placeholder": "For example: this number no longer works.",
+    "send": "Send",
+    "thanks": "Thank you. We will check it.",
+    "signInFirst": "Please sign in so we can follow up.",
+    "signIn": "Sign in"
+  },
+  "review": {
+    "inReview": "Preview: this is waiting for review and is not shown on the live site yet.",
+    "inReviewShort": "In review",
+    "lastChecked": "Last checked {{date}}",
+    "reviewedBy": "Checked by {{name}} (reg. no. {{number}}) on {{date}}.",
+    "sources": "Sources",
+    "vetPending": "Vet review pending"
   }
 }

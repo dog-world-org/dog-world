@@ -1,14 +1,32 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BadgeCheck, FileText, Inbox, LayoutDashboard, MapPin, Settings, Users } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../auth/useAuth'
-import { CheckedBadge, SampleNotice } from '../components/ui'
-import { ADMIN_USERS, allowedActions, SUGGESTIONS } from '../data/admin'
-import { loadPlaces } from '../data/directory'
-import { GUIDES } from '../data/firstAid'
-import { FOODS } from '../data/foods'
-import { BREEDS } from '../data/breeds'
+import { ErrorMessage } from '../components/form'
+import { CheckedBadge, LoadFailed } from '../components/ui'
+import {
+  allowedActions,
+  changeContentStatus,
+  changeRole,
+  changeSiteSetting,
+  deleteUser,
+  loadAdminPlaces,
+  loadContent,
+  loadDashboard,
+  loadSiteSettings,
+  loadSuggestions,
+  loadTechnicalSettings,
+  loadUsers,
+  markChecked,
+  markUnchecked,
+  reviewSuggestion,
+  setEnabled,
+  type CheckMethod,
+  type ContentKind,
+  type ContentStatus,
+  type Role,
+} from '../data/admin'
 
 const SECTIONS = [
   { id: 'dashboard', icon: LayoutDashboard },
@@ -51,7 +69,6 @@ export default function AdminPage() {
         </nav>
       </aside>
       <section>
-        <SampleNotice />
         {open === 'dashboard' && <Dashboard />}
         {open === 'places' && <Places />}
         {open === 'content' && <Content />}
@@ -65,21 +82,25 @@ export default function AdminPage() {
 
 function Dashboard() {
   const { t } = useTranslation()
-  const places = useQuery({ queryKey: ['places'], queryFn: loadPlaces })
-  const unchecked = places.data?.filter((place) => !place.verified).length ?? 0
+  const stats = useQuery({ queryKey: ['admin', 'dashboard'], queryFn: loadDashboard })
+  if (stats.isError) return <LoadFailed onRetry={() => stats.refetch()} />
   const tiles = [
-    { label: t('admin.stats.unchecked'), value: unchecked, note: t('admin.stats.uncheckedNote') },
+    {
+      label: t('admin.stats.unchecked'),
+      value: stats.data?.uncheckedPlaces,
+      note: t('admin.stats.uncheckedNote'),
+    },
     {
       label: t('admin.stats.suggestions'),
-      value: SUGGESTIONS.length,
+      value: stats.data?.openSuggestions,
       note: t('admin.stats.suggestionsNote'),
     },
     {
       label: t('admin.stats.vetPending'),
-      value: GUIDES.filter((guide) => !guide.reviewer).length,
+      value: stats.data?.firstAidWaitingForVet,
       note: t('admin.stats.vetPendingNote'),
     },
-    { label: t('admin.stats.users'), value: ADMIN_USERS.length, note: t('admin.stats.usersNote') },
+    { label: t('admin.stats.users'), value: stats.data?.users, note: t('admin.stats.usersNote') },
   ]
   return (
     <>
@@ -88,7 +109,7 @@ function Dashboard() {
         {tiles.map((tile) => (
           <li key={tile.label} className="rounded-2xl bg-surface p-5 ring-1 ring-hairline">
             <p className="text-muted">{tile.label}</p>
-            <p className="display text-5xl text-primary">{tile.value}</p>
+            <p className="display text-5xl text-primary">{tile.value ?? '…'}</p>
             <p className="text-sm text-muted">{tile.note}</p>
           </li>
         ))}
@@ -97,34 +118,102 @@ function Dashboard() {
   )
 }
 
+/** Runs an admin action, then reloads everything the admin panel shows. */
+function useAdminAction<A>(action: (args: A) => Promise<unknown>) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: action,
+    onSuccess: () => client.invalidateQueries({ queryKey: ['admin'] }),
+  })
+}
+
+const METHODS: CheckMethod[] = ['PHONE', 'VISIT', 'EMAIL', 'OFFICIAL_LIST', 'WEBSITE']
+
 function Places() {
   const { t } = useTranslation()
-  const places = useQuery({ queryKey: ['places'], queryFn: loadPlaces })
+  const { user } = useAuth()
+  const [uncheckedOnly, setUncheckedOnly] = useState(true)
+  const [words, setWords] = useState('')
+  const [method, setMethod] = useState<CheckMethod>('PHONE')
+  const places = useQuery({
+    queryKey: ['admin', 'places', uncheckedOnly, words],
+    queryFn: () => loadAdminPlaces(uncheckedOnly, words),
+  })
+  const check = useAdminAction((id: number) =>
+    markChecked(id, user?.displayName ?? 'admin', method),
+  )
+  const uncheck = useAdminAction(markUnchecked)
   return (
     <>
-      <div className="mb-4 flex items-center justify-between gap-2">
-        <h2 className="text-2xl font-bold">{t('admin.nav.places')}</h2>
-        <button type="button" className={`${SMALL} bg-primary text-on-primary`}>
-          {t('admin.addPlace')}
-        </button>
+      <h2 className="mb-2 text-2xl font-bold">{t('admin.nav.places')}</h2>
+      <p className="mb-4 text-muted">{t('admin.placesHelp')}</p>
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <input
+          type="search"
+          value={words}
+          onChange={(event) => setWords(event.target.value)}
+          placeholder={t('admin.searchPlaces')}
+          aria-label={t('admin.searchPlaces')}
+          className="min-h-11 flex-1 rounded-xl border border-line bg-surface px-3"
+        />
+        <label className="inline-flex min-h-11 items-center gap-2">
+          <input
+            type="checkbox"
+            checked={uncheckedOnly}
+            onChange={(event) => setUncheckedOnly(event.target.checked)}
+          />
+          {t('admin.uncheckedOnly')}
+        </label>
+        <label className="inline-flex min-h-11 items-center gap-2">
+          {t('admin.checkedHow')}
+          <select
+            value={method}
+            onChange={(event) => setMethod(event.target.value as CheckMethod)}
+            className="min-h-11 rounded-xl border border-line bg-surface px-2"
+          >
+            {METHODS.map((option) => (
+              <option key={option} value={option}>
+                {t(`admin.methods.${option}`)}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
+      <ErrorMessage error={check.error ?? uncheck.error} />
+      {places.isError && <LoadFailed onRetry={() => places.refetch()} />}
+      {places.data?.items.length === 0 && <p className="text-muted">{t('admin.nothingHere')}</p>}
       <ul className="divide-y divide-hairline rounded-2xl bg-surface ring-1 ring-hairline">
-        {places.data?.map((place) => (
-          <li key={place.slug} className="flex flex-wrap items-center gap-3 px-4 py-3">
+        {places.data?.items.map((place) => (
+          <li key={place.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
             <div className="min-w-0 flex-1">
-              <p className="font-semibold">{place.name}</p>
+              <a href={`/directory/${place.slug}`} className="font-semibold hover:underline">
+                {place.name}
+              </a>
               <p className="text-sm text-muted">
-                {t(`directory.types.${place.type}`)}, {place.area ?? place.phones[0]}
+                {[t(`directory.types.${place.type}`, { defaultValue: place.type }), place.area]
+                  .filter(Boolean)
+                  .join(', ')}
               </p>
             </div>
             <CheckedBadge checked={place.verified} />
-            <button type="button" className={`${SMALL} ring-1 ring-line`}>
-              <BadgeCheck aria-hidden size={16} className="mr-1 inline" />
-              {t('admin.markChecked')}
-            </button>
-            <button type="button" className={`${SMALL} text-primary`}>
-              {t('admin.edit')}
-            </button>
+            {place.verified ? (
+              <button
+                type="button"
+                onClick={() => uncheck.mutate(place.id)}
+                className={`${SMALL} ring-1 ring-line`}
+              >
+                {t('admin.markUnchecked')}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => check.mutate(place.id)}
+                className={`${SMALL} bg-primary text-on-primary`}
+              >
+                <BadgeCheck aria-hidden size={16} className="mr-1 inline" />
+                {t('admin.markChecked')}
+              </button>
+            )}
           </li>
         ))}
       </ul>
@@ -132,31 +221,45 @@ function Places() {
   )
 }
 
+const KINDS: ContentKind[] = ['articles', 'foods', 'breeds']
+
 function Content() {
   const { t } = useTranslation()
-  const rows = [
-    ...GUIDES.map((guide) => ({
-      key: `g-${guide.slug}`,
-      kind: t('nav.firstAid.label'),
-      title: guide.title,
-      state: guide.reviewer ? 'PUBLISHED' : 'IN_REVIEW',
-    })),
-    ...FOODS.slice(0, 5).map((food) => ({
-      key: `f-${food.slug}`,
-      kind: t('nav.foodChecker.label'),
-      title: food.name,
-      state: 'DRAFT',
-    })),
-    ...BREEDS.slice(0, 4).map((breed) => ({
-      key: `b-${breed.slug}`,
-      kind: t('nav.breeds.label'),
-      title: breed.name,
-      state: 'DRAFT',
-    })),
-  ]
+  const [kind, setKind] = useState<ContentKind>('articles')
+  const [words, setWords] = useState('')
+  const rows = useQuery({
+    queryKey: ['admin', 'content', kind, words],
+    queryFn: () => loadContent(kind, words),
+  })
+  const change = useAdminAction(({ id, status }: { id: number; status: ContentStatus }) =>
+    changeContentStatus(kind, id, status),
+  )
   return (
     <>
       <h2 className="mb-4 text-2xl font-bold">{t('admin.nav.content')}</h2>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        {KINDS.map((option) => (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={kind === option}
+            onClick={() => setKind(option)}
+            className={`${SMALL} ${kind === option ? 'bg-primary text-on-primary' : 'ring-1 ring-line'}`}
+          >
+            {t(`admin.kinds.${option}`)}
+          </button>
+        ))}
+        <input
+          type="search"
+          value={words}
+          onChange={(event) => setWords(event.target.value)}
+          placeholder={t('admin.searchContent')}
+          aria-label={t('admin.searchContent')}
+          className="min-h-10 flex-1 rounded-xl border border-line bg-surface px-3"
+        />
+      </div>
+      <ErrorMessage error={change.error} />
+      {rows.isError && <LoadFailed onRetry={() => rows.refetch()} />}
       <div className="overflow-x-auto rounded-2xl bg-surface ring-1 ring-hairline">
         <table className="w-full text-left">
           <thead className="text-sm text-muted">
@@ -164,17 +267,44 @@ function Content() {
               <th className="px-4 py-2">{t('admin.title')}</th>
               <th className="px-4 py-2">{t('admin.kind')}</th>
               <th className="px-4 py-2">{t('admin.state')}</th>
+              <th className="px-4 py-2">
+                <span className="sr-only">{t('admin.actions')}</span>
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-hairline">
-            {rows.map((row) => (
-              <tr key={row.key}>
-                <td className="px-4 py-2 font-medium">{row.title}</td>
+            {rows.data?.items.map((row) => (
+              <tr key={row.id}>
+                <td className="px-4 py-2 font-medium">
+                  {row.title}
+                  {row.vetReviewPending && (
+                    <span className="ml-2 text-sm text-warn-ink">{t('review.vetPending')}</span>
+                  )}
+                </td>
                 <td className="px-4 py-2 text-muted">{row.kind}</td>
                 <td className="px-4 py-2">
                   <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-sm text-primary-ink">
-                    {t(`admin.states.${row.state}`)}
+                    {t(`admin.states.${row.status}`)}
                   </span>
+                </td>
+                <td className="px-4 py-2 text-right">
+                  {row.status === 'PUBLISHED' ? (
+                    <button
+                      type="button"
+                      onClick={() => change.mutate({ id: row.id, status: 'IN_REVIEW' })}
+                      className={`${SMALL} ring-1 ring-line`}
+                    >
+                      {t('admin.unpublish')}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => change.mutate({ id: row.id, status: 'PUBLISHED' })}
+                      className={`${SMALL} bg-primary text-on-primary`}
+                    >
+                      {t('admin.publish')}
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}
@@ -187,20 +317,35 @@ function Content() {
 
 function Suggestions() {
   const { t } = useTranslation()
+  const queue = useQuery({ queryKey: ['admin', 'suggestions'], queryFn: loadSuggestions })
+  const review = useAdminAction(({ id, status }: { id: number; status: 'ACCEPTED' | 'REJECTED' }) =>
+    reviewSuggestion(id, status),
+  )
   return (
     <>
       <h2 className="mb-4 text-2xl font-bold">{t('admin.nav.suggestions')}</h2>
+      <ErrorMessage error={review.error} />
+      {queue.isError && <LoadFailed onRetry={() => queue.refetch()} />}
+      {queue.data?.items.length === 0 && <p className="text-muted">{t('admin.noSuggestions')}</p>}
       <ul className="space-y-3">
-        {SUGGESTIONS.map((item) => (
+        {queue.data?.items.map(({ suggestion: item, from }) => (
           <li key={item.id} className="rounded-2xl bg-surface p-4 ring-1 ring-hairline">
-            <p className="text-sm text-muted">{item.target}</p>
+            <p className="text-sm text-muted">{item.targetLabel ?? item.targetType}</p>
             <p className="my-1">“{item.message}”</p>
-            <p className="text-sm text-muted">{t('admin.from', { name: item.from })}</p>
+            <p className="text-sm text-muted">{t('admin.from', { name: from })}</p>
             <div className="mt-3 flex gap-2">
-              <button type="button" className={`${SMALL} bg-primary text-on-primary`}>
+              <button
+                type="button"
+                onClick={() => review.mutate({ id: item.id, status: 'ACCEPTED' })}
+                className={`${SMALL} bg-primary text-on-primary`}
+              >
                 {t('admin.accept')}
               </button>
-              <button type="button" className={`${SMALL} ring-1 ring-line`}>
+              <button
+                type="button"
+                onClick={() => review.mutate({ id: item.id, status: 'REJECTED' })}
+                className={`${SMALL} ring-1 ring-line`}
+              >
                 {t('admin.reject')}
               </button>
             </div>
@@ -214,23 +359,31 @@ function Suggestions() {
 function UsersList() {
   const { t } = useTranslation()
   const { user } = useAuth()
-  const me = user?.role ?? 'USER'
+  const me: Role = user?.role ?? 'USER'
+  const people = useQuery({ queryKey: ['admin', 'users'], queryFn: loadUsers })
+  const enable = useAdminAction(({ id, on }: { id: number; on: boolean }) => setEnabled(id, on))
+  const role = useAdminAction(({ id, to }: { id: number; to: Role }) => changeRole(id, to))
+  const remove = useAdminAction(deleteUser)
+  const [confirming, setConfirming] = useState<number | null>(null)
   return (
     <>
       <h2 className="mb-1 text-2xl font-bold">{t('admin.nav.users')}</h2>
       <p className="mb-4 text-muted">
         {t(me === 'OWNER' ? 'admin.ownerRules' : 'admin.adminRules')}
       </p>
+      <ErrorMessage error={enable.error ?? role.error ?? remove.error} />
+      {people.isError && <LoadFailed onRetry={() => people.refetch()} />}
       <ul className="divide-y divide-hairline rounded-2xl bg-surface ring-1 ring-hairline">
-        {ADMIN_USERS.map((person) => {
-          const can = allowedActions(me, person)
-          // An ADMIN does not see an OWNER's email (Phase1.md, section 3).
-          const email = me === 'ADMIN' && person.role === 'OWNER' ? t('admin.hidden') : person.email
+        {people.data?.items.map((person) => {
+          const can =
+            person.id === user?.id
+              ? { disable: false, remove: false, changeRole: false }
+              : allowedActions(me, person)
           return (
             <li key={person.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{person.displayName}</p>
-                <p className="text-sm text-muted">{email}</p>
+                <p className="text-sm text-muted">{person.email ?? t('admin.hidden')}</p>
               </div>
               <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-sm font-semibold text-primary-ink">
                 {person.role}
@@ -241,20 +394,45 @@ function UsersList() {
                 </span>
               )}
               {can.changeRole && (
-                <button type="button" className={`${SMALL} ring-1 ring-line`}>
-                  {t('admin.changeRole')}
-                </button>
+                <select
+                  aria-label={t('admin.changeRole')}
+                  value={person.role}
+                  onChange={(event) =>
+                    role.mutate({ id: person.id, to: event.target.value as Role })
+                  }
+                  className="min-h-10 rounded-lg border border-line bg-surface px-2 text-sm"
+                >
+                  <option value="USER">USER</option>
+                  <option value="ADMIN">ADMIN</option>
+                </select>
               )}
               {can.disable && (
-                <button type="button" className={`${SMALL} ring-1 ring-line`}>
+                <button
+                  type="button"
+                  onClick={() => enable.mutate({ id: person.id, on: person.status === 'DISABLED' })}
+                  className={`${SMALL} ring-1 ring-line`}
+                >
                   {t(person.status === 'DISABLED' ? 'admin.enable' : 'admin.disable')}
                 </button>
               )}
-              {can.remove && (
-                <button type="button" className={`${SMALL} text-danger-ink`}>
-                  {t('admin.delete')}
-                </button>
-              )}
+              {can.remove &&
+                (confirming === person.id ? (
+                  <button
+                    type="button"
+                    onClick={() => remove.mutate(person.id)}
+                    className={`${SMALL} bg-danger text-on-danger`}
+                  >
+                    {t('admin.confirmDelete', { name: person.displayName })}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirming(person.id)}
+                    className={`${SMALL} text-danger-ink`}
+                  >
+                    {t('admin.delete')}
+                  </button>
+                ))}
             </li>
           )
         })}
@@ -265,22 +443,65 @@ function UsersList() {
 
 function SiteSettings() {
   const { t } = useTranslation()
-  const settings = [
-    ['dogworld.email.enabled', 'false'],
-    ['dogworld.signin.max-failures-per-address', '20'],
-    ['dogworld.cities', 'Bengaluru'],
-  ]
+  const site = useQuery({ queryKey: ['admin', 'site-settings'], queryFn: loadSiteSettings })
+  const technical = useQuery({ queryKey: ['admin', 'settings'], queryFn: loadTechnicalSettings })
   return (
     <>
       <h2 className="mb-4 text-2xl font-bold">{t('admin.nav.settings')}</h2>
+      {site.data && <HomeNotice start={String(site.data['home.notice']?.text ?? '')} />}
+      <h3 className="mt-8 mb-1 text-xl font-bold">{t('admin.technical')}</h3>
+      <p className="mb-3 text-sm text-muted">{t('admin.technicalHelp')}</p>
+      {technical.isError && <LoadFailed onRetry={() => technical.refetch()} />}
       <ul className="divide-y divide-hairline rounded-2xl bg-surface ring-1 ring-hairline">
-        {settings.map(([key, value]) => (
-          <li key={key} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-            <code className="text-sm">{key}</code>
-            <span className="font-semibold">{value}</span>
+        {technical.data?.map((setting) => (
+          <li
+            key={setting.key}
+            className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
+          >
+            <span className="min-w-0">
+              <code className="text-sm">{setting.key}</code>
+              {setting.description && (
+                <span className="block text-sm text-muted">{setting.description}</span>
+              )}
+            </span>
+            <span className="font-semibold break-all">{setting.value}</span>
           </li>
         ))}
       </ul>
     </>
+  )
+}
+
+/** A line shown at the top of the home page, such as "Heatwave: keep water bowls out". Empty hides it. */
+function HomeNotice({ start }: { start: string }) {
+  const { t } = useTranslation()
+  const [text, setText] = useState(start)
+  const save = useAdminAction((value: string) =>
+    changeSiteSetting('home.notice', { text: value.trim(), tone: 'info' }),
+  )
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        save.mutate(text)
+      }}
+      className="rounded-2xl bg-surface p-4 ring-1 ring-hairline"
+    >
+      <label htmlFor="home-notice" className="mb-1 block font-semibold">
+        {t('admin.homeNotice')}
+      </label>
+      <p className="mb-2 text-sm text-muted">{t('admin.homeNoticeHelp')}</p>
+      <textarea
+        id="home-notice"
+        value={text}
+        maxLength={300}
+        onChange={(event) => setText(event.target.value)}
+        className="mb-2 min-h-20 w-full rounded-xl border border-line bg-surface p-3"
+      />
+      <ErrorMessage error={save.error} />
+      <button type="submit" className={`${SMALL} bg-primary text-on-primary`}>
+        {save.isSuccess ? t('admin.saved') : t('admin.save')}
+      </button>
+    </form>
   )
 }

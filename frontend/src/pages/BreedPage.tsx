@@ -3,8 +3,10 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DogHead } from '../components/Logo'
 import { Link, useParams } from 'react-router'
-import { Notice, SampleNotice, Tabs } from '../components/ui'
-import { loadBreed } from '../data/breeds'
+import { LoadFailed, Notice, ReviewFooter, Tabs } from '../components/ui'
+import NotFoundPage from './NotFoundPage'
+import ReportProblem from '../components/ReportProblem'
+import { loadBreed, rangeText } from '../data/breeds'
 
 const TABS = ['overview', 'health', 'food', 'care', 'india'] as const
 type Tab = (typeof TABS)[number]
@@ -16,18 +18,23 @@ export default function BreedPage() {
   const breed = useQuery({ queryKey: ['breed', slug], queryFn: () => loadBreed(slug) })
 
   if (breed.isPending) return <p role="status">{t('common.loading')}</p>
-  if (!breed.data) return <p>{t('common.notFound')}</p>
+  if (breed.isError) return <LoadFailed onRetry={() => breed.refetch()} />
+  if (!breed.data) return <NotFoundPage />
   const item = breed.data
 
   const facts = [
     [t('breeds.facts.size'), t(`breeds.size.${item.size}`)],
     [
       t('breeds.facts.weight'),
-      t('breeds.facts.kg', { min: item.weightKg[0], max: item.weightKg[1] }),
+      rangeText(item.weightKg)
+        ? t('breeds.facts.kgRange', { range: rangeText(item.weightKg) })
+        : t('breeds.facts.unknown'),
     ],
     [
       t('breeds.facts.life'),
-      t('breeds.facts.years', { min: item.lifespanYears[0], max: item.lifespanYears[1] }),
+      rangeText(item.lifespanYears)
+        ? t('breeds.facts.yearsRange', { range: rangeText(item.lifespanYears) })
+        : t('breeds.facts.unknown'),
     ],
     [t('breeds.facts.energy'), t(`breeds.level.${item.energy}`)],
     [t('breeds.facts.heat'), t(`breeds.level.${item.heat}`)],
@@ -47,7 +54,6 @@ export default function BreedPage() {
       </div>
       <h1 className="display text-4xl sm:text-5xl">{item.name}</h1>
       <p className="mt-1 mb-6 text-lg text-muted">{item.tagline}</p>
-      <SampleNotice />
 
       <dl className="mb-8 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-hairline ring-1 ring-hairline sm:grid-cols-3">
         {facts.map(([term, value]) => (
@@ -69,13 +75,22 @@ export default function BreedPage() {
           <ul className="space-y-3">
             {item.health.map((entry) => (
               <li key={entry.name} className="rounded-xl bg-surface p-4 ring-1 ring-hairline">
-                <p className="font-semibold">{entry.name}</p>
+                <p className="font-semibold">
+                  {entry.name}{' '}
+                  <span className="text-sm font-normal text-muted">
+                    ({t(`breeds.healthKind.${entry.kind}`)})
+                  </span>
+                </p>
                 <p className="text-base text-muted">{entry.note}</p>
               </li>
             ))}
           </ul>
         ) : (
-          <p>{item[tab]}</p>
+          item[tab].split(/\n\s*\n/).map((paragraph) => (
+            <p key={paragraph} className="mb-3">
+              {paragraph}
+            </p>
+          ))
         )}
       </div>
 
@@ -83,6 +98,10 @@ export default function BreedPage() {
         <p className="font-semibold">{t('breeds.adoptHeading')}</p>
         <p>{t('breeds.adoptText')}</p>
       </Notice>
+      <ReviewFooter reviewer={item.reviewer} inReview={item.inReview} sources={item.sources} />
+      <div className="mt-2 text-sm">
+        <ReportProblem target="BREED" label={`${item.name} (${item.slug})`} />
+      </div>
     </article>
   )
 }

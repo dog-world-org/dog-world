@@ -1,6 +1,7 @@
 import { BadgeCheck, Info, TriangleExclamationPoint, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { Reviewer, Source } from '../api'
 import { Link } from 'react-router'
 
 /** Small building blocks shared by every page. Colours come only from index.css. */
@@ -55,16 +56,6 @@ export function Notice({
       <Icon aria-hidden size={20} className="mt-0.5 shrink-0" />
       <div className="space-y-1">{children}</div>
     </div>
-  )
-}
-
-/** Marks a page whose content is made up for the UI review and is not yet from the server. */
-export function SampleNotice() {
-  const { t } = useTranslation()
-  return (
-    <p className="mb-6 rounded-xl border border-dashed border-line px-4 py-2 text-sm text-muted">
-      {t('common.sample')}
-    </p>
   )
 }
 
@@ -166,4 +157,94 @@ export function Tile({
       </span>
     </Link>
   )
+}
+
+/**
+ * Who checked a piece of medical content, or "vet review pending", plus its sources. `inReview`
+ * marks content shown only on a development machine before a vet signed it off.
+ */
+export function ReviewFooter({
+  reviewer,
+  inReview = false,
+  sources = [],
+  lastReviewed,
+}: {
+  reviewer: Reviewer | null
+  inReview?: boolean
+  sources?: Source[]
+  lastReviewed?: string | null
+}) {
+  const { t } = useTranslation()
+  return (
+    <footer className="mt-8 space-y-2 border-t border-hairline pt-4 text-sm text-muted">
+      {inReview && (
+        <p className="rounded-xl border border-dashed border-line bg-warn-soft px-3 py-2 font-semibold text-warn-ink">
+          {t('review.inReview')}
+        </p>
+      )}
+      {reviewer ? (
+        <p>
+          {t('review.reviewedBy', {
+            name: reviewer.name,
+            number: reviewer.registrationNo ?? '–',
+            date: reviewer.reviewedAt,
+          })}
+        </p>
+      ) : (
+        <p className="font-semibold text-warn-ink">{t('review.vetPending')}</p>
+      )}
+      {lastReviewed && <p>{t('review.lastChecked', { date: lastReviewed })}</p>}
+      {sources.length > 0 && (
+        <div>
+          <p className="font-semibold">{t('review.sources')}</p>
+          <ul className="list-disc pl-5">
+            {sources.map((source) => (
+              <li key={source.url}>
+                <a
+                  href={source.url}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="underline"
+                >
+                  {source.title || source.url}
+                </a>
+                {source.date && ` (${source.date})`}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </footer>
+  )
+}
+
+/** A friendly "could not load" line with a way to try again, for any list from the server. */
+export function LoadFailed({ onRetry }: { onRetry?: () => void }) {
+  const { t } = useTranslation()
+  return (
+    <p role="alert" className="rounded-xl bg-warn-soft p-4 text-warn-ink">
+      {t('errors.loadFailed')}{' '}
+      {onRetry && (
+        <button type="button" onClick={onRetry} className="min-h-11 font-semibold underline">
+          {t('errors.retry')}
+        </button>
+      )}
+    </p>
+  )
+}
+
+/** Loading, failed (with retry) or "nothing yet" for a list read from the server. */
+export function ListStatus({
+  query,
+  empty,
+}: {
+  query: { isPending: boolean; isError: boolean; data?: unknown[]; refetch: () => unknown }
+  empty?: string
+}) {
+  const { t } = useTranslation()
+  if (query.isPending) return <p role="status">{t('common.loading')}</p>
+  if (query.isError) return <LoadFailed onRetry={() => query.refetch()} />
+  if (empty && query.data?.length === 0)
+    return <p className="rounded-2xl bg-surface p-4 text-muted ring-1 ring-hairline">{empty}</p>
+  return null
 }

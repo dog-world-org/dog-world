@@ -31,3 +31,21 @@ export async function publicPost(path: string, body?: unknown): Promise<void> {
 export async function fetchPing(): Promise<{ status: string }> {
   return readReply(await fetch('/api/v1/ping'))
 }
+
+/** GET a public address and return its JSON. */
+export async function getJson<T>(path: string): Promise<T> {
+  return readReply<T>(await fetch(path))
+}
+
+/** GET one public item: null when the server says it does not exist (404). */
+export async function getOne<T>(path: string): Promise<T | null> {
+  const response = await fetch(path)
+  if (response.status === 404) return null
+  return readReply<T>(response)
+}
+
+/** A source as every content page shows it. */
+export type Source = { url: string; title: string; date: string | null }
+
+/** Who checked a piece of medical content; null means "vet review pending". */
+export type Reviewer = { name: string; registrationNo: string | null; reviewedAt: string }

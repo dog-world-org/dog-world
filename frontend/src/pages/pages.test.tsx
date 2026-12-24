@@ -1,11 +1,12 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
 import { forget } from '../auth/session'
-import { DENIED, fakeServer, renderApp, SIGNED_IN, USER } from '../test-utils'
+import { CONTENT, dogReply } from '../test-data'
+import { DENIED, fakeServer, renderApp, sentBody, SIGNED_IN, USER } from '../test-utils'
 
 afterEach(forget)
 
-const signedOut = { 'POST /api/v1/auth/refresh': DENIED }
+const signedOut = { 'POST /api/v1/auth/refresh': DENIED, ...CONTENT }
 
 test('"More" opens every section grouped by need, and Sign in for signed-out people', async () => {
   fakeServer(signedOut)
@@ -23,7 +24,26 @@ test('"More" opens every section grouped by need, and Sign in for signed-out peo
 })
 
 test('the header search goes to the search page with grouped results', async () => {
-  fakeServer(signedOut)
+  fakeServer({
+    ...signedOut,
+    'GET /api/v1/search?q=tick': () =>
+      Response.json([
+        {
+          type: 'FIRST_AID',
+          slug: 'tick-fever',
+          title: 'Tick fever signs',
+          snippet: 'Weakness and pale gums.',
+          url: '/first-aid/tick-fever',
+        },
+        {
+          type: 'HOSPITAL',
+          slug: 'cessna-domlur',
+          title: 'Cessna',
+          snippet: null,
+          url: '/directory/cessna-domlur',
+        },
+      ]),
+  })
   renderApp('/')
   const box = (await screen.findAllByRole('searchbox', { name: 'Search Dog World' }))[0]
   fireEvent.change(box, { target: { value: 'tick' } })
@@ -34,6 +54,22 @@ test('the header search goes to the search page with grouped results', async () 
   expect(screen.getByRole('link', { name: /Tick fever signs/ })).toHaveAttribute(
     'href',
     '/first-aid/tick-fever',
+  )
+  expect(screen.getByRole('heading', { name: 'Vets, rescue and more' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Cessna' })).toHaveAttribute(
+    'href',
+    '/directory/cessna-domlur',
+  )
+})
+
+test('first aid says so when no guide has been checked yet, and points to a vet', async () => {
+  fakeServer({ ...signedOut, 'GET /api/v1/first-aid': () => Response.json([]) })
+  renderApp('/first-aid')
+
+  expect(await screen.findByText(/waiting for a vet to check them/)).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Find a 24x7 vet' })).toHaveAttribute(
+    'href',
+    '/emergency',
   )
 })
 
@@ -58,7 +94,12 @@ test('a first aid guide shows red flags, numbered steps and that vet review is p
   expect(screen.getByText('Go to a vet now if you see:')).toBeInTheDocument()
   const steps = screen.getByRole('heading', { name: 'What to do' }).closest('section')!
   expect(within(steps).getAllByRole('listitem')).toHaveLength(4)
-  expect(screen.getByText('Vet review pending.')).toBeInTheDocument()
+  expect(screen.getByText('Vet review pending')).toBeInTheDocument()
+  expect(screen.getByText(/Preview: this is waiting for review/)).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Heat guide' })).toHaveAttribute(
+    'href',
+    'https://www.example.org/heat',
+  )
 })
 
 test('the food checker says why a food is toxic and links to first aid', async () => {
@@ -86,7 +127,7 @@ test('the food list filters to toxic foods only', async () => {
     .closest('section')!
     .querySelector('ul')!
   expect(within(list).queryByText('Safe')).not.toBeInTheDocument()
-  expect(within(list).getAllByText('Toxic').length).toBeGreaterThan(5)
+  expect(within(list).getAllByText('Toxic')).toHaveLength(3)
 })
 
 test('the breed filter "Copes with heat" leaves out the Labrador and the Husky', async () => {
@@ -112,13 +153,12 @@ test('a breed page opens on Overview and switches to Health', async () => {
 test('the directory "24x7" filter keeps only places open around the clock, each marked unchecked', async () => {
   fakeServer(signedOut)
   renderApp('/directory')
-  await screen.findByText(/29 places/)
+  await screen.findByText('5 places')
   fireEvent.click(screen.getByRole('button', { name: '24x7' }))
 
   const status = screen.getByText(/places$/)
   const count = Number(status.textContent?.split(' ')[0])
-  expect(count).toBeGreaterThan(5)
-  expect(count).toBeLessThan(29)
+  expect(count).toBe(2)
   expect(screen.getAllByText('Not yet checked')).toHaveLength(count)
   expect(screen.getAllByText('Reported open 24 hours: call to confirm')).toHaveLength(count)
 })
@@ -145,7 +185,16 @@ test('Health Card needs you to sign in', async () => {
 })
 
 test('a signed-in person adds a dog to their Health Card', async () => {
-  fakeServer(SIGNED_IN)
+  const dogs: unknown[] = []
+  const server = fakeServer({
+    ...SIGNED_IN,
+    'GET /api/v1/me/dogs': () => Response.json(dogs),
+    'POST /api/v1/me/dogs': (init) => {
+      const dog = dogReply({ ...JSON.parse(init!.body as string), id: 8 })
+      dogs.push(dog)
+      return Response.json(dog, { status: 201 })
+    },
+  })
   renderApp('/account/dogs')
   fireEvent.click(await screen.findByRole('button', { name: 'Add a dog' }))
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Kaju' } })
@@ -157,25 +206,95 @@ test('a signed-in person adds a dog to their Health Card', async () => {
   const card = await screen.findByRole('link', { name: /Kaju/ })
   expect(card).toHaveTextContent('Indie')
   expect(card).toHaveTextContent('Up to date')
+  expect(sentBody(server, 'POST', '/api/v1/me/dogs')).toMatchObject({
+    name: 'Kaju',
+    breed: 'Indie',
+    birthDate: '2025-03-01',
+    health: { vaccinations: [] },
+  })
+})
+
+test('a dog can be added without a birth date', async () => {
+  const server = fakeServer({
+    ...SIGNED_IN,
+    'GET /api/v1/me/dogs': () => Response.json([]),
+    'POST /api/v1/me/dogs': (init) =>
+      Response.json(dogReply({ ...JSON.parse(init!.body as string), id: 9 }), { status: 201 }),
+  })
+  renderApp('/account/dogs')
+  fireEvent.click(await screen.findByRole('button', { name: 'Add a dog' }))
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Moti' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save dog' }))
+
+  await screen.findByRole('button', { name: 'Add a dog' })
+  expect(sentBody(server, 'POST', '/api/v1/me/dogs')).toMatchObject({
+    name: 'Moti',
+    birthDate: null,
+  })
 })
 
 test('an ADMIN sees user actions only for USERs and no OWNER email', async () => {
-  fakeServer({ ...SIGNED_IN, 'GET /api/v1/me': () => Response.json({ ...USER, role: 'ADMIN' }) })
+  fakeServer({
+    ...SIGNED_IN,
+    'GET /api/v1/me': () => Response.json({ ...USER, role: 'ADMIN' }),
+    'GET /api/v1/admin/dashboard': () =>
+      Response.json({
+        uncheckedPlaces: 25,
+        openSuggestions: 0,
+        firstAidWaitingForVet: 10,
+        users: 3,
+      }),
+    'GET /api/v1/admin/users?size=100': () =>
+      Response.json({
+        items: [
+          {
+            id: 5,
+            email: null,
+            displayName: 'Rishi',
+            role: 'OWNER',
+            status: 'ACTIVE',
+            emailVerified: true,
+          },
+          {
+            id: 1,
+            email: USER.email,
+            displayName: 'Asha',
+            role: 'ADMIN',
+            status: 'ACTIVE',
+            emailVerified: true,
+          },
+          {
+            id: 6,
+            email: 'ravi@example.org',
+            displayName: 'Ravi',
+            role: 'USER',
+            status: 'ACTIVE',
+            emailVerified: true,
+          },
+        ],
+        page: 0,
+        size: 100,
+        total: 3,
+      }),
+  })
   renderApp('/admin')
+  expect(await screen.findByText('25')).toBeInTheDocument()
   fireEvent.click(await screen.findByRole('button', { name: 'Users and roles' }))
 
-  const owner = screen.getByText('Rishi').closest('li')!
+  const owner = (await screen.findByText('Rishi')).closest('li')!
   expect(within(owner).getByText('Hidden')).toBeInTheDocument()
   expect(within(owner).queryByRole('button')).not.toBeInTheDocument()
-  const user = screen.getByText('Asha').closest('li')!
+  const me = (await screen.findByText('Asha')).closest('li')!
+  expect(within(me).queryByRole('button')).not.toBeInTheDocument()
+  const user = screen.getByText('Ravi').closest('li')!
   expect(within(user).getByRole('button', { name: 'Disable' })).toBeInTheDocument()
-  expect(within(user).queryByRole('button', { name: 'Change role' })).not.toBeInTheDocument()
+  expect(within(user).queryByRole('combobox', { name: 'Change role' })).not.toBeInTheDocument()
 })
 
 test('the directory lists places open now before closed ones', async () => {
   fakeServer(signedOut)
   renderApp('/directory')
-  await screen.findByText(/29 places/)
+  await screen.findByText('5 places')
 
   const states = screen
     .getAllByText(/^(Reported open 24 hours|Open now|Hours not known|Closed now)/)
@@ -184,4 +303,69 @@ test('the directory lists places open now before closed ones', async () => {
     )
   expect(states).toEqual([...states].sort())
   expect(states[0]).toBe(0)
+})
+
+test('an unknown address shows the not-found page with a way to Emergency', async () => {
+  fakeServer(signedOut)
+  renderApp('/no-such-page')
+
+  expect(
+    await screen.findByRole('heading', { name: 'We could not find that page' }),
+  ).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Emergency help' })).toHaveAttribute('href', '/emergency')
+})
+
+test('an unknown breed shows the not-found page, not an empty page', async () => {
+  fakeServer(signedOut)
+  renderApp('/breeds/no-such-breed')
+
+  expect(
+    await screen.findByRole('heading', { name: 'We could not find that page' }),
+  ).toBeInTheDocument()
+})
+
+test('a list that fails to load says so and offers to try again', async () => {
+  fakeServer({ ...signedOut, 'GET /api/v1/foods': () => new Response(null, { status: 500 }) })
+  renderApp('/is-it-safe')
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('We could not load this.')
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+})
+
+test('reporting a problem asks a signed-out person to sign in first', async () => {
+  fakeServer(signedOut)
+  renderApp('/directory/cessna-domlur')
+  fireEvent.click(await screen.findByRole('button', { name: /Something wrong/ }))
+
+  const ask = screen.getByText(/Please sign in so we can follow up/)
+  expect(within(ask).getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/signin')
+})
+
+test('a signed-in person reports a wrong number and the admin queue gets it', async () => {
+  const server = fakeServer({
+    ...SIGNED_IN,
+    ...CONTENT,
+    'POST /api/v1/me/suggestions': () => Response.json({ id: 1 }, { status: 201 }),
+  })
+  renderApp('/directory/cessna-domlur')
+  fireEvent.click(await screen.findByRole('button', { name: /Something wrong/ }))
+  fireEvent.change(screen.getByLabelText('What is wrong?'), {
+    target: { value: 'The second number does not work.' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+
+  expect(await screen.findByText('Thank you. We will check it.')).toBeInTheDocument()
+  expect(sentBody(server, 'POST', '/api/v1/me/suggestions')).toEqual({
+    targetType: 'PLACE',
+    targetLabel: 'Cessna Lifeline Veterinary Hospital (cessna-domlur)',
+    message: 'The second number does not work.',
+  })
+})
+
+test('feeding spots say so when the official list is not entered yet', async () => {
+  fakeServer({ ...signedOut, 'GET /api/v1/feeding-spots': () => Response.json([]) })
+  renderApp('/street-dogs/feeding-spots')
+
+  expect(await screen.findByText(/No official feeding spots are listed yet/)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Map' })).not.toBeInTheDocument()
 })

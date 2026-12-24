@@ -154,3 +154,11 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Map marker (PlaceMap). A class, not an inline style, because the security policy blocks those. */
+.dw-pin {
+  border-radius: 50%;
+  background: var(--primary);
+  border: 3px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+}

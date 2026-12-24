@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DogHead } from '../components/Logo'
 import { Link } from 'react-router'
-import { Chip, PageHeader, SampleNotice } from '../components/ui'
+import { Chip, ListStatus, PageHeader } from '../components/ui'
 import { filterBreeds, loadBreeds, type BreedFilters, type Size } from '../data/breeds'
 
 const SIZES: Size[] = ['small', 'medium', 'large']
@@ -20,7 +20,7 @@ export default function BreedsPage() {
   return (
     <>
       <PageHeader icon={PawPrint} title={t('breeds.heading')} intro={t('breeds.intro')} />
-      <SampleNotice />
+      <ListStatus query={breeds} />
       <div
         className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1"
         role="group"

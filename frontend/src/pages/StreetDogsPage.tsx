@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { BookOpen, MapPinned, Phone } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { Notice, PageHeader, SampleNotice } from '../components/ui'
+import { ListStatus, Notice, PageHeader } from '../components/ui'
 import { PRIMARY, PLAIN } from '../components/styles'
 import { loadLawGuide } from '../data/streetDogs'
 
@@ -14,7 +14,6 @@ export default function StreetDogsPage() {
   return (
     <>
       <PageHeader icon={BookOpen} title={t('street.heading')} intro={t('street.intro')} />
-      <SampleNotice />
       <Notice kind="warn" className="mb-6">
         <p>{t('street.notice')}</p>
       </Notice>
@@ -30,6 +29,7 @@ export default function StreetDogsPage() {
         </Link>
       </div>
 
+      <ListStatus query={guide} />
       <nav aria-label={t('street.contents')} className="mb-8">
         <ul className="-mx-4 flex gap-2 overflow-x-auto px-4">
           {guide.data?.map((part) => (

@@ -1,89 +1,113 @@
+import { authFetch } from '../auth/session'
+
 /**
- * Admin panel sample data (UI-first). Users come from GET /api/v1/admin/users once the page is
- * wired; content counts and suggestions need the next migrations (PENDING 3, 10, 12).
+ * The admin panel's calls, all under /api/v1/admin. Only OWNER and ADMIN get answers; the server
+ * checks every call again (AccessPolicy), the page only hides buttons.
  */
+export type Role = 'OWNER' | 'ADMIN' | 'USER'
+
+export type Page<T> = { items: T[]; page: number; size: number; total: number }
+
+export type Dashboard = {
+  uncheckedPlaces: number
+  openSuggestions: number
+  firstAidWaitingForVet: number
+  users: number
+}
+
 export type AdminUser = {
   id: number
+  /** null when an ADMIN looks at an OWNER: the server hides it. */
+  email: string | null
   displayName: string
-  email: string
-  role: 'OWNER' | 'ADMIN' | 'USER'
-  status: 'ACTIVE' | 'DISABLED'
-  joined: string
+  role: Role
+  status: 'ACTIVE' | 'DISABLED' | 'DELETED'
+  emailVerified: boolean
+}
+
+export type PlaceRow = {
+  id: number
+  type: string
+  slug: string
+  name: string
+  area: string | null
+  city: string | null
+  status: string
+  verified: boolean
+  verifiedAt: string | null
+  updatedAt: string
+}
+
+export type ContentKind = 'articles' | 'foods' | 'breeds'
+export type ContentStatus = 'DRAFT' | 'IN_REVIEW' | 'PUBLISHED' | 'ARCHIVED'
+
+export type ContentRow = {
+  id: number
+  kind: string
+  slug: string
+  title: string
+  status: ContentStatus
+  vetReviewPending: boolean
+  updatedAt: string
 }
 
 export type Suggestion = {
-  id: number
-  target: string
-  targetType: 'place' | 'article' | 'food' | 'breed'
-  message: string
+  suggestion: {
+    id: number
+    targetType: string
+    targetId: number | null
+    targetLabel: string | null
+    message: string
+    status: 'OPEN' | 'ACCEPTED' | 'REJECTED'
+    createdAt: string
+  }
   from: string
-  at: string
 }
 
-export const ADMIN_USERS: AdminUser[] = [
-  {
-    id: 1,
-    displayName: 'Rishi',
-    email: 'owner@example.org',
-    role: 'OWNER',
-    status: 'ACTIVE',
-    joined: '2026-12-13',
-  },
-  {
-    id: 2,
-    displayName: 'Sample admin',
-    email: 'admin@example.org',
-    role: 'ADMIN',
-    status: 'ACTIVE',
-    joined: '2026-12-14',
-  },
-  {
-    id: 3,
-    displayName: 'Asha',
-    email: 'asha@example.org',
-    role: 'USER',
-    status: 'ACTIVE',
-    joined: '2026-12-15',
-  },
-  {
-    id: 4,
-    displayName: 'Ravi',
-    email: 'ravi@example.org',
-    role: 'USER',
-    status: 'DISABLED',
-    joined: '2026-12-15',
-  },
-]
+export type TechnicalSetting = {
+  key: string
+  value: string
+  encrypted: boolean
+  description: string | null
+}
 
-export const SUGGESTIONS: Suggestion[] = [
-  {
-    id: 1,
-    target: 'Cessna Lifeline Veterinary Hospital',
-    targetType: 'place',
-    message: 'Their second number is not working any more.',
-    from: 'Asha',
-    at: '2026-12-15T09:12:00Z',
-  },
-  {
-    id: 2,
-    target: 'Is it safe? Jackfruit',
-    targetType: 'food',
-    message: 'Please add a note about the seeds being a choking risk.',
-    from: 'Ravi',
-    at: '2026-12-14T17:40:00Z',
-  },
-  {
-    id: 3,
-    target: 'Heatstroke',
-    targetType: 'article',
-    message: 'Could you add a picture of where to pour the water?',
-    from: 'Asha',
-    at: '2026-12-13T06:05:00Z',
-  },
-]
+export type CheckMethod = 'PHONE' | 'VISIT' | 'EMAIL' | 'OFFICIAL_LIST' | 'WEBSITE'
+
+export const loadDashboard = () => authFetch<Dashboard>('/api/v1/admin/dashboard')
+
+export const loadUsers = () => authFetch<Page<AdminUser>>('/api/v1/admin/users?size=100')
+export const setEnabled = (id: number, enabled: boolean) =>
+  authFetch<void>(`/api/v1/admin/users/${id}/enabled`, 'PUT', { enabled })
+export const changeRole = (id: number, role: Role) =>
+  authFetch<void>(`/api/v1/admin/users/${id}/role`, 'PUT', { role })
+export const deleteUser = (id: number) => authFetch<void>(`/api/v1/admin/users/${id}`, 'DELETE')
+
+export const loadAdminPlaces = (uncheckedOnly: boolean, words: string) =>
+  authFetch<Page<PlaceRow>>(
+    `/api/v1/admin/places?size=100&unchecked=${uncheckedOnly}&q=${encodeURIComponent(words)}`,
+  )
+export const markChecked = (id: number, checkedBy: string, method: CheckMethod) =>
+  authFetch<unknown>(`/api/v1/admin/places/${id}/check`, 'POST', { checkedBy, method })
+export const markUnchecked = (id: number) =>
+  authFetch<unknown>(`/api/v1/admin/places/${id}/check`, 'DELETE')
+
+export const loadContent = (kind: ContentKind, words: string) =>
+  authFetch<Page<ContentRow>>(`/api/v1/admin/${kind}?size=100&q=${encodeURIComponent(words)}`)
+export const changeContentStatus = (kind: ContentKind, id: number, status: ContentStatus) =>
+  authFetch<unknown>(`/api/v1/admin/${kind}/${id}/status`, 'PUT', { status })
+
+export const loadSuggestions = () => authFetch<Page<Suggestion>>('/api/v1/admin/suggestions')
+export const reviewSuggestion = (id: number, status: 'ACCEPTED' | 'REJECTED') =>
+  authFetch<unknown>(`/api/v1/admin/suggestions/${id}`, 'PUT', { status })
+
+export const loadTechnicalSettings = () => authFetch<TechnicalSetting[]>('/api/v1/admin/settings')
+export const loadSiteSettings = () =>
+  authFetch<Record<string, Record<string, unknown>>>('/api/v1/admin/site-settings')
+export const changeSiteSetting = (key: string, value: Record<string, unknown>) =>
+  authFetch<unknown>(`/api/v1/admin/site-settings/${encodeURIComponent(key)}`, 'PUT', { value })
 
 /** What an OWNER or ADMIN may do to another account. The server decides again on every call (AccessPolicy). */
-export function allowedActions(me: AdminUser['role'], them: AdminUser) {
+export function allowedActions(me: Role, them: Pick<AdminUser, 'role'>) {
   const touchable = me === 'OWNER' ? them.role !== 'OWNER' : me === 'ADMIN' && them.role === 'USER'
   return {
     disable: touchable,

@@ -2,10 +2,12 @@ import { useQuery } from '@tanstack/react-query'
 import { Globe, MapPin, MessageCircle, Navigation, Phone } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
-import { CheckedBadge, Notice, SampleNotice } from '../components/ui'
+import { CheckedBadge, Notice } from '../components/ui'
 import { dial, PLAIN, PRIMARY } from '../components/styles'
 import { DAY_ORDER, directions, loadPlace } from '../data/directory'
 import { OpenState } from './directory/PlaceSummary'
+import NotFoundPage from './NotFoundPage'
+import ReportProblem from '../components/ReportProblem'
 
 export default function DirectoryEntryPage() {
   const { t } = useTranslation()
@@ -13,8 +15,9 @@ export default function DirectoryEntryPage() {
   const place = useQuery({ queryKey: ['place', slug], queryFn: () => loadPlace(slug) })
 
   if (place.isPending) return <p role="status">{t('common.loading')}</p>
-  if (!place.data) return <p>{t('common.notFound')}</p>
-  const item = place.data
+  if (!place.data) return <NotFoundPage />
+  const details = place.data
+  const item = details.entry
   const hasHours = Object.keys(item.hours).length > 0
 
   return (
@@ -37,7 +40,6 @@ export default function DirectoryEntryPage() {
       <div className="mt-2 mb-6">
         <OpenState place={item} now={new Date()} />
       </div>
-      <SampleNotice />
 
       <div className="mb-6 flex flex-wrap gap-2">
         {item.phones.map((number) => (
@@ -89,7 +91,40 @@ export default function DirectoryEntryPage() {
         )}
       </section>
 
+      {details.services.length > 0 && (
+        <section aria-labelledby="services" className="mb-6">
+          <h2 id="services" className="mb-2 text-xl font-bold">
+            {t('directory.services')}
+          </h2>
+          <ul className="flex flex-wrap gap-2">
+            {details.services.map((service) => (
+              <li key={service} className="rounded-full bg-surface px-3 py-1 ring-1 ring-hairline">
+                {service}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {details.email && (
+        <p className="mb-6">
+          <a href={`mailto:${details.email}`} className="font-semibold text-primary underline">
+            {details.email}
+          </a>
+        </p>
+      )}
+
       <section className="space-y-2 border-t border-hairline pt-4 text-sm text-muted">
+        {item.verified && item.verifiedAt && (
+          <p>
+            {t('directory.checkedOn', {
+              date: new Date(item.verifiedAt).toLocaleDateString('en-IN', {
+                timeZone: 'Asia/Kolkata',
+              }),
+              how: details.verifyMethod ? t(`admin.methods.${details.verifyMethod}`) : '',
+            })}
+          </p>
+        )}
+        {item.locationApprox && <p>{t('directory.locationApprox')}</p>}
         {item.sourceUrl && (
           <p>
             {t('directory.source')}{' '}
@@ -99,9 +134,7 @@ export default function DirectoryEntryPage() {
             {item.sourceDate && ` (${item.sourceDate})`}
           </p>
         )}
-        <button type="button" className="min-h-11 font-semibold text-primary underline">
-          {t('directory.report')}
-        </button>
+        <ReportProblem target="PLACE" label={`${item.name} (${item.slug})`} />
       </section>
     </article>
   )

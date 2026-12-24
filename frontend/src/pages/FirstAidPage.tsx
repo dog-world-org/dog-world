@@ -3,8 +3,8 @@ import { ChevronRight, HeartPulse } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { Notice, PageHeader, SampleNotice } from '../components/ui'
-import { findGuides, loadGuides, type Guide } from '../data/firstAid'
+import { LoadFailed, Notice, PageHeader } from '../components/ui'
+import { findGuides, loadGuides, type GuideSummary } from '../data/firstAid'
 
 /** First aid guides: search by what you see, the urgent five first. */
 export default function FirstAidPage() {
@@ -16,7 +16,6 @@ export default function FirstAidPage() {
   return (
     <>
       <PageHeader icon={HeartPulse} title={t('firstAid.heading')} intro={t('firstAid.intro')} />
-      <SampleNotice />
       <Notice kind="danger" className="mb-6">
         <p className="font-semibold">{t('firstAid.goNow')}</p>
         <ul className="list-disc pl-5">
@@ -41,7 +40,14 @@ export default function FirstAidPage() {
         className="mb-6 min-h-12 w-full rounded-xl border border-line bg-surface px-4 text-lg"
       />
 
-      {words.trim() ? (
+      {guides.isPending && <p role="status">{t('common.loading')}</p>}
+      {guides.isError && <LoadFailed onRetry={() => guides.refetch()} />}
+      {guides.data?.length === 0 && (
+        <Notice kind="info" className="mb-6">
+          <p>{t('firstAid.noneYet')}</p>
+        </Notice>
+      )}
+      {!guides.data?.length ? null : words.trim() ? (
         <GuideList guides={found} empty={t('firstAid.noMatch')} />
       ) : (
         <div className="space-y-8">
@@ -63,7 +69,8 @@ export default function FirstAidPage() {
   )
 }
 
-function GuideList({ guides, empty }: { guides: Guide[]; empty?: string }) {
+function GuideList({ guides, empty }: { guides: GuideSummary[]; empty?: string }) {
+  const { t } = useTranslation()
   if (guides.length === 0) return <p className="text-muted">{empty}</p>
   return (
     <ul className="grid gap-3 sm:grid-cols-2">
@@ -76,6 +83,11 @@ function GuideList({ guides, empty }: { guides: Guide[]; empty?: string }) {
             <span className="flex-1">
               <span className="block text-lg font-semibold">{guide.title}</span>
               <span className="block text-muted">{guide.summary}</span>
+              {guide.inReview && (
+                <span className="mt-1 inline-block rounded-full bg-warn-soft px-2 py-0.5 text-xs font-semibold text-warn-ink">
+                  {t('review.inReviewShort')}
+                </span>
+              )}
             </span>
             <ChevronRight aria-hidden className="shrink-0 text-muted" />
           </Link>

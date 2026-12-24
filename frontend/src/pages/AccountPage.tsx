@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../auth/useAuth'
 import Devices from './account/Devices'
+import MyData from './account/MyData'
 import PasswordForm from './account/PasswordForm'
 import ProfileForm from './account/ProfileForm'
 import VerifyBanner from './account/VerifyBanner'
@@ -18,6 +19,7 @@ export default function AccountPage() {
       <ProfileForm user={user} />
       <PasswordForm />
       <Devices />
+      <MyData isOwner={user.role === 'OWNER'} />
     </div>
   )
 }

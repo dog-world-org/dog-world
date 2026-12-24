@@ -3,10 +3,11 @@ import { Phone, Printer } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
-import { Notice, SampleNotice, Tabs } from '../components/ui'
+import { Notice, Tabs } from '../components/ui'
 import { dial, PLAIN } from '../components/styles'
 import { age, dueSoon, loadDog, type Dog } from '../data/dogs'
 import DueList from './healthcard/DueList'
+import NotFoundPage from './NotFoundPage'
 
 const TABS = ['overview', 'vaccines', 'parasites', 'health', 'weight', 'vet'] as const
 type Tab = (typeof TABS)[number]
@@ -22,9 +23,9 @@ export default function DogPage() {
   const dog = useQuery({ queryKey: ['dog', id], queryFn: () => loadDog(Number(id)) })
 
   if (dog.isPending) return <p role="status">{t('common.loading')}</p>
-  if (!dog.data) return <p>{t('common.notFound')}</p>
+  if (!dog.data) return <NotFoundPage />
   const item = dog.data
-  const { years, months } = age(item.birthDate, new Date())
+  const howOld = age(item.birthDate, new Date())
 
   return (
     <>
@@ -42,16 +43,21 @@ export default function DogPage() {
         <div className="flex-1">
           <h1 className="display text-4xl">{item.name}</h1>
           <p className="text-muted">
-            {item.breed}, {t(`healthCard.sex.${item.sex}`)},{' '}
-            {t('healthCard.age', { years, months })}
-            {item.birthDateIsApprox && ` ${t('healthCard.approx')}`}
+            {[
+              item.breed,
+              item.sex && t(`healthCard.sex.${item.sex}`),
+              howOld &&
+                t('healthCard.age', howOld) +
+                  (item.birthDateIsApprox ? ` ${t('healthCard.approx')}` : ''),
+            ]
+              .filter(Boolean)
+              .join(', ')}
           </p>
         </div>
         <Link to={`/account/dogs/${item.id}/card`} className={PLAIN}>
           <Printer aria-hidden size={18} /> {t('healthCard.print')}
         </Link>
       </header>
-      <SampleNotice />
 
       <Tabs
         label={t('healthCard.tabsLabel')}

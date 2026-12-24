@@ -1,16 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { GUIDES } from '../data/firstAid'
+import { loadGuides } from '../data/firstAid'
 import { readReply } from '../api'
 import PlaceCard, { type Place } from './emergency/PlaceCard'
 
 type Emergency = { city: string; hospitals: Place[]; rescue: Place[]; helplines: Place[] }
 
 const SECTIONS = ['hospitals', 'rescue', 'helplines'] as const
-
-/** The five urgent guides, linked so they are one tap away while help is on the way. */
-const TOP_GUIDES = GUIDES.filter((guide) => guide.urgent).slice(0, 5)
 
 /** Open to everyone. All contacts come from the database; the warning on top needs no server. */
 export default function EmergencyPage() {
@@ -20,6 +17,9 @@ export default function EmergencyPage() {
     queryFn: async () => readReply<Emergency>(await fetch('/api/v1/emergency')),
     retry: 1,
   })
+  // The five urgent guides, one tap away while help is on the way. Only vet-checked guides are shown.
+  const guides = useQuery({ queryKey: ['guides'], queryFn: loadGuides, retry: 1 })
+  const topGuides = (guides.data ?? []).filter((guide) => guide.urgent).slice(0, 5)
   const firstSection = SECTIONS.find((section) => contacts.data?.[section].length)
 
   return (
@@ -39,23 +39,28 @@ export default function EmergencyPage() {
           </a>
         ))}
       </nav>
-      <section aria-labelledby="while" className="rounded-2xl bg-surface p-4 ring-1 ring-hairline">
-        <h2 id="while" className="mb-2 font-bold">
-          {t('emergency.whileYouWait')}
-        </h2>
-        <ul className="flex flex-wrap gap-2">
-          {TOP_GUIDES.map((guide) => (
-            <li key={guide.slug}>
-              <Link
-                to={`/first-aid/${guide.slug}`}
-                className="inline-flex min-h-11 items-center rounded-xl px-3 font-semibold text-primary ring-1 ring-line"
-              >
-                {guide.title}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {topGuides.length > 0 && (
+        <section
+          aria-labelledby="while"
+          className="rounded-2xl bg-surface p-4 ring-1 ring-hairline"
+        >
+          <h2 id="while" className="mb-2 font-bold">
+            {t('emergency.whileYouWait')}
+          </h2>
+          <ul className="flex flex-wrap gap-2">
+            {topGuides.map((guide) => (
+              <li key={guide.slug}>
+                <Link
+                  to={`/first-aid/${guide.slug}`}
+                  className="inline-flex min-h-11 items-center rounded-xl px-3 font-semibold text-primary ring-1 ring-line"
+                >
+                  {guide.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {contacts.isPending && <p role="status">{t('emergency.loading')}</p>}
       {contacts.isError && <p role="alert">{t('emergency.failed')}</p>}
       {contacts.data &&

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ExternalLink, ShoppingBag } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Chip, Notice, PageHeader, SampleNotice } from '../components/ui'
+import { Chip, ListStatus, Notice, PageHeader } from '../components/ui'
 import { PLAIN } from '../components/styles'
 import { CATEGORIES, loadShop, type ShopCategory } from '../data/shop'
 
@@ -16,7 +16,6 @@ export default function ShopPage() {
   return (
     <>
       <PageHeader icon={ShoppingBag} title={t('shop.heading')} intro={t('shop.intro')} />
-      <SampleNotice />
       <Notice kind="info" className="mb-6">
         <p>{t('shop.disclosure')}</p>
       </Notice>
@@ -35,6 +34,7 @@ export default function ShopPage() {
           </Chip>
         ))}
       </div>
+      <ListStatus query={links} empty={t('shop.noneYet')} />
       <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((link) => (
           <li

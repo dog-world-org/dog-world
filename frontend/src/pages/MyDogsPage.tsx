@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Checkbox, Field } from '../components/form'
-import { PageHeader, SampleNotice } from '../components/ui'
+import { PageHeader } from '../components/ui'
 import { ACCENT, PLAIN } from '../components/styles'
 import { addDog, age, dueSoon, loadDogs, type Dog } from '../data/dogs'
 import DueList from './healthcard/DueList'
@@ -20,7 +20,6 @@ export default function MyDogsPage() {
   return (
     <>
       <PageHeader icon={IdCard} title={t('healthCard.heading')} intro={t('healthCard.intro')} />
-      <SampleNotice />
 
       {due.length > 0 && (
         <section
@@ -55,7 +54,7 @@ export default function MyDogsPage() {
 
 function DogCardLink({ dog, today }: { dog: Dog; today: Date }) {
   const { t } = useTranslation()
-  const { years, months } = age(dog.birthDate, today)
+  const howOld = age(dog.birthDate, today)
   const due = dueSoon([dog], today, 14).length
   return (
     <li>
@@ -73,7 +72,7 @@ function DogCardLink({ dog, today }: { dog: Dog; today: Date }) {
         <span className="min-w-0 flex-1">
           <span className="block text-xl font-bold">{dog.name}</span>
           <span className="block text-muted">
-            {dog.breed}, {t('healthCard.age', { years, months })}
+            {[dog.breed, howOld && t('healthCard.age', howOld)].filter(Boolean).join(', ')}
           </span>
           {due > 0 ? (
             <span className="mt-1 inline-block rounded-full bg-warn-soft px-2.5 py-0.5 text-sm font-semibold text-warn-ink">
@@ -157,7 +156,6 @@ function AddDogForm({ onDone }: { onDone: () => void }) {
         type="date"
         value={birthDate}
         onChange={(event) => setBirthDate(event.target.value)}
-        required
       />
       <Checkbox checked={sterilised} onChange={(event) => setSterilised(event.target.checked)}>
         {t('healthCard.fields.sterilised')}

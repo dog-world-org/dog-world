@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { ExternalLink, HandHeart } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Notice, PageHeader, SampleNotice } from '../components/ui'
+import { ListStatus, Notice, PageHeader } from '../components/ui'
 import { ACCENT, PLAIN } from '../components/styles'
 import { loadNgos } from '../data/support'
 
@@ -13,11 +13,11 @@ export default function SupportPage() {
   return (
     <>
       <PageHeader icon={HandHeart} title={t('support.heading')} intro={t('support.intro')} />
-      <SampleNotice />
       <Notice kind="info" className="mb-6">
         <p className="font-semibold">{t('support.noMoney')}</p>
         <p>{t('support.indianDonors')}</p>
       </Notice>
+      <ListStatus query={ngos} empty={t('support.noneYet')} />
       <ul className="grid gap-4 md:grid-cols-2">
         {ngos.data?.map((ngo, index) => (
           <li

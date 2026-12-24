@@ -1,9 +1,9 @@
-import places from './sample/places.json'
+import { getJson, getOne } from '../api'
 
 /**
- * Vets, rescue groups, ambulances and helplines for the directory.
- * UI-first: the list is the Bengaluru data already in V1__initial.sql, read from a file, until
- * GET /api/v1/directory exists (Phase1.md PENDING 13). Coordinates are rough area centres.
+ * Vets, rescue groups, ambulances and helplines from GET /api/v1/directory. A place is listed when
+ * someone checked it or when it names its source (then it says "not yet checked"). Many locations
+ * are still rough area centres (`locationApprox`).
  */
 export type PlaceType = 'HOSPITAL' | 'CLINIC' | 'RESCUE' | 'AMBULANCE' | 'SHELTER' | 'HELPLINE'
 
@@ -27,16 +27,29 @@ export type Place = {
   verifiedAt: string | null
   sourceUrl: string | null
   sourceDate: string | null
+  locationApprox: boolean
+}
+
+/** One entry with the extra details its own page shows. */
+export type PlaceDetails = {
+  entry: Place
+  city: string | null
+  ward: string | null
+  email: string | null
+  services: string[]
+  verifiedBy: string | null
+  verifyMethod: string | null
 }
 
 export const PLACE_TYPES: PlaceType[] = ['HOSPITAL', 'RESCUE', 'AMBULANCE', 'HELPLINE']
 
+/** Every listed place in the city; the page filters and sorts them without asking again. */
 export async function loadPlaces(): Promise<Place[]> {
-  return places as Place[]
+  return getJson('/api/v1/directory')
 }
 
-export async function loadPlace(slug: string): Promise<Place | undefined> {
-  return (places as Place[]).find((place) => place.slug === slug)
+export async function loadPlace(slug: string): Promise<PlaceDetails | null> {
+  return getOne(`/api/v1/directory/${encodeURIComponent(slug)}`)
 }
 
 type Day = 'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat'
@@ -88,8 +101,9 @@ export function distanceKm(from: { lat: number; lng: number }, to: { lat: number
 
 /** A Google Maps link: by coordinates when known, otherwise by name and address. */
 export function directions(place: Place) {
+  // A rough area centre would send someone to the wrong street, so use the name and address then.
   const where =
-    place.latitude !== null && place.longitude !== null
+    place.latitude !== null && place.longitude !== null && !place.locationApprox
       ? `${place.latitude},${place.longitude}`
       : [place.name, place.address, place.area].filter(Boolean).join(', ')
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where)}`

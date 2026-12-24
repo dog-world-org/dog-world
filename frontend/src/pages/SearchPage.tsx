@@ -2,9 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import SearchBox from '../components/SearchBox'
-import { search } from '../data/search'
-import VerdictBadge from './food/Verdict'
-import type { Verdict } from '../data/foods'
+import { LoadFailed } from '../components/ui'
+import { groupResults, search } from '../data/search'
 
 /** Results grouped by kind: first aid first, because a worried person may be searching. */
 export default function SearchPage() {
@@ -16,10 +15,8 @@ export default function SearchPage() {
     queryFn: () => search(words),
     enabled: Boolean(words),
   })
-  const data = results.data
-  const total = data
-    ? data.firstAid.length + data.foods.length + data.breeds.length + data.places.length
-    : 0
+  const groups = results.data ? groupResults(results.data) : null
+  const order = ['firstAid', 'foods', 'breeds', 'guides', 'places'] as const
 
   return (
     <>
@@ -27,56 +24,34 @@ export default function SearchPage() {
       <div className="mb-6">
         <SearchBox key={words} start={words} />
       </div>
-      {words && data && (
+      {words && results.isPending && <p role="status">{t('common.loading')}</p>}
+      {results.isError && <LoadFailed onRetry={() => results.refetch()} />}
+      {words && results.data && (
         <p role="status" className="mb-4 text-muted">
-          {t('search.count', { count: total, words })}
+          {t('search.count', { count: results.data.length, words })}
         </p>
       )}
-      {data && (
+      {groups && (
         <div className="space-y-8">
-          <Group
-            title={t('nav.firstAid.label')}
-            items={data.firstAid.map((item) => ({
-              key: item.slug,
-              to: `/first-aid/${item.slug}`,
-              title: item.title,
-              about: item.summary,
-            }))}
-          />
-          <Group
-            title={t('nav.foodChecker.label')}
-            items={data.foods.map((item) => ({
-              key: item.slug,
-              to: `/is-it-safe`,
-              title: item.name,
-              badge: item.verdict as Verdict,
-            }))}
-          />
-          <Group
-            title={t('nav.breeds.label')}
-            items={data.breeds.map((item) => ({
-              key: item.slug,
-              to: `/breeds/${item.slug}`,
-              title: item.name,
-              about: item.tagline,
-            }))}
-          />
-          <Group
-            title={t('nav.directory.label')}
-            items={data.places.map((item) => ({
-              key: item.slug,
-              to: `/directory/${item.slug}`,
-              title: item.name,
-              about: item.area ?? '',
-            }))}
-          />
+          {order.map((name) => (
+            <Group
+              key={name}
+              title={t(`search.groups.${name}`)}
+              items={groups[name].map((item) => ({
+                key: `${item.type}-${item.slug}`,
+                to: item.url,
+                title: item.title,
+                about: item.snippet ?? undefined,
+              }))}
+            />
+          ))}
         </div>
       )}
     </>
   )
 }
 
-type Item = { key: string; to: string; title: string; about?: string; badge?: Verdict }
+type Item = { key: string; to: string; title: string; about?: string }
 
 function Group({ title, items }: { title: string; items: Item[] }) {
   if (items.length === 0) return null
@@ -92,9 +67,10 @@ function Group({ title, items }: { title: string; items: Item[] }) {
             >
               <span>
                 <span className="block font-semibold">{item.title}</span>
-                {item.about && <span className="block text-sm text-muted">{item.about}</span>}
+                {item.about && (
+                  <span className="line-clamp-2 block text-sm text-muted">{item.about}</span>
+                )}
               </span>
-              {item.badge && <VerdictBadge verdict={item.badge} />}
             </Link>
           </li>
         ))}

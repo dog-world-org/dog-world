@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { List, Map, Stethoscope } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Chip, PageHeader, SampleNotice } from '../components/ui'
+import { Chip, ListStatus, PageHeader } from '../components/ui'
 import {
   distanceKm,
   loadPlaces,
@@ -67,7 +67,6 @@ export default function DirectoryPage() {
   return (
     <>
       <PageHeader icon={Stethoscope} title={t('directory.heading')} intro={t('directory.intro')} />
-      <SampleNotice />
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <div
@@ -129,9 +128,12 @@ export default function DirectoryPage() {
         ))}
       </div>
 
-      <p role="status" className="mb-3 text-sm text-muted">
-        {t('directory.count', { count: shown.length })}
-      </p>
+      <ListStatus query={places} />
+      {places.data && (
+        <p role="status" className="mb-3 text-sm text-muted">
+          {t('directory.count', { count: shown.length })}
+        </p>
+      )}
 
       {view === 'map' ? (
         <Suspense fallback={<p role="status">{t('common.loading')}</p>}>

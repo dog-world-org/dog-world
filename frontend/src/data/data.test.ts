@@ -1,10 +1,13 @@
 import { describe, expect, test } from 'vitest'
 import { allowedActions, type AdminUser } from './admin'
-import { BREEDS, filterBreeds } from './breeds'
+import { filterBreeds } from './breeds'
 import { distanceKm, openNow } from './directory'
 import { age, dueSoon, type Dog } from './dogs'
-import { findGuides, GUIDES } from './firstAid'
-import { findFoods, FOODS } from './foods'
+import { findGuides } from './firstAid'
+import { findFoods } from './foods'
+import { BREEDS, breedSummary, FOODS, GUIDES } from '../test-data'
+import { groupResults } from './search'
+import { rangeText } from './breeds'
 
 // 10:00 on a Monday in Bengaluru is 04:30 UTC.
 const MONDAY_10AM_IST = new Date('2026-12-14T04:30:00Z')
@@ -108,6 +111,10 @@ describe('due soon', () => {
     expect(age('2022-12-20', today)).toEqual({ years: 3, months: 11 })
     expect(age('2022-12-15', today)).toEqual({ years: 4, months: 0 })
   })
+
+  test('age is unknown when the birth date is not known', () => {
+    expect(age(null, today)).toBeNull()
+  })
 })
 
 describe('food search', () => {
@@ -119,11 +126,6 @@ describe('food search', () => {
     expect(findFoods(FOODS, 'ice')).toEqual([])
     expect(findFoods(FOODS, 'ric').map((food) => food.slug)).toContain('rice')
   })
-
-  test('every toxic food links to the poisoning guide', () => {
-    for (const food of FOODS.filter((one) => one.verdict === 'TOXIC'))
-      expect(food.guide).toBe('poisoning')
-  })
 })
 
 test('first aid search needs every word to match', () => {
@@ -131,12 +133,50 @@ test('first aid search needs every word to match', () => {
   expect(findGuides(GUIDES, 'chocolate bone')).toEqual([])
 })
 
-test('breed filters combine, and Indian breeds come first', () => {
-  const coolFlat = filterBreeds(BREEDS, { heat: true, apartment: true })
-  expect(coolFlat.map((breed) => breed.slug)).toEqual(['indie'])
-  const all = filterBreeds(BREEDS, {})
-  const firstForeign = all.findIndex((breed) => !breed.indian)
-  expect(all.slice(firstForeign).every((breed) => !breed.indian)).toBe(true)
+test('breed filters combine and keep the server order', () => {
+  const list = BREEDS.map(breedSummary)
+  expect(filterBreeds(list, { heat: true, apartment: true }).map((breed) => breed.slug)).toEqual([
+    'indie',
+  ])
+  expect(filterBreeds(list, { size: 'large' }).map((breed) => breed.slug)).toEqual([
+    'labrador',
+    'husky',
+  ])
+  expect(filterBreeds(list, {}).map((breed) => breed.slug)).toEqual(list.map((breed) => breed.slug))
+})
+
+describe('breed ranges', () => {
+  test('shows one number when both ends are the same, and nothing when unknown', () => {
+    expect(rangeText({ min: 15, max: 30 })).toBe('15–30')
+    expect(rangeText({ min: 12, max: 12 })).toBe('12')
+    expect(rangeText(null)).toBeNull()
+  })
+})
+
+test('search results are grouped as the page shows them, first aid apart from guides', () => {
+  const groups = groupResults([
+    {
+      type: 'FIRST_AID',
+      slug: 'poisoning',
+      title: 'Poisoning',
+      snippet: null,
+      url: '/first-aid/poisoning',
+    },
+    {
+      type: 'LAW_GUIDE',
+      slug: 'feeding',
+      title: 'Feeding',
+      snippet: null,
+      url: '/street-dogs#feeding',
+    },
+    { type: 'HOSPITAL', slug: 'cessna', title: 'Cessna', snippet: null, url: '/directory/cessna' },
+    { type: 'FOOD', slug: 'grapes', title: 'Grapes', snippet: null, url: '/is-it-safe?q=Grapes' },
+  ])
+  expect(groups.firstAid.map((one) => one.slug)).toEqual(['poisoning'])
+  expect(groups.guides.map((one) => one.slug)).toEqual(['feeding'])
+  expect(groups.places.map((one) => one.slug)).toEqual(['cessna'])
+  expect(groups.foods.map((one) => one.slug)).toEqual(['grapes'])
+  expect(groups.breeds).toEqual([])
 })
 
 describe('who may manage whom (the screen hides what the server refuses)', () => {
@@ -146,7 +186,7 @@ describe('who may manage whom (the screen hides what the server refuses)', () =>
     email: 'x@example.org',
     role,
     status: 'ACTIVE',
-    joined: '',
+    emailVerified: true,
   })
 
   test('an ADMIN can manage a USER but not change roles', () => {
@@ -177,8 +217,4 @@ describe('who may manage whom (the screen hides what the server refuses)', () =>
       changeRole: false,
     })
   })
-})
-
-test('the Indie leads the breed list', () => {
-  expect(filterBreeds(BREEDS, {})[0].slug).toBe('indie')
 })

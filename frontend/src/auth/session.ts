@@ -45,6 +45,11 @@ export function forget() {
   clearTimeout(timer)
 }
 
+/** After the account was deleted: the server has already ended every sign-in. */
+export function accountDeleted() {
+  ended()
+}
+
 function ended() {
   forget()
   notify('signedOut')

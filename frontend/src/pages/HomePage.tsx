@@ -6,10 +6,11 @@ import { Link } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import { DogHead } from '../components/Logo'
 import SearchBox from '../components/SearchBox'
-import { Tile } from '../components/ui'
+import { Notice, Tile } from '../components/ui'
 import { ACCENT, PLAIN } from '../components/styles'
 import { loadBreed } from '../data/breeds'
 import { dueSoon, loadDogs } from '../data/dogs'
+import { usePublicSettings } from '../data/settings'
 import { loadNgos } from '../data/support'
 import { ROLE_IDS, ROLES, saveRole, savedRole, section, type Role } from '../nav'
 import DueList from './healthcard/DueList'
@@ -18,6 +19,7 @@ import QuickFoodCheck from './food/QuickFoodCheck'
 export default function HomePage() {
   const { t } = useTranslation()
   const [role, setRole] = useState<Role>(savedRole)
+  const notice = usePublicSettings().data?.homeNotice
 
   const pick = (next: Role) => {
     setRole(next)
@@ -26,6 +28,11 @@ export default function HomePage() {
 
   return (
     <div className="space-y-10">
+      {notice?.text && (
+        <Notice kind={notice.tone === 'warn' ? 'warn' : 'info'}>
+          <p>{notice.text}</p>
+        </Notice>
+      )}
       <section className="relative overflow-hidden rounded-3xl bg-primary-deep px-5 pt-8 pb-6 text-on-primary-deep sm:px-10 sm:pt-12 sm:pb-10">
         <Paws />
         <h1 className="display relative max-w-2xl text-5xl leading-[0.95] sm:text-7xl">

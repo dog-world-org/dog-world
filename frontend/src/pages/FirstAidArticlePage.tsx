@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
-import { Ban, CircleCheck, Clock, Phone, TriangleExclamationPoint } from 'lucide-react'
+import { Ban, CircleCheck, Clock, Phone } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
-import { Notice, SampleNotice } from '../components/ui'
+import { LoadFailed, Notice, ReviewFooter } from '../components/ui'
 import { loadGuide } from '../data/firstAid'
+import NotFoundPage from './NotFoundPage'
+import ReportProblem from '../components/ReportProblem'
 
 /** One first aid guide: red flags first, then the steps in order, then what not to do. */
 export default function FirstAidArticlePage() {
@@ -12,7 +14,8 @@ export default function FirstAidArticlePage() {
   const guide = useQuery({ queryKey: ['guide', slug], queryFn: () => loadGuide(slug) })
 
   if (guide.isPending) return <p role="status">{t('common.loading')}</p>
-  if (!guide.data) return <p>{t('common.notFound')}</p>
+  if (guide.isError) return <LoadFailed onRetry={() => guide.refetch()} />
+  if (!guide.data) return <NotFoundPage />
   const item = guide.data
 
   return (
@@ -22,7 +25,6 @@ export default function FirstAidArticlePage() {
       </Link>
       <h1 className="display text-4xl">{item.title}</h1>
       <p className="mt-2 mb-6 text-lg text-muted">{item.summary}</p>
-      <SampleNotice />
 
       <Notice kind="danger" className="mb-8">
         <p className="font-semibold">{t('firstAid.redFlags')}</p>
@@ -70,22 +72,16 @@ export default function FirstAidArticlePage() {
         <p>{item.canWait}</p>
       </section>
 
-      <footer className="border-t border-hairline pt-4 text-sm text-muted">
-        {item.reviewer && item.reviewedAt ? (
-          <p>
-            {t('firstAid.reviewedBy', {
-              name: item.reviewer.name,
-              number: item.reviewer.registrationNo,
-              date: item.reviewedAt,
-            })}
-          </p>
-        ) : (
-          <p className="flex items-center gap-2 text-warn-ink">
-            <TriangleExclamationPoint aria-hidden size={16} /> {t('firstAid.vetPending')}
-          </p>
-        )}
-        <p className="mt-1">{t('firstAid.disclaimer')}</p>
-      </footer>
+      <ReviewFooter
+        reviewer={item.reviewer}
+        inReview={item.inReview}
+        sources={item.sources}
+        lastReviewed={item.lastReviewed}
+      />
+      <p className="mt-2 text-sm text-muted">{t('firstAid.disclaimer')}</p>
+      <div className="mt-2 text-sm">
+        <ReportProblem target="ARTICLE" label={`${item.title} (${item.slug})`} />
+      </div>
 
       {/* On a phone the way to a vet stays in reach of the thumb. */}
       <div className="no-print fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 border-t border-hairline bg-surface p-2 sm:hidden">

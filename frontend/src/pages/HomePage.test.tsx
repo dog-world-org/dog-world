@@ -1,12 +1,13 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { forget } from '../auth/session'
+import { CONTENT, daysFromToday, dogReply } from '../test-data'
 import { DENIED, fakeServer, renderApp, SIGNED_IN } from '../test-utils'
 
 beforeEach(() => localStorage.clear())
 afterEach(forget)
 
-const signedOut = { 'POST /api/v1/auth/refresh': DENIED }
+const signedOut = { 'POST /api/v1/auth/refresh': DENIED, ...CONTENT }
 
 const hub = () => screen.getByRole('heading', { level: 2, name: /^For / }).closest('section')!
 
@@ -83,10 +84,36 @@ test('signed out, the home page invites you to start a Health Card', async () =>
 })
 
 test('signed in, the home page lists what is due for your dogs instead', async () => {
-  fakeServer(SIGNED_IN)
+  const bruno = dogReply({
+    health: {
+      ...dogReply().health,
+      vaccinations: [
+        { name: 'Vaccine (DHPPi+L)', givenOn: '2025-12-30', nextDue: daysFromToday(5), vet: null },
+      ],
+    },
+  })
+  fakeServer({ ...SIGNED_IN, ...CONTENT, 'GET /api/v1/me/dogs': () => Response.json([bruno]) })
   renderApp('/')
 
   const due = await screen.findByRole('heading', { name: 'Due soon' })
   expect(within(due.closest('section')!).getByText(/Bruno: Vaccine/)).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Start a Health Card' })).not.toBeInTheDocument()
+})
+
+test('the home page shows the notice an admin set, and nothing when it is empty', async () => {
+  fakeServer({
+    ...signedOut,
+    'GET /api/v1/settings/public': () =>
+      Response.json({
+        cities: ['Bengaluru'],
+        defaultCity: 'Bengaluru',
+        mapTileUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        mapAttribution: 'OpenStreetMap',
+        homeNotice: { text: 'Heatwave: keep water bowls out.', tone: 'warn' },
+        grievanceOfficer: null,
+      }),
+  })
+  renderApp('/')
+
+  expect(await screen.findByText('Heatwave: keep water bowls out.')).toBeInTheDocument()
 })

@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router'
 import Logo from '../components/Logo'
 import { PRIMARY } from '../components/styles'
 import { loadDog } from '../data/dogs'
+import NotFoundPage from './NotFoundPage'
 
 const date = (value: string) =>
   new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium' }).format(new Date(value))
@@ -15,7 +16,7 @@ export default function DogCardPage() {
   const { id = '' } = useParams()
   const dog = useQuery({ queryKey: ['dog', id], queryFn: () => loadDog(Number(id)) })
   if (dog.isPending) return <p role="status">{t('common.loading')}</p>
-  if (!dog.data) return <p>{t('common.notFound')}</p>
+  if (!dog.data) return <NotFoundPage />
   const item = dog.data
 
   return (
@@ -37,9 +38,15 @@ export default function DogCardPage() {
             <p className="text-sm text-muted">{t('healthCard.heading')}</p>
             <h1 className="display text-4xl">{item.name}</h1>
             <p>
-              {item.breed}, {t(`healthCard.sex.${item.sex}`)},{' '}
-              {t('healthCard.born', { date: date(item.birthDate) })}
-              {item.birthDateIsApprox && ` ${t('healthCard.approx')}`}
+              {[
+                item.breed,
+                item.sex && t(`healthCard.sex.${item.sex}`),
+                item.birthDate &&
+                  t('healthCard.born', { date: date(item.birthDate) }) +
+                    (item.birthDateIsApprox ? ` ${t('healthCard.approx')}` : ''),
+              ]
+                .filter(Boolean)
+                .join(', ')}
             </p>
           </div>
           <Logo size={48} />

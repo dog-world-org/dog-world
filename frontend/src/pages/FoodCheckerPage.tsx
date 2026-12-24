@@ -3,7 +3,7 @@ import { Salad } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { Chip, PageHeader, SampleNotice } from '../components/ui'
+import { Chip, ListStatus, PageHeader } from '../components/ui'
 import { findFoods, loadFoods, type Food, type Verdict } from '../data/foods'
 import VerdictBadge from './food/Verdict'
 
@@ -24,7 +24,6 @@ export default function FoodCheckerPage() {
   return (
     <>
       <PageHeader icon={Salad} title={t('food.heading')} intro={t('food.intro')} />
-      <SampleNotice />
 
       <label htmlFor="food" className="mb-1 block font-semibold">
         {t('food.searchLabel')}
@@ -37,6 +36,7 @@ export default function FoodCheckerPage() {
         placeholder={t('food.placeholder')}
         className="min-h-14 w-full rounded-xl border border-line bg-surface px-4 text-lg"
       />
+      <ListStatus query={foods} />
       <div aria-live="polite" className="mt-4 space-y-3">
         {found.map((food) => (
           <Answer key={food.slug} food={food} />
