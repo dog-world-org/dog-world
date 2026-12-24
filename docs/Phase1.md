@@ -253,6 +253,7 @@ Approved by Rishi 2026-12-13. Research: https://claude.ai/artifact/Y1tFrfupzWMyA
 - [x] 2026-12-15: Frontend shell (PENDING 8): header with Explore menu and search, phone bottom bar with "More" sheet, footer, route-level code splitting; sections listed once in `frontend/src/nav.ts`
 - [x] 2026-12-15: UI for every Phase 1 page with sample data (UI-first), 44 new Vitest tests; server side still to do (PENDING 10 to 13)
 - [x] 2026-12-15: IntelliJ run configurations in `.run/`; `bootRun` and Flyway default to the development database on port 5433
+- [x] 2026-12-24: Launch content seeded in V3 (PENDING 16, first pass): 10 first aid guides (IN_REVIEW, cannot publish until a vet signs), 59 foods and plants (24 toxic, 23 caution, 12 safe, India-specific items such as tamarind, areca and paan, sago palm, oleander and datura), 27 breeds (10 Indian first), 5 street dog law guide sections. Written in our own words from PDSA, RSPCA, Blue Cross, RVC, VCA, Merck Veterinary Manual, ASPCA, Pet Poison Helpline, AKC and ICAR-NBAGR; every row lists sources and the date checked. Applied cleanly after V1 and V2 on PostgreSQL 19.
 
 ## 9. PENDING
 
@@ -265,7 +266,7 @@ Order is the build order. Days are rough. Item numbers are kept when an item mov
 13. [ ] Public pages: first aid, food checker, breeds, directory with Leaflet map, street dogs, feeding spots, support, shop, search, legal pages (day 6-8)
 14. [ ] Media upload with LocalDiskStorage (resize to WebP, strip EXIF) (day 7)
 15. [ ] PWA: installable, offline cache for emergency and first aid (day 8)
-16. [ ] Seed content entered via admin (Rishi + vets) (parallel, day 4-10)
+16. [ ] Content review: the V3 first pass needs a named vet for each first aid guide, food and breed (set `reviewer` and `reviewed_at`), a lawyer for the law guide, and a native speaker to check the Hindi, Kannada and Tamil names in `aliases`. Kombai, Bakharwal and Rampur Greyhound have no reliable size data yet. Web pages could only be read through search summaries in the cloud (direct fetches are blocked), so a reviewer should open each source link once. Photos still to add.
 17. [ ] Tests: JUnit 5 with Mockito and Vitest with each feature (ongoing); Playwright for key flows (not started, finish day 9)
 18. [ ] Accessibility and performance pass (WCAG 2.2 AA, Lighthouse 90+) (day 9-10)
 19. [ ] Legal pages text: terms, privacy notice (DPDP-ready), grievance officer, medical disclaimer, affiliate disclosure (day 9)
