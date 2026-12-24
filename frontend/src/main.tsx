@@ -6,8 +6,14 @@ import App from './App'
 import AuthProvider from './auth/AuthProvider'
 import './i18n'
 import './index.css'
+import { startOfflineHelper } from './offline/register'
 
-const queryClient = new QueryClient()
+// Try the network even when the phone says it is offline: the offline helper answers from its kept copy.
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { networkMode: 'offlineFirst' } },
+})
+
+startOfflineHelper()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

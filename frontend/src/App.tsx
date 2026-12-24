@@ -6,6 +6,7 @@ import BottomBar from './components/BottomBar'
 import ErrorBoundary from './components/ErrorBoundary'
 import Footer from './components/Footer'
 import Header from './components/Header'
+import OfflineNotice from './components/OfflineNotice'
 import EmergencyPage from './pages/EmergencyPage'
 import HomePage from './pages/HomePage'
 import NotFoundPage from './pages/NotFoundPage'
@@ -53,6 +54,7 @@ export default function App() {
         {t('common.skip')}
       </a>
       <Header />
+      <OfflineNotice />
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-bar sm:pb-10">
         <ErrorBoundary resetKey={pathname}>
           <Suspense fallback={<p role="status">{t('common.loading')}</p>}>

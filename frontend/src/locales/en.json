@@ -843,5 +843,11 @@
       "BREED": "Breed",
       "PLACE": "Place"
     }
+  },
+  "offline": {
+    "title": "No signal.",
+    "stillWorks": "Emergency contacts and first aid still work:",
+    "emergency": "Emergency",
+    "firstAid": "First aid"
   }
 }
