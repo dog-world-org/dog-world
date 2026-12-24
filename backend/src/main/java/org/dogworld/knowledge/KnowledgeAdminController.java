@@ -1,5 +1,6 @@
 package org.dogworld.knowledge;
 
+import java.io.IOException;
 import java.util.List;
 
 import jakarta.validation.Valid;
@@ -9,6 +10,7 @@ import org.dogworld.shared.CurrentUser;
 import org.dogworld.shared.PageOf;
 import org.dogworld.shared.Revisions;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -21,6 +23,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 /** OWNER and ADMIN only (the /api/v1/admin/** rule in SecurityConfig). */
 @RestController
@@ -173,6 +176,25 @@ class KnowledgeAdminController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void deleteBreed(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
         admin.deleteBreed(id, CurrentUser.id(jwt));
+    }
+
+    @GetMapping("/breeds/{id}/photos")
+    List<KnowledgeAdmin.BreedPhoto> breedPhotos(@PathVariable long id) {
+        return admin.breedPhotos(id);
+    }
+
+    /** A photo and its permission record, sent as a form upload ("photo" plus the record's fields). */
+    @PostMapping(path = "/breeds/{id}/photos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    List<KnowledgeAdmin.BreedPhoto> addBreedPhoto(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
+            @RequestParam("photo") MultipartFile photo, @Valid KnowledgeAdmin.BreedPhotoForm form)
+            throws IOException {
+        return admin.addBreedPhoto(id, photo.getBytes(), form, CurrentUser.id(jwt));
+    }
+
+    @DeleteMapping("/breeds/{id}/photos/{mediaId}")
+    List<KnowledgeAdmin.BreedPhoto> removeBreedPhoto(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
+            @PathVariable long mediaId) {
+        return admin.removeBreedPhoto(id, mediaId, CurrentUser.id(jwt));
     }
 
     @GetMapping("/breeds/{id}/revisions")

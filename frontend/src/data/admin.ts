@@ -1,4 +1,6 @@
-import { authFetch } from '../auth/session'
+import { ApiError } from '../api'
+import { authFetch, authRequest } from '../auth/session'
+import { shrinkPhoto } from './photos'
 
 /**
  * The admin panel's calls, all under /api/v1/admin. Only OWNER and ADMIN get answers; the server
@@ -115,6 +117,49 @@ export const changePlaceStatus = (id: number, status: 'PUBLISHED' | 'DRAFT' | 'A
   authFetch<unknown>(`/api/v1/admin/places/${id}/status`, 'PUT', { status })
 export const markUnchecked = (id: number) =>
   authFetch<unknown>(`/api/v1/admin/places/${id}/check`, 'DELETE')
+
+export type ShopRow = {
+  id: number
+  title: string
+  category: string
+  partner: string
+  status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED'
+  updatedAt: string
+}
+export const loadShopLinks = (words: string) =>
+  authFetch<Page<ShopRow>>(`/api/v1/admin/shop-links?size=100&q=${encodeURIComponent(words)}`)
+export const changeShopStatus = (id: number, status: ShopRow['status']) =>
+  authFetch<unknown>(`/api/v1/admin/shop-links/${id}/status`, 'PUT', { status })
+
+/** A breed photo with the NGO's written permission, as recorded by an admin. */
+export type BreedPhoto = {
+  mediaId: number
+  alt: string
+  credit: string
+  givenBy: string
+  givenOn: string
+  keptAt: string
+  addedAt: string
+}
+export type BreedPhotoForm = Pick<BreedPhoto, 'alt' | 'credit' | 'givenBy' | 'givenOn' | 'keptAt'>
+
+export const loadBreedPhotos = (breedId: number) =>
+  authFetch<BreedPhoto[]>(`/api/v1/admin/breeds/${breedId}/photos`)
+export const removeBreedPhoto = (breedId: number, mediaId: number) =>
+  authFetch<BreedPhoto[]>(`/api/v1/admin/breeds/${breedId}/photos/${mediaId}`, 'DELETE')
+
+export async function addBreedPhoto(breedId: number, file: File, record: BreedPhotoForm) {
+  const form = new FormData()
+  form.append('photo', await shrinkPhoto(file), 'photo.jpg')
+  for (const [name, value] of Object.entries(record)) form.append(name, value)
+  const reply = await authRequest(`/api/v1/admin/breeds/${breedId}/photos`, {
+    method: 'POST',
+    body: form,
+  })
+  const body = await reply.json().catch(() => undefined)
+  if (!reply.ok) throw new ApiError(reply.status, body?.code ?? 'unknown')
+  return body as BreedPhoto[]
+}
 
 export const loadContent = (kind: ContentKind, words: string) =>
   authFetch<Page<ContentRow>>(`/api/v1/admin/${kind}?size=100&q=${encodeURIComponent(words)}`)

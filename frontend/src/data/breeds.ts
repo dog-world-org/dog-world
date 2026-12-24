@@ -34,6 +34,8 @@ export type Breed = BreedSummary & {
   food: string
   care: string
   india: string
+  /** Real dogs, shared by partner NGOs with written permission. */
+  photos: { url: string; alt: string; credit: string }[]
   reviewer: Reviewer | null
   sources: Source[]
   inReview: boolean

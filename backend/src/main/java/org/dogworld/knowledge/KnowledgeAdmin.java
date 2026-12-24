@@ -11,12 +11,14 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
 import org.dogworld.shared.ApiProblem;
 import org.dogworld.shared.ContentCache;
+import org.dogworld.shared.Media;
 import org.dogworld.shared.PageOf;
 import org.dogworld.shared.Revisions;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -101,6 +103,26 @@ public class KnowledgeAdmin {
     public record Saved<F>(long id, String status, F form) {
     }
 
+    /**
+     * A breed photo from a partner NGO (Rishi, 2026-12-24: only with written permission, recorded for each
+     * photo). keptAt says where the written permission is kept, for example "email of 24 Dec 2026 in the
+     * admin mailbox".
+     */
+    public record BreedPhotoForm(
+            @NotBlank @Size(max = 200) String alt,
+            @NotBlank @Size(max = 120) String credit,
+            @NotBlank @Size(max = 120) String givenBy,
+            @NotNull @PastOrPresent LocalDate givenOn,
+            @NotBlank @Size(max = 300) String keptAt) {
+    }
+
+    /** A breed photo as the admin panel shows it, with its permission record. */
+    public record BreedPhoto(long mediaId, String alt, String credit, String givenBy, String givenOn,
+            String keptAt, String addedAt) {
+    }
+
+    static final int MOST_BREED_PHOTOS = 6;
+
     /** What an admin types in after a vet has read a guide, food or breed (Plan.md, 2026-12-24). */
     public record VetReview(@NotBlank @Size(max = 120) String name, @Size(max = 40) String registrationNo,
             @NotNull LocalDate reviewedAt) {
@@ -111,11 +133,13 @@ public class KnowledgeAdmin {
     private final BreedRepository breeds;
     private final Revisions revisions;
     private final ContentCache cache;
+    private final Media media;
     private final Clock clock;
 
     KnowledgeAdmin(ArticleRepository articles, FoodItemRepository foods, BreedRepository breeds, Revisions revisions,
-            ContentCache cache, Clock clock) {
+            ContentCache cache, Media media, Clock clock) {
         this.clock = clock;
+        this.media = media;
         this.articles = articles;
         this.foods = foods;
         this.breeds = breeds;
@@ -287,6 +311,55 @@ public class KnowledgeAdmin {
         Breed breed = findBreed(id);
         breed.recordReview(reviewer(review), review.reviewedAt(), by);
         return savedBreed(breed, by);
+    }
+
+    @Transactional(readOnly = true)
+    public List<BreedPhoto> breedPhotos(long id) {
+        return findBreed(id).getPhotos().stream().map(KnowledgeAdmin::breedPhoto).toList();
+    }
+
+    public List<BreedPhoto> addBreedPhoto(long id, byte[] upload, BreedPhotoForm form, long by) {
+        Breed breed = findBreed(id);
+        if (breed.getPhotos().size() >= MOST_BREED_PHOTOS) {
+            throw ApiProblem.badRequest("photo.too_many", "A breed can have up to " + MOST_BREED_PHOTOS + " photos.");
+        }
+        long mediaId = media.storePublicPhoto(upload, by);
+        breed.addPhoto(Map.of(
+                "media_id", mediaId,
+                "alt", form.alt().strip(),
+                "credit", form.credit().strip(),
+                "permission", Map.of(
+                        "given_by", form.givenBy().strip(),
+                        "given_on", form.givenOn().toString(),
+                        "kept_at", form.keptAt().strip()),
+                "added_by", by,
+                "added_at", clock.instant().toString()), by);
+        save(() -> breeds.saveAndFlush(breed));
+        cache.clear();
+        return breedPhotos(id);
+    }
+
+    public List<BreedPhoto> removeBreedPhoto(long id, long mediaId, long by) {
+        Breed breed = findBreed(id);
+        if (!breed.removePhoto(mediaId, by)) {
+            throw ApiProblem.notFound("photo.unknown", "This breed has no such photo.");
+        }
+        media.forget(mediaId, by);
+        save(() -> breeds.saveAndFlush(breed));
+        cache.clear();
+        return breedPhotos(id);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static BreedPhoto breedPhoto(Map<String, Object> photo) {
+        Map<String, Object> permission = (Map<String, Object>) photo.getOrDefault("permission", Map.of());
+        return new BreedPhoto(((Number) photo.get("media_id")).longValue(), text(photo.get("alt")),
+                text(photo.get("credit")), text(permission.get("given_by")), text(permission.get("given_on")),
+                text(permission.get("kept_at")), text(photo.get("added_at")));
+    }
+
+    private static String text(Object value) {
+        return value == null ? "" : value.toString();
     }
 
     public void deleteBreed(long id, long by) {

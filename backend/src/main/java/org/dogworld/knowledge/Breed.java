@@ -193,6 +193,32 @@ class Breed extends SoftDeletable {
         return healthItems;
     }
 
+    List<Map<String, Object>> getPhotos() {
+        return photos;
+    }
+
+    void addPhoto(Map<String, Object> photo, long by) {
+        var more = new java.util.ArrayList<>(photos);
+        more.add(photo);
+        photos = List.copyOf(more);
+        updatedBy = by;
+    }
+
+    /** Takes the photo off the page. Returns false when the breed has no such photo. */
+    boolean removePhoto(long mediaId, long by) {
+        var fewer = photos.stream().filter(p -> !isPhoto(p, mediaId)).toList();
+        if (fewer.size() == photos.size()) {
+            return false;
+        }
+        photos = fewer;
+        updatedBy = by;
+        return true;
+    }
+
+    static boolean isPhoto(Map<String, Object> photo, long mediaId) {
+        return photo.get("media_id") instanceof Number id && id.longValue() == mediaId;
+    }
+
     String getTone() {
         return tone;
     }

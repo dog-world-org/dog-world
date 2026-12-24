@@ -23,7 +23,8 @@
 - Save buttons on first aid guides, foods, breeds and places; Saved list on My account.
 - Health Card photos (V4): JPEG or PNG, made smaller (1600 px) in the browser and again on the server, saved as a fresh JPEG so EXIF and GPS data are gone; only the owner can add, see or remove them. A replaced or removed photo's row is marked deleted and its file removed from disk.
 - Works offline: the site can be added to the home screen; after one visit Emergency contacts and the first aid guides on the public list (vet-reviewed only) open with no signal. Nothing personal is kept offline.
-- Checked in the cloud: `gradle build`, `gradle :backend:integrationTest` (37 tests, V1 to V4) and the Playwright run against the jar (41 tests: key flows, admin forms, saving, a phone-style photo upload with GPS data, offline Emergency and first aid, axe in light and dark) all pass.
+- Shop links form and breed photos with permission records in the admin panel.
+- Checked in the cloud: `gradle build`, `gradle :backend:integrationTest` (37 tests, V1 to V4) and the Playwright run against the jar (43 tests, including adding a shop link and a breed photo: key flows, admin forms, saving, a phone-style photo upload with GPS data, offline Emergency and first aid, axe in light and dark) all pass.
 
 **Not checked:** real email sending, page speed, screen readers, map tiles in a real browser on Rishi's network.
 
@@ -31,7 +32,7 @@
 - Vet reviewers for the 10 first aid guides; they stay hidden on a live site until a vet is named (PENDING 16).
 - Call and check the emergency contacts (PENDING 20), now possible from the admin panel's Places section.
 - Donation links for the NGOs (the Support page lists rescue groups with contacts meanwhile, PENDING 29).
-- Breed photos from partner NGOs, with written permission for each photo (PENDING 32).
+- Ask partner NGOs for breed photos with written permission; add them in the admin panel (PENDING 32).
 - Register for ZeptoMail when ready (PENDING 21).
 
 ### Earlier status (2026-12-15)
@@ -296,7 +297,7 @@ Order is the build order. Days are rough. Item numbers are kept when an item mov
 3. [x] Done 2026-12-24 (V2)
 10. [x] Done 2026-12-24 (V2)
 11. [x] Done 2026-12-24: API and screens. Photos added 2026-12-24 (item 14); the photo is set only through the owner's own dog.
-12. [ ] Admin panel: dashboard, mark checked, publish, suggestions, users and roles, home notice, History, vet review entry, and the add and edit forms for places (with feeding spots and exact map positions), guides, foods and breeds are done (2026-12-24). Still to do: the shop links form, and breed photos (item 32)
+12. [x] Admin panel: dashboard, mark checked, publish, suggestions, users and roles, home notice, History, vet review entry, and the add and edit forms for places (with feeding spots and exact map positions), guides, foods and breeds are done (2026-12-24). Shop links (add, edit, publish, hide) and breed photos with permission records (item 32) added later on 2026-12-24. Done
 13. [x] Done 2026-12-24: all read from the API
 14. [x] 2026-12-24: Health Card photos only (Rishi). LocalDiskStorage under `dogworld.media-dir`; saved as JPEG (Java has no WebP writer), 1600 px, EXIF and GPS removed; owner only
 15. [x] 2026-12-24: installable (manifest, icons, shortcuts) and offline after one visit for Emergency contacts and vet-reviewed first aid (Rishi: yes, in Phase 1). Hand-written service worker in `frontend/src/offline`
@@ -316,7 +317,7 @@ Order is the build order. Days are rough. Item numbers are kept when an item mov
 29. [ ] Support page: rescue groups are listed with their phone and website, marked "not yet checked" (Rishi, 2026-12-24); a Donate button appears once a group has a donation page. Rishi to send donation pages
 30. [x] 2026-12-24: Search snippets use the summary, or the body without Markdown marks
 31. [x] 2026-12-24: Search is limited per address (`dogworld.rate-limit.search-ip`, 60 a minute)
-32. [ ] Breed photos from partner NGOs (Rishi, 2026-12-24: yes, with written permission recorded for each photo, credited to the NGO). `breed.photos` holds `{media_id, alt, credit}`; add `permission` (who gave it, when, where the written note is kept) and an admin upload. Public uploads stay limited to Health Card photos
+32. [x] 2026-12-24: Breed photos from partner NGOs (Rishi: only with written permission, recorded for each photo, credited to the NGO). Admin panel, Content, Breeds, Photos: upload with a description, the credit, and the permission record (given by, date, where the written note is kept), up to 6 per breed. Stored in `breed.photos` as `{media_id, alt, credit, permission: {given_by, given_on, kept_at}, added_by, added_at}`; the breed page shows the photo and credit only, served from `/api/v1/media/public/{id}`. Still to do: Rishi asks the NGOs for photos. Public uploads stay limited to Health Card photos
 33. [ ] Phase 2 language order (Rishi, 2026-12-24): Hindi first, then Kannada. Phase 1 launches in English
 
 ## 10. Assumptions

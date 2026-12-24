@@ -57,7 +57,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
  */
 // The directory and knowledge modules have their own tests.
 @WebMvcTest(excludeFilters = @ComponentScan.Filter(type = FilterType.REGEX,
-        pattern = "org\\.dogworld\\.(directory|knowledge|healthcard|shop|search|admin)\\..*|org\\.dogworld\\.shared\\.PublicSettingsController"))
+        pattern = "org\\.dogworld\\.(directory|knowledge|healthcard|shop|search|admin)\\..*|org\\.dogworld\\.shared\\.(PublicSettingsController|MediaController)"))
 @Import({SignInThrottle.class, UserAdminService.class, AccessPolicy.class, SecurityConfig.class, JwtConfig.class, JwtService.class, ActiveSessionValidator.class, RateLimiter.class,
         AuthService.class, AccountService.class, PasswordRules.class})
 @TestSettings

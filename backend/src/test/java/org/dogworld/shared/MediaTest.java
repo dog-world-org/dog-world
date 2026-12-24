@@ -109,7 +109,7 @@ class MediaTest {
 
     @Test
     void forgettingAPhotoMarksItsRowDeletedAndRemovesTheFile() throws IOException {
-        MediaFile file = withId(new MediaFile("ab" + "0".repeat(30) + ".jpg", "image/jpeg", 10, 1, 1, 5L), 41L);
+        MediaFile file = withId(new MediaFile("ab" + "0".repeat(30) + ".jpg", "image/jpeg", 10, 1, 1, 5L, false), 41L);
         when(files.findById(41L)).thenReturn(Optional.of(file));
 
         media.forget(41L, 5L);
@@ -117,6 +117,32 @@ class MediaTest {
         assertThat(file.getDeletedAt()).isEqualTo(NOW);
         assertThat(file.getDeletedBy()).isEqualTo(5L);
         verify(storage).delete("ab" + "0".repeat(30) + ".jpg");
+    }
+
+    @Test
+    void aPublicPhotoCanBeReadByAnyoneButAPrivateOneAnswersNotFound() throws IOException {
+        String key = "cd" + "0".repeat(30) + ".jpg";
+        when(files.findById(1L)).thenReturn(Optional.of(new MediaFile(key, "image/jpeg", 3, 1, 1, 5L, true)));
+        when(files.findById(2L)).thenReturn(Optional.of(new MediaFile(key, "image/jpeg", 3, 1, 1, 5L, false)));
+        when(storage.read(key)).thenReturn(new byte[] {1, 2, 3});
+
+        assertThat(media.readPublic(1L).bytes()).containsExactly(1, 2, 3);
+        assertThatThrownBy(() -> media.readPublic(2L))
+                .isInstanceOfSatisfying(ApiProblem.class, e -> assertThat(e.code()).isEqualTo("photo.unknown"));
+        assertThatThrownBy(() -> media.readPublic(3L))
+                .isInstanceOfSatisfying(ApiProblem.class, e -> assertThat(e.code()).isEqualTo("photo.unknown"));
+    }
+
+    @Test
+    void aPhotoForEveryoneIsStoredAsPublicAndAHealthCardPhotoAsPrivate() throws IOException {
+        when(files.save(any())).thenAnswer(call -> withId(call.getArgument(0), 50L));
+
+        media.storePublicPhoto(jpeg(100, 100), 1L);
+        media.storePhoto(jpeg(100, 100), 5L);
+
+        var rows = ArgumentCaptor.forClass(MediaFile.class);
+        verify(files, org.mockito.Mockito.times(2)).save(rows.capture());
+        assertThat(rows.getAllValues()).extracting(MediaFile::isPublic).containsExactly(true, false);
     }
 
     @Test

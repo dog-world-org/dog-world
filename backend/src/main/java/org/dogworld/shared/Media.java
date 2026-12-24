@@ -45,8 +45,17 @@ public class Media {
         this.longestSide = longestSide;
     }
 
-    /** Checks, shrinks and keeps a photo. Returns its id. */
+    /** Checks, shrinks and keeps a private photo (a Health Card dog). Returns its id. */
     public long storePhoto(byte[] upload, long uploaderId) {
+        return store(upload, uploaderId, false);
+    }
+
+    /** The same for a photo anyone may see, such as a breed photo an admin adds. */
+    public long storePublicPhoto(byte[] upload, long uploaderId) {
+        return store(upload, uploaderId, true);
+    }
+
+    private long store(byte[] upload, long uploaderId, boolean visibleToAll) {
         if (upload.length == 0) {
             throw ApiProblem.badRequest("photo.empty", "Please choose a photo.");
         }
@@ -68,7 +77,7 @@ public class Media {
             throw new UncheckedIOException("Could not save a photo", e);
         }
         MediaFile saved = files.save(new MediaFile(key, "image/jpeg", picture.jpeg().length, picture.width(),
-                picture.height(), uploaderId));
+                picture.height(), uploaderId, visibleToAll));
         // If the rest of the change fails, do not leave a file nobody points to.
         afterRollback(() -> removeFile(key));
         return saved.getId();
@@ -83,6 +92,16 @@ public class Media {
         } catch (IOException e) {
             throw ApiProblem.notFound("photo.unknown", "There is no such photo.");
         }
+    }
+
+    /** A public photo for anyone; a private one answers "not found", as if it did not exist. */
+    @Transactional(readOnly = true)
+    public Stored readPublic(long id) {
+        boolean visible = files.findById(id).map(MediaFile::isPublic).orElse(false);
+        if (!visible) {
+            throw ApiProblem.notFound("photo.unknown", "There is no such photo.");
+        }
+        return read(id);
     }
 
     /**

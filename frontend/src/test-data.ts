@@ -120,6 +120,7 @@ export const breed = (overrides: Partial<Breed>): Breed => ({
   food: 'Home food works.',
   care: 'Daily walks.',
   india: 'Suits the climate.',
+  photos: [],
   reviewer: null,
   sources: [],
   inReview: false,

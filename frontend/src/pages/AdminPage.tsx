@@ -1,11 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BadgeCheck, FileText, Inbox, LayoutDashboard, MapPin, Settings, Users } from 'lucide-react'
+import {
+  BadgeCheck,
+  FileText,
+  Inbox,
+  LayoutDashboard,
+  MapPin,
+  Settings,
+  ShoppingBag,
+  Users,
+} from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../auth/useAuth'
+import BreedPhotos from './admin/BreedPhotos'
 import Editor from './admin/Editor'
 import { ErrorMessage } from '../components/form'
-import { CheckedBadge, LoadFailed } from '../components/ui'
+import { CheckedBadge, ListStatus, LoadFailed } from '../components/ui'
 import {
   allowedActions,
   changeContentStatus,
@@ -15,6 +25,8 @@ import {
   changedFields,
   loadAdminPlaces,
   loadContent,
+  loadShopLinks,
+  changeShopStatus,
   loadDashboard,
   loadRevisions,
   loadSiteSettings,
@@ -30,6 +42,7 @@ import {
   type CheckMethod,
   type ContentKind,
   type ContentStatus,
+  type ShopRow,
   type Role,
 } from '../data/admin'
 
@@ -37,6 +50,7 @@ const SECTIONS = [
   { id: 'dashboard', icon: LayoutDashboard },
   { id: 'places', icon: MapPin },
   { id: 'content', icon: FileText },
+  { id: 'shop', icon: ShoppingBag },
   { id: 'suggestions', icon: Inbox },
   { id: 'users', icon: Users },
   { id: 'settings', icon: Settings },
@@ -77,6 +91,7 @@ export default function AdminPage() {
         {open === 'dashboard' && <Dashboard />}
         {open === 'places' && <Places />}
         {open === 'content' && <Content />}
+        {open === 'shop' && <Shop />}
         {open === 'suggestions' && <Suggestions />}
         {open === 'users' && <UsersList />}
         {open === 'settings' && <SiteSettings />}
@@ -266,6 +281,93 @@ function Places() {
   )
 }
 
+/** Shop links: add, edit, publish or hide. Each link is a partner's page; we never sell anything. */
+function Shop() {
+  const { t } = useTranslation()
+  const [words, setWords] = useState('')
+  const [editing, setEditing] = useState<number | 'new' | null>(null)
+  const rows = useQuery({
+    queryKey: ['admin', 'shop-links', words],
+    queryFn: () => loadShopLinks(words),
+  })
+  const change = useAdminAction(({ id, status }: { id: number; status: ShopRow['status'] }) =>
+    changeShopStatus(id, status),
+  )
+  return (
+    <>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-2xl font-bold">{t('admin.nav.shop')}</h2>
+        <button
+          type="button"
+          onClick={() => setEditing('new')}
+          className={`${SMALL} bg-primary text-on-primary`}
+        >
+          {t('admin.add.shop-links')}
+        </button>
+      </div>
+      {editing !== null && (
+        <div className="mb-6">
+          <Editor
+            key={`shop-${editing}`}
+            kind="shop-links"
+            id={editing === 'new' ? null : editing}
+            onDone={() => setEditing(null)}
+          />
+        </div>
+      )}
+      <input
+        type="search"
+        value={words}
+        onChange={(event) => setWords(event.target.value)}
+        placeholder={t('admin.searchShop')}
+        aria-label={t('admin.searchShop')}
+        className="mb-4 min-h-10 w-full rounded-xl border border-line bg-surface px-3"
+      />
+      <ErrorMessage error={change.error} />
+      <ListStatus query={{ ...rows, data: rows.data?.items }} empty={t('admin.noShopLinks')} />
+      <ul className="divide-y divide-hairline rounded-2xl bg-surface ring-1 ring-hairline">
+        {rows.data?.items.map((link) => (
+          <li key={link.id} className="flex flex-wrap items-center gap-2 px-4 py-3">
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium">{link.title}</span>
+              <span className="block text-sm text-muted">
+                {link.partner} ·{' '}
+                {t(`shop.category.${link.category.toLowerCase()}`, { defaultValue: link.category })}{' '}
+                · {t(`admin.states.${link.status}`)}
+              </span>
+            </span>
+            {link.status === 'PUBLISHED' ? (
+              <button
+                type="button"
+                onClick={() => change.mutate({ id: link.id, status: 'DRAFT' })}
+                className={`${SMALL} ring-1 ring-line`}
+              >
+                {t('admin.hide')}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => change.mutate({ id: link.id, status: 'PUBLISHED' })}
+                className={`${SMALL} bg-primary text-on-primary`}
+              >
+                {t('admin.publish')}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setEditing(link.id)}
+              className={`${SMALL} text-primary`}
+            >
+              {t('admin.edit')}
+            </button>
+            <History kind="shop-links" id={link.id} />
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
 const KINDS: ContentKind[] = ['articles', 'foods', 'breeds']
 
 function Content() {
@@ -274,6 +376,7 @@ function Content() {
   const [words, setWords] = useState('')
   const [waitingOnly, setWaitingOnly] = useState(false)
   const [editing, setEditing] = useState<number | 'new' | null>(null)
+  const [photosOf, setPhotosOf] = useState<number | null>(null)
   const rows = useQuery({
     queryKey: ['admin', 'content', kind, words],
     queryFn: () => loadContent(kind, words),
@@ -366,7 +469,20 @@ function Content() {
                       </button>
                       <History kind={kind} id={row.id} />
                       {row.vetReviewPending && <VetReviewForm kind={kind} id={row.id} />}
+                      {kind === 'breeds' && (
+                        <button
+                          type="button"
+                          aria-expanded={photosOf === row.id}
+                          onClick={() => setPhotosOf(photosOf === row.id ? null : row.id)}
+                          className={`${SMALL} text-primary`}
+                        >
+                          {t('admin.photos.open')}
+                        </button>
+                      )}
                     </div>
+                    {kind === 'breeds' && photosOf === row.id && (
+                      <BreedPhotos breedId={row.id} name={row.title} />
+                    )}
                   </td>
                   <td className="px-4 py-2 text-muted">{row.kind}</td>
                   <td className="px-4 py-2">

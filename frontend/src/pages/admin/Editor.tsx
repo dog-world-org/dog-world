@@ -75,7 +75,8 @@ function EditForm({
         form = write(form, field.path, fromText(field.type, texts[field.path]))
       }
     }
-    if (!form.slug) form = { ...form, slug: slugFrom(String(form.name ?? form.title ?? '')) }
+    if (FIELDS[kind].some((field) => field.path === 'slug') && !form.slug)
+      form = { ...form, slug: slugFrom(String(form.name ?? form.title ?? '')) }
     return form
   }
 

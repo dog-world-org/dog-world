@@ -1,7 +1,7 @@
 import type { Field, Form } from './fields'
 
 /** Which form each admin section uses, and what a new entry starts with. */
-export type EditKind = 'places' | 'articles' | 'foods' | 'breeds'
+export type EditKind = 'places' | 'articles' | 'foods' | 'breeds' | 'shop-links'
 
 const SLUG = '[a-z0-9]+(-[a-z0-9]+)*'
 const WEB = 'https?://\\S+'
@@ -42,7 +42,45 @@ const SOURCES: Field = {
   hint: 'One per line: title | https://link | date checked',
 }
 
+export const SHOP_CATEGORIES = ['FOOD', 'HEALTH', 'WALK', 'HOME', 'PLAY']
+
 export const FIELDS: Record<EditKind, Field[]> = {
+  'shop-links': [
+    { path: 'title', label: 'Title', type: 'text', required: true },
+    {
+      path: 'category',
+      label: 'Category',
+      type: 'select',
+      options: SHOP_CATEGORIES,
+      required: true,
+    },
+    {
+      path: 'partner',
+      label: 'Shop',
+      type: 'text',
+      required: true,
+      hint: 'For example Supertails',
+    },
+    {
+      path: 'url',
+      label: 'Link',
+      type: 'text',
+      required: true,
+      pattern: 'https://\\S+',
+      hint: 'The full https:// address, with the affiliate code if there is one',
+    },
+    { path: 'priceText', label: 'Price', type: 'text', hint: 'As shown, for example ₹450' },
+    { path: 'why', label: 'Why we suggest it', type: 'textarea' },
+    {
+      path: 'tone',
+      label: 'Card colour',
+      type: 'text',
+      pattern: '#[0-9a-fA-F]{6}',
+      hint: '#rrggbb',
+    },
+    { path: 'position', label: 'Order in its category', type: 'number' },
+    { path: 'lastCheckedAt', label: 'Link last checked', type: 'date' },
+  ],
   places: [
     { path: 'type', label: 'Type', type: 'select', options: PLACE_TYPES, required: true },
     { path: 'name', label: 'Name', type: 'text', required: true },
@@ -292,6 +330,8 @@ const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kol
 /** What a new entry starts with. Lists start empty; a vet's review is never part of a new entry. */
 export function blank(kind: EditKind): Form {
   switch (kind) {
+    case 'shop-links':
+      return { category: 'FOOD', tone: '#e5e7eb', position: 0, lastCheckedAt: today() }
     case 'places':
       return {
         type: 'HOSPITAL',

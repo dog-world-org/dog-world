@@ -1,14 +1,18 @@
 package org.dogworld.accounts;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import org.dogworld.shared.ApiProblem;
+import org.dogworld.shared.Media;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -47,6 +51,9 @@ class WebTest {
 
     @MockitoBean
     UserAdminService admin;
+
+    @MockitoBean
+    Media media;
 
     @Test
     void theEmergencyListNeedsNoSignIn() throws Exception {
@@ -144,5 +151,23 @@ class WebTest {
     @Test
     void headRequestsForPagesAreAllowed() throws Exception {
         mvc.perform(head("/emergency")).andExpect(status().isOk());
+    }
+
+    @Test
+    void aPublicPictureNeedsNoSignInAndBrowsersMayKeepItAYear() throws Exception {
+        when(media.readPublic(41L)).thenReturn(new Media.Stored(new byte[] {1, 2, 3}, "image/jpeg"));
+
+        mvc.perform(get("/api/v1/media/public/41"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "image/jpeg"))
+                .andExpect(header().string("Cache-Control", "max-age=31536000, public, immutable"))
+                .andExpect(content().bytes(new byte[] {1, 2, 3}));
+    }
+
+    @Test
+    void aPrivatePictureIsNotFoundAtThePublicAddress() throws Exception {
+        when(media.readPublic(42L)).thenThrow(ApiProblem.notFound("photo.unknown", "There is no such photo."));
+
+        mvc.perform(get("/api/v1/media/public/42")).andExpect(status().isNotFound());
     }
 }

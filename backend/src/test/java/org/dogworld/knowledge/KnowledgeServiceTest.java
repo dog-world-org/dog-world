@@ -139,6 +139,19 @@ class KnowledgeServiceTest {
     }
 
     @Test
+    void aBreedPageShowsEachPhotoWithItsCreditButNeverThePermissionRecord() {
+        Breed indie = new Breed("indie", "Indie", Breed.Size.MEDIUM, Breed.Level.HIGH, Breed.Coat.SHORT, Breed.Level.HIGH);
+        indie.addPhoto(Map.of("media_id", 41L, "alt", "A brown Indie resting", "credit", "CUPA",
+                "permission", Map.of("given_by", "CUPA (Asha)", "given_on", "2026-12-20", "kept_at", "email")), 1L);
+        when(breeds.findBySlugAndStatusIn("indie", PUBLISHED)).thenReturn(Optional.of(indie));
+
+        var page = service(false).breed("indie");
+
+        assertThat(page.photos()).containsExactly(
+                new KnowledgeService.Photo("/api/v1/media/public/41", "A brown Indie resting", "CUPA"));
+    }
+
+    @Test
     void lawGuideBulletLinesBecomePointsAndPlainTextBecomesParagraphs() {
         assertThat(KnowledgeService.points("- Feed at set spots.\n-   Keep it clean.\n\nnot a point"))
                 .containsExactly("Feed at set spots.", "Keep it clean.");

@@ -6,7 +6,7 @@ import { Link, useParams } from 'react-router'
 import { LoadFailed, Notice, ReviewFooter, Tabs } from '../components/ui'
 import NotFoundPage from './NotFoundPage'
 import ReportProblem from '../components/ReportProblem'
-import { loadBreed, rangeText } from '../data/breeds'
+import { loadBreed, rangeText, type Breed } from '../data/breeds'
 import SaveButton from '../components/SaveButton'
 
 const TABS = ['overview', 'health', 'food', 'care', 'india'] as const
@@ -47,12 +47,16 @@ export default function BreedPage() {
       <Link to="/breeds" className="mb-2 inline-flex min-h-11 items-center text-primary">
         {t('breeds.back')}
       </Link>
-      <div
-        className="relative mb-6 h-44 overflow-hidden rounded-3xl sm:h-56"
-        style={{ background: item.tone }}
-      >
-        <DogHead className="absolute right-8 -bottom-10 h-56 text-ink opacity-15" />
-      </div>
+      {item.photos.length > 0 ? (
+        <BreedPhotos photos={item.photos} />
+      ) : (
+        <div
+          className="relative mb-6 h-44 overflow-hidden rounded-3xl sm:h-56"
+          style={{ background: item.tone }}
+        >
+          <DogHead className="absolute right-8 -bottom-10 h-56 text-ink opacity-15" />
+        </div>
+      )}
       <h1 className="display text-4xl sm:text-5xl">{item.name}</h1>
       <p className="mt-1 text-lg text-muted">{item.tagline}</p>
       <div className="mt-3 mb-6">
@@ -107,5 +111,45 @@ export default function BreedPage() {
         <ReportProblem target="BREED" label={`${item.name} (${item.slug})`} />
       </div>
     </article>
+  )
+}
+
+/** The first photo large, any others in a row below; each names the NGO that shared it. */
+function BreedPhotos({ photos }: { photos: Breed['photos'] }) {
+  const { t } = useTranslation()
+  const [first, ...more] = photos
+  return (
+    <div className="mb-6 space-y-2">
+      <figure>
+        <img
+          src={first.url}
+          alt={first.alt}
+          className="h-56 w-full rounded-3xl object-cover sm:h-72"
+          loading="eager"
+        />
+        <figcaption className="mt-1 text-sm text-muted">
+          {t('breeds.photoCredit', { credit: first.credit })}
+        </figcaption>
+      </figure>
+      {more.length > 0 && (
+        <ul className="flex gap-2 overflow-x-auto">
+          {more.map((photo) => (
+            <li key={photo.url} className="shrink-0">
+              <figure>
+                <img
+                  src={photo.url}
+                  alt={photo.alt}
+                  loading="lazy"
+                  className="h-28 w-40 rounded-2xl object-cover"
+                />
+                <figcaption className="mt-1 text-xs text-muted">
+                  {t('breeds.photoCredit', { credit: photo.credit })}
+                </figcaption>
+              </figure>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }

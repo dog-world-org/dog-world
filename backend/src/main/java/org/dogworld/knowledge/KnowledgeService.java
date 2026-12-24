@@ -50,7 +50,12 @@ class KnowledgeService {
     record BreedPage(String slug, String name, List<String> aliases, boolean indian, String size, String energy,
             String coat, String heat, boolean apartment, Range weightKg, Range lifespanYears, String origin,
             String tagline, String overview, List<HealthItem> health, String food, String care, String india,
-            String tone, Sources.Reviewer reviewer, List<Sources.Source> sources, boolean inReview) {
+            String tone, List<Photo> photos, Sources.Reviewer reviewer, List<Sources.Source> sources,
+            boolean inReview) {
+    }
+
+    /** A breed photo for the public page: the picture's address, its description and who to credit. */
+    record Photo(String url, String alt, String credit) {
     }
 
     record GuidePart(String id, String title, List<String> points, LocalDate lastReviewed,
@@ -120,8 +125,17 @@ class KnowledgeService {
                 tabs.getOrDefault("overview", ""),
                 b.getHealthItems().stream().map(h -> new HealthItem(h.get("kind"), h.get("name"), h.get("note"))).toList(),
                 tabs.getOrDefault("food", ""), tabs.getOrDefault("care", ""), tabs.getOrDefault("india", ""),
-                b.getTone(), Sources.reviewer(b.getReviewer(), b.getReviewedAt()), Sources.shown(b.getSources()),
+                b.getTone(), photos(b), Sources.reviewer(b.getReviewer(), b.getReviewedAt()), Sources.shown(b.getSources()),
                 b.getStatus() != Article.Status.PUBLISHED);
+    }
+
+    /** The permission record stays in the admin panel; the page shows the picture and its credit. */
+    private static List<Photo> photos(Breed b) {
+        return b.getPhotos().stream()
+                .filter(p -> p.get("media_id") instanceof Number)
+                .map(p -> new Photo("/api/v1/media/public/" + ((Number) p.get("media_id")).longValue(),
+                        String.valueOf(p.getOrDefault("alt", "")), String.valueOf(p.getOrDefault("credit", ""))))
+                .toList();
     }
 
     /** Street dog law guide: one section per article, its body written as "- point" lines. */

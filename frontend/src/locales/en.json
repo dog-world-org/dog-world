@@ -168,7 +168,8 @@
       "content": "Content",
       "suggestions": "Suggestions",
       "users": "Users and roles",
-      "settings": "Settings"
+      "settings": "Settings",
+      "shop": "Shop links"
     },
     "stats": {
       "unchecked": "Places not yet checked",
@@ -245,14 +246,43 @@
       "places": "Add a place",
       "articles": "Add a guide or page",
       "foods": "Add a food",
-      "breeds": "Add a breed"
+      "breeds": "Add a breed",
+      "shop-links": "Add a shop link"
     },
     "hide": "Hide",
     "editTitle": {
       "places": "Edit place",
       "articles": "Edit guide or page",
       "foods": "Edit food",
-      "breeds": "Edit breed"
+      "breeds": "Edit breed",
+      "shop-links": "Edit shop link"
+    },
+    "searchShop": "Search shop links",
+    "noShopLinks": "No shop links yet.",
+    "photos": {
+      "open": "Photos",
+      "heading": "Photos of {{name}}",
+      "rule": "Add a photo only after the NGO or owner has given written permission. Record who gave it, when, and where the note is kept.",
+      "file": "Photo",
+      "alt": "What the photo shows",
+      "altHint": "For people who cannot see it, for example: a brown Indie resting in the shade",
+      "credit": "Credit shown under the photo",
+      "creditHint": "For example CUPA",
+      "givenBy": "Permission given by",
+      "givenByHint": "Organisation and person",
+      "givenOn": "Date of the written permission",
+      "keptAt": "Where the written permission is kept",
+      "keptAtHint": "For example: email of 20 Dec 2026 in the admin mailbox",
+      "add": "Add photo",
+      "remove": "Remove",
+      "permission": "Permission: {{givenBy}}, {{givenOn}}. Kept: {{keptAt}}",
+      "none": "No photos yet.",
+      "errors": {
+        "photo.too_many": "A breed can have up to 6 photos.",
+        "photo.too_big": "This photo is too large. Please choose one under 5 MB.",
+        "photo.unreadable": "This file is not a photo we can use. Please choose a JPEG or PNG picture.",
+        "other": "Could not save the photo. Please check every box and try again."
+      }
     }
   },
   "errors": {
@@ -570,7 +600,8 @@
       "DISEASE": "condition",
       "ALLERGY": "allergy",
       "FOOD": "food"
-    }
+    },
+    "photoCredit": "Photo: {{credit}}"
   },
   "directory": {
     "heading": "Find a vet or rescue",

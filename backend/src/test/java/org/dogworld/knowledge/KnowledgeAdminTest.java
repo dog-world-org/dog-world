@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.Clock;
@@ -20,6 +21,7 @@ import java.util.Optional;
 
 import org.dogworld.shared.ApiProblem;
 import org.dogworld.shared.ContentCache;
+import org.dogworld.shared.Media;
 import org.dogworld.shared.Revisions;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -35,7 +37,70 @@ class KnowledgeAdminTest {
     private final BreedRepository breeds = mock();
     private final Revisions revisions = mock();
     private final ContentCache cache = mock();
-    private final KnowledgeAdmin admin = new KnowledgeAdmin(articles, foods, breeds, revisions, cache, NOW);
+    private final Media media = mock();
+    private final KnowledgeAdmin admin = new KnowledgeAdmin(articles, foods, breeds, revisions, cache, media, NOW);
+
+    private static final KnowledgeAdmin.BreedPhotoForm PHOTO_FORM = new KnowledgeAdmin.BreedPhotoForm(
+            " A brown Indie resting ", "CUPA", "CUPA (Asha, adoptions)", LocalDate.parse("2026-12-20"),
+            "Email of 20 Dec 2026 in the admin mailbox");
+
+    private Breed storedBreed() {
+        Breed breed = new Breed("indie", "Indie", Breed.Size.MEDIUM, Breed.Level.MEDIUM, Breed.Coat.SHORT,
+                Breed.Level.HIGH);
+        ReflectionTestUtils.setField(breed, "id", 3L);
+        when(breeds.findById(3L)).thenReturn(Optional.of(breed));
+        when(breeds.saveAndFlush(breed)).thenReturn(breed);
+        return breed;
+    }
+
+    @Test
+    void aBreedPhotoIsStoredForEveryoneWithItsPermissionRecord() {
+        Breed breed = storedBreed();
+        byte[] upload = {1, 2, 3};
+        when(media.storePublicPhoto(upload, 1L)).thenReturn(41L);
+
+        var photos = admin.addBreedPhoto(3L, upload, PHOTO_FORM, 1L);
+
+        assertThat(photos).containsExactly(new KnowledgeAdmin.BreedPhoto(41L, "A brown Indie resting", "CUPA",
+                "CUPA (Asha, adoptions)", "2026-12-20", "Email of 20 Dec 2026 in the admin mailbox",
+                "2026-12-24T10:00:00Z"));
+        assertThat(breed.getPhotos()).hasSize(1);
+        verify(media, never()).storePhoto(any(), anyLong());
+        verify(cache).clear();
+    }
+
+    @Test
+    void aBreedCannotHaveMoreThanSixPhotosAndNothingIsStored() {
+        Breed breed = storedBreed();
+        for (long id = 1; id <= KnowledgeAdmin.MOST_BREED_PHOTOS; id++) {
+            breed.addPhoto(Map.of("media_id", id), 1L);
+        }
+
+        assertThatThrownBy(() -> admin.addBreedPhoto(3L, new byte[] {1}, PHOTO_FORM, 1L))
+                .isInstanceOfSatisfying(ApiProblem.class, e -> assertThat(e.code()).isEqualTo("photo.too_many"));
+        verifyNoInteractions(media);
+    }
+
+    @Test
+    void removingABreedPhotoTakesItOffThePageAndForgetsTheFile() {
+        Breed breed = storedBreed();
+        breed.addPhoto(Map.of("media_id", 41L, "alt", "a"), 1L);
+        breed.addPhoto(Map.of("media_id", 42L, "alt", "b"), 1L);
+
+        var left = admin.removeBreedPhoto(3L, 41L, 1L);
+
+        assertThat(left).extracting(KnowledgeAdmin.BreedPhoto::mediaId).containsExactly(42L);
+        verify(media).forget(41L, 1L);
+    }
+
+    @Test
+    void removingAPhotoTheBreedDoesNotHaveAnswersNotFoundAndForgetsNothing() {
+        storedBreed();
+
+        assertThatThrownBy(() -> admin.removeBreedPhoto(3L, 99L, 1L))
+                .isInstanceOfSatisfying(ApiProblem.class, e -> assertThat(e.code()).isEqualTo("photo.unknown"));
+        verifyNoInteractions(media);
+    }
 
     @Test
     void aFirstAidGuideCannotBePublishedWithoutAVetAndNothingIsSaved() {

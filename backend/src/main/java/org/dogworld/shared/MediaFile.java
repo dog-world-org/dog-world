@@ -37,7 +37,9 @@ class MediaFile extends SoftDeletable {
     protected MediaFile() {
     }
 
-    MediaFile(String storageKey, String mime, int sizeBytes, int width, int height, long uploaderId) {
+    MediaFile(String storageKey, String mime, int sizeBytes, int width, int height, long uploaderId,
+            boolean visibleToAll) {
+        this.visibility = visibleToAll ? "PUBLIC" : "PRIVATE";
         this.storageKey = storageKey;
         this.mime = mime;
         this.sizeBytes = sizeBytes;
@@ -56,6 +58,10 @@ class MediaFile extends SoftDeletable {
 
     String getMime() {
         return mime;
+    }
+
+    boolean isPublic() {
+        return "PUBLIC".equals(visibility);
     }
 
     Long getUploaderId() {
