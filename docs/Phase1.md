@@ -16,12 +16,22 @@
 
 **Checked (2026-12-24, in the cloud):** `gradle build` (all backend unit tests, ModularityTest, 167 frontend tests, lint) passes; `gradle :backend:integrationTest` (37 tests on PostgreSQL 19 with V1 to V3) passes. A fresh database was migrated with `flywayMigrate` (V1, V2, V3), the jar was started on it with `dogworld.content.preview-in-review=true`, and a Playwright run in Chromium went through home, first aid, a guide, Is it safe?, a breed, the directory list and map (25 pins drawn; tiles are blocked by the cloud network, not by the app), the street dog guide, feeding spots (empty state), search, two 404s, sign-in as the first OWNER, admin "mark checked" (unchecked count went down by one), publishing a first aid guide without a vet (refused with the right message), adding a dog to the Health Card, and reporting a problem on a listing (reached the admin queue).
 
+**Built after Rishi's decision walkthrough (2026-12-24, all pushed to main):**
+- Vet review: a vet reads a shared document; an admin then enters the vet's name, registration number and review date (admin panel and `PUT /api/v1/admin/{articles,foods,breeds}/{id}/review`; a future date is refused).
+- Admin add and edit forms for places (including feeding spots and exact map positions), first aid guides, foods and breeds, one form editor for all; publish or hide per place.
+- Support page lists rescue groups with their phone and website, marked "not yet checked"; feeding spots keep "list coming" with 1533 and the feeder's rights.
+- Save buttons on first aid guides, foods, breeds and places; Saved list on My account.
+- Health Card photos (V4): JPEG or PNG, made smaller (1600 px) in the browser and again on the server, saved as a fresh JPEG so EXIF and GPS data are gone; only the owner can add, see or remove them. A replaced or removed photo's row is marked deleted and its file removed from disk.
+- Works offline: the site can be added to the home screen; after one visit Emergency contacts and the first aid guides on the public list (vet-reviewed only) open with no signal. Nothing personal is kept offline.
+- Checked in the cloud: `gradle build`, `gradle :backend:integrationTest` (37 tests, V1 to V4) and the Playwright run against the jar (41 tests: key flows, admin forms, saving, a phone-style photo upload with GPS data, offline Emergency and first aid, axe in light and dark) all pass.
+
 **Not checked:** real email sending, page speed, screen readers, map tiles in a real browser on Rishi's network.
 
 **Waiting on Rishi:**
 - Vet reviewers for the 10 first aid guides; they stay hidden on a live site until a vet is named (PENDING 16).
 - Call and check the emergency contacts (PENDING 20), now possible from the admin panel's Places section.
-- Donation links for the NGOs, so the Support page can list them (PENDING 29).
+- Donation links for the NGOs (the Support page lists rescue groups with contacts meanwhile, PENDING 29).
+- Breed photos from partner NGOs, with written permission for each photo (PENDING 32).
 - Register for ZeptoMail when ready (PENDING 21).
 
 ### Earlier status (2026-12-15)
@@ -230,6 +240,8 @@ dog-world/
 - 3 to 10 partner NGOs with their own donation links.
 - 20 to 40 affiliate shop links (Supertails, Heads Up For Tails on-site only, Amazon).
 
+Rishi, 2026-12-24: keep the full plan. Launch waits until every target above is met.
+
 ## Visual design
 
 Approved by Rishi 2026-12-13. Research: https://claude.ai/artifact/Y1tFrfupzWMyAnpvcCZMr4
@@ -283,27 +295,29 @@ Order is the build order. Days are rough. Item numbers are kept when an item mov
 
 3. [x] Done 2026-12-24 (V2)
 10. [x] Done 2026-12-24 (V2)
-11. [x] Done 2026-12-24: API and screens. Photo upload waits for item 14 (`photo_media_id` is not yet checked against the owner).
-12. [ ] Admin panel: dashboard, mark checked, publish, suggestions, users and roles, home notice and a History view of each change are done (2026-12-24). Still to do: the add and edit forms for places, guides, foods, breeds and shop links (the API exists: POST and PUT under `/api/v1/admin/...`)
+11. [x] Done 2026-12-24: API and screens. Photos added 2026-12-24 (item 14); the photo is set only through the owner's own dog.
+12. [ ] Admin panel: dashboard, mark checked, publish, suggestions, users and roles, home notice, History, vet review entry, and the add and edit forms for places (with feeding spots and exact map positions), guides, foods and breeds are done (2026-12-24). Still to do: the shop links form, and breed photos (item 32)
 13. [x] Done 2026-12-24: all read from the API
-14. [ ] Media upload with LocalDiskStorage (resize to WebP, strip EXIF) (day 7)
-15. [ ] PWA: installable, offline cache for emergency and first aid (day 8)
+14. [x] 2026-12-24: Health Card photos only (Rishi). LocalDiskStorage under `dogworld.media-dir`; saved as JPEG (Java has no WebP writer), 1600 px, EXIF and GPS removed; owner only
+15. [x] 2026-12-24: installable (manifest, icons, shortcuts) and offline after one visit for Emergency contacts and vet-reviewed first aid (Rishi: yes, in Phase 1). Hand-written service worker in `frontend/src/offline`
 16. [ ] Content review: the V3 first pass needs a named vet for each first aid guide, food and breed (set `reviewer` and `reviewed_at`), a lawyer for the law guide, and a native speaker to check the Hindi, Kannada and Tamil names in `aliases`. Kombai, Bakharwal and Rampur Greyhound have no reliable size data yet. Web pages could only be read through search summaries in the cloud (direct fetches are blocked), so a reviewer should open each source link once. Photos still to add.
 17. [ ] Tests: JUnit 5 with Mockito and Vitest with each feature (ongoing). Playwright key flows added 2026-12-24 (`frontend/e2e`, `npm run e2e` against a running app; 7 flows pass)
 18. [ ] Accessibility and performance pass. 2026-12-24: automatic axe checks (WCAG 2.2 AA) on 14 public pages in light and dark mode pass with no serious or critical problems. Still to do: signed-in pages, a screen reader check, and Lighthouse 90+
 19. [ ] Legal pages text: terms, privacy notice (DPDP-ready), grievance officer, medical disclaimer, affiliate disclosure (day 9)
 20. [ ] Rishi checks each emergency contact by phone and marks it verified (32 shown, one hidden draft); 24x7 claims; 1533 under GBA
 21. [ ] Email: Rishi registers with ZeptoMail; fill the mail settings, switch `dogworld.email.enabled` on and send real verification and reset emails (before going live)
-22. [ ] Emergency page, the rest: after-hours card (9 pm to 8 am, 24x7 hospitals first) and the top 5 first aid guides (shown once a vet signs) are done 2026-12-24. Still to do: city picker (only when a second city is added), open-now hospitals nearest first, offline after one visit (item 15)
+22. [ ] Emergency page, the rest: after-hours card (9 pm to 8 am, 24x7 hospitals first) and the top 5 first aid guides (shown once a vet signs) are done 2026-12-24. Still to do: city picker (only when a second city is added), open-now hospitals nearest first, offline after one visit (done, item 15)
 24. [ ] FAQs: a lawyer reviews the 10 legal answers and the legal parts of the 17 general ones, and a vet reviews the four medical ones (injured dog, puppies alone, sterilisation and biting, dog bite); the PIB press release could not be opened (marked in its rows), so check it; the BBMP FAQ was written under the 2001 ABC Rules. Legal help: a lawyer reviews the 10 FAQ answers (set `article.reviewer` and `reviewed_at`); check the answers against the 22 Aug 2025 and 19 May 2026 Supreme Court texts and the official ABC Rules 2023 (we could read only summaries); find BNS section 356's text; add Sahavarthin's contact, and any lawyer who agrees to be listed (see README)
 25. [ ] Home vets and grooming: Rishi checks each business by phone and marks it verified; Pet Fit India details from Rishi; Tail It Easy contact; replace the Paws Nexus source if its site changes
 26. [x] 2026-12-24: Rishi approved the current screens as the base; later changes come as small fixes. Phone bottom bar confirmed: Home, First aid, Find a vet, Health Card, More
-27. [ ] Map tiles (the URL is now the setting `dogworld.map.tile-url`, and the security policy follows it): OpenStreetMap's own tile server is for light use only; pick a tile provider before launch. Not checked in the cloud (tiles are blocked there)
-23. [ ] My data: suggestions, download my data and delete my own account are done (2026-12-24). Saved items have an API (`/api/v1/me/saved`) but no save button on pages yet
+27. [ ] Map tiles (the URL is now the setting `dogworld.map.tile-url`, and the security policy follows it). Rishi, 2026-12-24: start with OpenStreetMap for the quiet launch and switch to a tile provider before any publicity. Not checked in the cloud (tiles are blocked there)
+23. [x] My data: suggestions, download my data, delete my own account, and save buttons with a Saved list on My account (2026-12-24)
 28. [ ] 2026-12-24: Spring Boot 4.2.1, Flyway 13.15.0 and the npm patches are in. TypeScript 7 waits until typescript-eslint supports it (8.77 allows TypeScript below 6.1). The signed-out 401 is fixed: `/auth/refresh` without a cookie answers 204. An unknown `/api/...` address still answers 401 to a signed-out caller on purpose: deny by default, and it does not reveal which addresses exist
-29. [ ] Support page: NGOs are listed only with a donation link or as type NGO (so the button always goes somewhere real). None of the seeded rescue groups has one yet, so the page shows "No organisations listed yet". Rishi to send donation pages, or decide to list rescue groups with just their website
+29. [ ] Support page: rescue groups are listed with their phone and website, marked "not yet checked" (Rishi, 2026-12-24); a Donate button appears once a group has a donation page. Rishi to send donation pages
 30. [x] 2026-12-24: Search snippets use the summary, or the body without Markdown marks
 31. [x] 2026-12-24: Search is limited per address (`dogworld.rate-limit.search-ip`, 60 a minute)
+32. [ ] Breed photos from partner NGOs (Rishi, 2026-12-24: yes, with written permission recorded for each photo, credited to the NGO). `breed.photos` holds `{media_id, alt, credit}`; add `permission` (who gave it, when, where the written note is kept) and an admin upload. Public uploads stay limited to Health Card photos
+33. [ ] Phase 2 language order (Rishi, 2026-12-24): Hindi first, then Kannada. Phase 1 launches in English
 
 ## 10. Assumptions
 
@@ -382,10 +396,8 @@ Order is the build order. Days are rough. Item numbers are kept when an item mov
 ## 12. Open questions
 
 - Closed 2026-12-24: only an OWNER makes someone an ADMIN; an OWNER is removed only by a direct database change (Rishi, 2026-12-13).
-- Is there a logo?
-- Can partner NGOs share real dog photos with permission?
-- Are the launch content targets right?
-- Kannada before Hindi for Phase 2?
+- Closed 2026-12-24: launch with the Indie dog-head logo (can be replaced later); partner NGO photos only with written permission; keep the full launch content targets; Hindi before Kannada in Phase 2.
+- Open: when a photo is replaced or deleted, its file is removed from disk (the row is only marked deleted). Asked Rishi whether that fits the soft-delete rule.
 
 ## 13. Environment log
 

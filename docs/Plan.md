@@ -91,7 +91,7 @@ Rishi's original 11 features, plus all recommended additions (Rishi: "keep them 
 | Feeders and ABC drive listings (AWBI-recognised organisations only run ABC) | 2 |
 | Blood donor dog registry | 2 |
 | Volunteer sign-up | 2 |
-| Hindi (Kannada to be decided) | 2 |
+| Hindi, then Kannada | 2 |
 | Phone or WhatsApp OTP login | 2 |
 | Dropship accessories (after GST registration) | 3 |
 | RazorPay checkout (shop first) | 3 |
@@ -184,6 +184,18 @@ Hard date: DPDP duties start **13 May 2027**. Accounts and stored personal data 
 | 2026-12-24 | Every content change is kept as a revision (`content_revision`, one table for all kinds). |
 | 2026-12-24 | The current screens are the base for later work (Rishi approved); changes come as small fixes. Phone bottom bar stays Home, First aid, Find a vet, Health Card, More. |
 | 2026-12-24 | First aid guides stay hidden from visitors until a vet has reviewed them; visitors see "waiting for a vet" and a link to Emergency. |
+| 2026-12-24 | Vets review content in a shared document; an admin then enters the vet's name, registration number and review date. |
+| 2026-12-24 | Admin add and edit forms for places, guides, foods and breeds were built together; the place form also sets exact map positions and adds feeding spots. |
+| 2026-12-24 | The Support page lists rescue groups with their contacts, marked unverified, until donation links come in. |
+| 2026-12-24 | The feeding spots page keeps "list coming" with the 1533 helpline and the law guide until the GBA list is in. |
+| 2026-12-24 | Map tiles: OpenStreetMap for the quiet launch; switch to a tile provider before any publicity. |
+| 2026-12-24 | Save buttons on guides, foods, breeds and places, with a Saved list on My account, in Phase 1. |
+| 2026-12-24 | Photo uploads in Phase 1: Health Card photos only, on the server's own disk, made smaller and stripped of hidden data such as location. |
+| 2026-12-24 | Emergency contacts and first aid work offline in Phase 1 (installable site); first aid only once a vet has reviewed it. |
+| 2026-12-24 | Launch with the Indie dog-head logo; it can be replaced after launch. |
+| 2026-12-24 | Launch waits until every content target in Phase1.md section 7 is met. |
+| 2026-12-24 | Real dog photos from partner NGOs only with written permission recorded for each photo, credited to the NGO. |
+| 2026-12-24 | Phase 2 languages: Hindi first, then Kannada. |
 
 ## 6. Architecture
 
