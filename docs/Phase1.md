@@ -289,6 +289,7 @@ Approved by Rishi 2026-12-13. Research: https://claude.ai/artifact/Y1tFrfupzWMyA
 - [x] 2026-12-24: Every Phase 1 screen reads from the API; sample data removed; admin panel wired (dashboard, mark checked, publish, suggestions, users and roles, home notice, settings); not-found page and error boundary; "something wrong?" reports; Your data on My account; 167 frontend tests on a fake server (PENDING 13, 26 wiring)
 - [x] 2026-12-24: Audit bugs fixed: map in the jar (security policy and marker class), 404 page, `settings set --help`, directory from the database
 - [x] 2026-12-24: End-to-end run of the jar on a freshly migrated database (V1 to V3) with Playwright (see "Where we are")
+- [x] 2026-12-24: `scripts/local.sh` and `docs/Local.md` to install, start, stop and update the app on Rishi's Kubuntu machine for the Phase 1 review (own PostgreSQL container on port 5434, review settings, first OWNER, review checklist). Rehearsed in the cloud from a clean clone: setup, start, stop, restart, status, update, port-in-use and dirty-checkout refusals, and all 63 Playwright tests against the installed app pass
 
 ## 9. PENDING
 
@@ -409,6 +410,8 @@ Order is the build order. Days are rough. Item numbers are kept when an item mov
 Since 2026-12-15 everything runs in Claude's cloud environment (Ubuntu 24.04 container): OpenJDK 25.0.5 (Ubuntu package), Gradle 9.9.4, Node.js 26.15.0, Docker 29.9.3 and PostgreSQL 19.0 (`postgres:19` image, port 5433). The container is fresh for each work session, so these are installed again each time.
 
 2026-12-24 (cloud): OpenJDK 25 (Ubuntu package), Gradle 9.9.4, Node.js 26.15.1, Docker with `postgres:19` (PostgreSQL 19.0). Maven Central answered 429 through the cloud proxy, so a Gradle init script (`~/.gradle/init.d/mirror.gradle`, not in the repo) used Google's mirror of Maven Central. Flyway warns that PostgreSQL 19 is newer than the versions it was verified with (18); migrations and queries work.
+
+2026-12-24: Rishi wants the full Phase 1 app running and reviewed on WolferHQ (Kubuntu 26) before buying a DigitalOcean droplet. The app runs there with `scripts/local.sh` (see `docs/Local.md`); code changes are still built and tested in the cloud.
 
 Recorded 2026-12-13 on WolferHQ.
 

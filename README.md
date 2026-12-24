@@ -59,6 +59,8 @@ gradle :backend:integrationTest
 
 ## Run
 
+To install and run it for a review on your own Ubuntu computer with one script, see [docs/Local.md](docs/Local.md) (`scripts/local.sh setup`). The steps below are the manual way.
+
 ```bash
 export DOGWORLD_DB_URL=jdbc:postgresql://localhost:5433/dogworld DOGWORLD_DB_USER=dogworld DOGWORLD_DB_PASSWORD=dogworld DOGWORLD_MASTER_KEY='<your key>'
 ```
