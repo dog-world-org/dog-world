@@ -7,6 +7,7 @@ import { LoadFailed, Notice, ReviewFooter, Tabs } from '../components/ui'
 import NotFoundPage from './NotFoundPage'
 import ReportProblem from '../components/ReportProblem'
 import { loadBreed, rangeText } from '../data/breeds'
+import SaveButton from '../components/SaveButton'
 
 const TABS = ['overview', 'health', 'food', 'care', 'india'] as const
 type Tab = (typeof TABS)[number]
@@ -53,7 +54,10 @@ export default function BreedPage() {
         <DogHead className="absolute right-8 -bottom-10 h-56 text-ink opacity-15" />
       </div>
       <h1 className="display text-4xl sm:text-5xl">{item.name}</h1>
-      <p className="mt-1 mb-6 text-lg text-muted">{item.tagline}</p>
+      <p className="mt-1 text-lg text-muted">{item.tagline}</p>
+      <div className="mt-3 mb-6">
+        <SaveButton item={{ type: 'BREED', slug: item.slug, title: item.name }} />
+      </div>
 
       <dl className="mb-8 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-hairline ring-1 ring-hairline sm:grid-cols-3">
         {facts.map(([term, value]) => (

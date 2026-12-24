@@ -58,7 +58,7 @@ class AppUser extends SoftDeletable {
 
     private Instant privacyAcceptedAt;
 
-    /** jsonb: things the person saved, a list of {type, slug}. */
+    /** jsonb: things the person saved, a list of {type, slug, title}. */
     @JdbcTypeCode(SqlTypes.JSON)
     private List<Map<String, String>> savedItems = List.of();
 

@@ -6,6 +6,7 @@ import { LoadFailed, Notice, ReviewFooter } from '../components/ui'
 import { loadGuide } from '../data/firstAid'
 import NotFoundPage from './NotFoundPage'
 import ReportProblem from '../components/ReportProblem'
+import SaveButton from '../components/SaveButton'
 
 /** One first aid guide: red flags first, then the steps in order, then what not to do. */
 export default function FirstAidArticlePage() {
@@ -24,7 +25,10 @@ export default function FirstAidArticlePage() {
         {t('firstAid.back')}
       </Link>
       <h1 className="display text-4xl">{item.title}</h1>
-      <p className="mt-2 mb-6 text-lg text-muted">{item.summary}</p>
+      <p className="mt-2 text-lg text-muted">{item.summary}</p>
+      <div className="mt-3 mb-6">
+        <SaveButton item={{ type: 'FIRST_AID', slug: item.slug, title: item.title }} />
+      </div>
 
       <Notice kind="danger" className="mb-8">
         <p className="font-semibold">{t('firstAid.redFlags')}</p>

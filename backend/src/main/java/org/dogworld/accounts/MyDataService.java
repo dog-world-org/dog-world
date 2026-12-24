@@ -2,10 +2,9 @@ package org.dogworld.accounts;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -30,7 +29,7 @@ class MyDataService {
     static final int MOST_SAVED = 200;
 
     record SavedItem(@NotNull @Pattern(regexp = "FIRST_AID|FOOD|BREED|PLACE|ARTICLE") String type,
-            @NotNull @Pattern(regexp = "[a-z0-9-]{1,80}") String slug) {
+            @NotNull @Pattern(regexp = "[a-z0-9-]{1,80}") String slug, @Size(max = 160) String title) {
     }
 
     record SuggestionForm(@NotNull Suggestion.Target targetType, Long targetId,
@@ -82,14 +81,23 @@ class MyDataService {
         return user(userId).getSavedItems();
     }
 
-    /** Replaces the whole list. Duplicates are dropped and the order is kept. */
+    /**
+     * Replaces the whole list. The same page saved twice is kept once (the first time), and the order is kept.
+     * The title is only for showing the list; pages are found by type and slug.
+     */
     List<Map<String, String>> changeSaved(long userId, List<SavedItem> items) {
         if (items.size() > MOST_SAVED) {
             throw ApiProblem.badRequest("saved.too_many", "You can save up to " + MOST_SAVED + " items.");
         }
-        Set<SavedItem> unique = new LinkedHashSet<>(items);
+        Map<String, Map<String, String>> unique = new LinkedHashMap<>();
+        for (SavedItem item : items) {
+            String title = item.title() == null ? "" : item.title().strip();
+            unique.putIfAbsent(item.type() + "/" + item.slug(), title.isEmpty()
+                    ? Map.of("type", item.type(), "slug", item.slug())
+                    : Map.of("type", item.type(), "slug", item.slug(), "title", title));
+        }
         AppUser user = user(userId);
-        user.changeSavedItems(unique.stream().map(i -> Map.of("type", i.type(), "slug", i.slug())).toList());
+        user.changeSavedItems(List.copyOf(unique.values()));
         return user.getSavedItems();
     }
 

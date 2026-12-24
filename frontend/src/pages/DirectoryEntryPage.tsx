@@ -8,6 +8,7 @@ import { DAY_ORDER, directions, loadPlace } from '../data/directory'
 import { OpenState } from './directory/PlaceSummary'
 import NotFoundPage from './NotFoundPage'
 import ReportProblem from '../components/ReportProblem'
+import SaveButton from '../components/SaveButton'
 
 export default function DirectoryEntryPage() {
   const { t } = useTranslation()
@@ -37,6 +38,9 @@ export default function DirectoryEntryPage() {
           <MapPin aria-hidden size={18} className="mt-1 shrink-0" /> {item.address ?? item.area}
         </p>
       )}
+      <div className="mt-3">
+        <SaveButton item={{ type: 'PLACE', slug: item.slug, title: item.name }} />
+      </div>
       <div className="mt-2 mb-6">
         <OpenState place={item} now={new Date()} />
       </div>

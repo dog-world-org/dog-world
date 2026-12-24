@@ -23,6 +23,7 @@ export const SIGNED_IN = {
   'POST /api/v1/auth/refresh': TOKEN,
   'GET /api/v1/me': () => Response.json(USER),
   'GET /api/v1/me/sessions': () => Response.json([]),
+  'GET /api/v1/me/saved': () => Response.json([]),
 }
 
 export const type = (label: string, value: string) =>

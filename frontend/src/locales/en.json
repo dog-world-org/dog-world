@@ -815,5 +815,20 @@
     "reviewedBy": "Checked by {{name}} (reg. no. {{number}}) on {{date}}.",
     "sources": "Sources",
     "vetPending": "Vet review pending"
+  },
+  "saved": {
+    "heading": "Saved",
+    "save": "Save",
+    "saved": "Saved",
+    "signInFirst": "Sign in to save pages for later.",
+    "none": "Nothing saved yet. Tap Save on a first aid guide, food, breed or place to keep it here.",
+    "remove": "Remove {{title}} from saved",
+    "failed": "Could not change your saved list. Please try again.",
+    "types": {
+      "FIRST_AID": "First aid",
+      "FOOD": "Food",
+      "BREED": "Breed",
+      "PLACE": "Place"
+    }
   }
 }

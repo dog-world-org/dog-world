@@ -36,10 +36,12 @@ class MyDataServiceTest {
     void savedItemsKeepTheirOrderAndDropDuplicates() {
         AppUser user = existing(Role.USER);
 
-        var saved = myData.changeSaved(1L, List.of(new MyDataService.SavedItem("FIRST_AID", "poisoning"),
-                new MyDataService.SavedItem("BREED", "indie"), new MyDataService.SavedItem("FIRST_AID", "poisoning")));
+        var saved = myData.changeSaved(1L, List.of(
+                new MyDataService.SavedItem("FIRST_AID", "poisoning", " Poisoning "),
+                new MyDataService.SavedItem("BREED", "indie", null),
+                new MyDataService.SavedItem("FIRST_AID", "poisoning", "Poisoning again")));
 
-        assertThat(saved).containsExactly(Map.of("type", "FIRST_AID", "slug", "poisoning"),
+        assertThat(saved).containsExactly(Map.of("type", "FIRST_AID", "slug", "poisoning", "title", "Poisoning"),
                 Map.of("type", "BREED", "slug", "indie"));
         assertThat(user.getSavedItems()).hasSize(2);
     }
@@ -47,7 +49,7 @@ class MyDataServiceTest {
     @Test
     void moreThanTheLimitOfSavedItemsIsRefused() {
         existing(Role.USER);
-        var tooMany = Collections.nCopies(MyDataService.MOST_SAVED + 1, new MyDataService.SavedItem("FOOD", "grapes"));
+        var tooMany = Collections.nCopies(MyDataService.MOST_SAVED + 1, new MyDataService.SavedItem("FOOD", "grapes", "Grapes"));
 
         assertThatThrownBy(() -> myData.changeSaved(1L, tooMany))
                 .isInstanceOfSatisfying(ApiProblem.class, e -> assertThat(e.code()).isEqualTo("saved.too_many"));

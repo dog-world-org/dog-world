@@ -2,17 +2,20 @@ import { useQuery } from '@tanstack/react-query'
 import { Salad } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { Chip, ListStatus, PageHeader } from '../components/ui'
 import { findFoods, loadFoods, type Food, type Verdict } from '../data/foods'
 import VerdictBadge from './food/Verdict'
+import SaveButton from '../components/SaveButton'
 
 const VERDICTS: Verdict[] = ['TOXIC', 'CAUTION', 'SAFE']
 
 /** "Is it safe?": type a food, see the verdict at once. Below, everything A to Z. */
 export default function FoodCheckerPage() {
   const { t } = useTranslation()
-  const [words, setWords] = useState('')
+  // ?q= opens a food straight away, for example from the Saved list.
+  const [search] = useSearchParams()
+  const [words, setWords] = useState(search.get('q') ?? '')
   const [only, setOnly] = useState<Verdict | null>(null)
   const foods = useQuery({ queryKey: ['foods'], queryFn: loadFoods })
   const all = foods.data ?? []
@@ -96,6 +99,9 @@ function Answer({ food }: { food: Food }) {
         </p>
       )}
       <p className="mt-2 text-lg">{food.why}</p>
+      <div className="mt-3">
+        <SaveButton item={{ type: 'FOOD', slug: food.slug, title: food.name }} />
+      </div>
       {food.symptoms && (
         <p className="mt-2">
           <span className="font-semibold">{t('food.symptoms')}</span> {food.symptoms}
