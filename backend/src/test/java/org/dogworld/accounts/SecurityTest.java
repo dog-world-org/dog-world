@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
@@ -402,6 +403,28 @@ class SecurityTest {
         assertThat(rename("  Asha R  ").getStatus()).isEqualTo(200);
 
         assertThat(user.getDisplayName()).isEqualTo("Asha R");
+    }
+
+    @Test
+    void aSavedItemWithAnUnknownTypeOrAnOddSlugGets400AndNothingIsStored() throws Exception {
+        for (String item : List.of("{\"type\":\"HEALTH_CARD\",\"slug\":\"bruno\"}",
+                "{\"type\":\"BREED\",\"slug\":\"../me\"}",
+                "{\"type\":\"BREED\",\"slug\":\"indie\",\"title\":\"%s\"}".formatted("a".repeat(161)))) {
+            var response = send(MockMvcRequestBuilders.put("/api/v1/me/saved").contentType("application/json")
+                    .content("{\"items\":[" + item + "]}"), accessToken());
+            assertThat(response.getStatus()).as(item).isEqualTo(400);
+        }
+        verifyNoInteractions(myData);
+    }
+
+    @Test
+    void aGoodSavedListIsPassedOnWithItsTitles() throws Exception {
+        var response = send(MockMvcRequestBuilders.put("/api/v1/me/saved").contentType("application/json")
+                .content("{\"items\":[{\"type\":\"BREED\",\"slug\":\"indie\",\"title\":\"Indie\"}]}"),
+                accessToken());
+
+        assertThat(response.getStatus()).isEqualTo(200);
+        verify(myData).changeSaved(7L, List.of(new MyDataService.SavedItem("BREED", "indie", "Indie")));
     }
 
     @Test

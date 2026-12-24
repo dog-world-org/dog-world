@@ -45,11 +45,11 @@ export default function PlaceSummary({ place, now, km }: { place: Place; now: Da
           </span>
         )}
       </div>
-      <h3 className="text-lg font-bold">
+      <h2 className="text-lg font-bold">
         <Link to={`/directory/${place.slug}`} className="hover:underline">
           {place.name}
         </Link>
-      </h3>
+      </h2>
       {place.area && (
         <p className="flex items-center gap-1.5 text-muted">
           <MapPin aria-hidden size={16} /> {place.area}
@@ -58,16 +58,31 @@ export default function PlaceSummary({ place, now, km }: { place: Place; now: Da
       <OpenState place={place} now={now} />
       <div className="mt-3 flex flex-wrap gap-2">
         {place.phones.slice(0, 1).map((number) => (
-          <a key={number} href={`tel:${dial(number)}`} className={PRIMARY}>
+          <a
+            key={number}
+            href={`tel:${dial(number)}`}
+            className={PRIMARY}
+            aria-label={t('directory.callPlace', { name: place.name, number })}
+          >
             <Phone aria-hidden size={18} /> {t('directory.call')}
           </a>
         ))}
         {place.whatsapp && (
-          <a href={`https://wa.me/${dial(place.whatsapp).replace('+', '')}`} className={PLAIN}>
+          <a
+            href={`https://wa.me/${dial(place.whatsapp).replace('+', '')}`}
+            className={PLAIN}
+            aria-label={t('emergency.whatsappTo', { name: place.name })}
+          >
             <MessageCircle aria-hidden size={18} /> {t('emergency.whatsapp')}
           </a>
         )}
-        <a href={directions(place)} target="_blank" rel="noreferrer" className={PLAIN}>
+        <a
+          href={directions(place)}
+          target="_blank"
+          rel="noreferrer"
+          className={PLAIN}
+          aria-label={t('emergency.directionsTo', { name: place.name })}
+        >
           <Navigation aria-hidden size={18} /> {t('emergency.directions')}
         </a>
       </div>

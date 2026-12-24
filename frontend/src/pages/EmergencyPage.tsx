@@ -32,6 +32,18 @@ export default function EmergencyPage() {
       <p className="rounded-2xl border-2 border-danger bg-danger-soft p-4 text-lg font-semibold text-danger-ink">
         ⚠ {t('emergency.urgent')}
       </p>
+      <nav aria-label={t('emergency.jump')} className="-mx-4 flex gap-2 overflow-x-auto px-4">
+        {SECTIONS.map((section) => (
+          <a
+            key={section}
+            href={`#${section}`}
+            className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-primary-soft px-4 font-semibold text-primary-ink"
+          >
+            {t(`emergency.${section}`)}
+          </a>
+        ))}
+      </nav>
+      {/* Below the jump links, so they do not move when the list arrives. */}
       {allNight.length > 0 && (
         <section
           aria-labelledby="night"
@@ -54,39 +66,6 @@ export default function EmergencyPage() {
                 {!place.verified && (
                   <p className="mt-1 text-sm opacity-90">{t('emergency.afterHoursUnchecked')}</p>
                 )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <nav aria-label={t('emergency.jump')} className="-mx-4 flex gap-2 overflow-x-auto px-4">
-        {SECTIONS.map((section) => (
-          <a
-            key={section}
-            href={`#${section}`}
-            className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-primary-soft px-4 font-semibold text-primary-ink"
-          >
-            {t(`emergency.${section}`)}
-          </a>
-        ))}
-      </nav>
-      {topGuides.length > 0 && (
-        <section
-          aria-labelledby="while"
-          className="rounded-2xl bg-surface p-4 ring-1 ring-hairline"
-        >
-          <h2 id="while" className="mb-2 font-bold">
-            {t('emergency.whileYouWait')}
-          </h2>
-          <ul className="flex flex-wrap gap-2">
-            {topGuides.map((guide) => (
-              <li key={guide.slug}>
-                <Link
-                  to={`/first-aid/${guide.slug}`}
-                  className="inline-flex min-h-11 items-center rounded-xl px-3 font-semibold text-primary ring-1 ring-line"
-                >
-                  {guide.title}
-                </Link>
               </li>
             ))}
           </ul>
@@ -115,6 +94,29 @@ export default function EmergencyPage() {
             )}
           </section>
         ))}
+      {/* After the numbers, so nothing above them moves when the guides load. */}
+      {topGuides.length > 0 && (
+        <section
+          aria-labelledby="while"
+          className="rounded-2xl bg-surface p-4 ring-1 ring-hairline"
+        >
+          <h2 id="while" className="mb-2 font-bold">
+            {t('emergency.whileYouWait')}
+          </h2>
+          <ul className="flex flex-wrap gap-2">
+            {topGuides.map((guide) => (
+              <li key={guide.slug}>
+                <Link
+                  to={`/first-aid/${guide.slug}`}
+                  className="inline-flex min-h-11 items-center rounded-xl px-3 font-semibold text-primary ring-1 ring-line"
+                >
+                  {guide.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   )
 }

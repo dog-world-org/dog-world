@@ -72,7 +72,9 @@
     "whileYouWait": "First aid while you get help",
     "afterHours": "It is night: most clinics are closed",
     "afterHoursText": "These hospitals say they are open all night. Call before you set out.",
-    "afterHoursUnchecked": "Not yet checked by Dog World."
+    "afterHoursUnchecked": "Not yet checked by Dog World.",
+    "directionsTo": "Directions to {{name}}",
+    "whatsappTo": "WhatsApp {{name}}"
   },
   "common": {
     "loading": "Loading…",
@@ -653,7 +655,8 @@
     "checkedOn": "Checked by Dog World on {{date}} ({{how}}).",
     "locationApprox": "The map pin is the rough area, not the exact building. Use the address.",
     "services": "Services",
-    "kmApprox": "about {{km}} km away"
+    "kmApprox": "about {{km}} km away",
+    "callPlace": "Call {{name}}, {{number}}"
   },
   "days": {
     "mon": "Monday",

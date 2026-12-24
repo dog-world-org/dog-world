@@ -127,11 +127,11 @@ test('directions and WhatsApp open with the right place and number', async () =>
 
   const found = within(await card('City Hospital'))
 
-  expect(found.getByRole('link', { name: 'Directions' })).toHaveAttribute(
+  expect(found.getByRole('link', { name: 'Directions to City Hospital' })).toHaveAttribute(
     'href',
     'https://www.google.com/maps/search/?api=1&query=12.97%2C77.59',
   )
-  expect(found.getByRole('link', { name: 'WhatsApp' })).toHaveAttribute(
+  expect(found.getByRole('link', { name: 'WhatsApp City Hospital' })).toHaveAttribute(
     'href',
     'https://wa.me/9198000',
   )

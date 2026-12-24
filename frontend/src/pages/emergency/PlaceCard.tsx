@@ -54,12 +54,22 @@ export default function PlaceCard({ place, first }: { place: Place; first: boole
           </a>
         ))}
         {place.whatsapp && (
-          <a href={`https://wa.me/${dial(place.whatsapp).replace('+', '')}`} className={PLAIN}>
+          <a
+            href={`https://wa.me/${dial(place.whatsapp).replace('+', '')}`}
+            className={PLAIN}
+            aria-label={t('emergency.whatsappTo', { name: place.name })}
+          >
             {t('emergency.whatsapp')}
           </a>
         )}
         {(place.address || place.latitude !== null) && (
-          <a href={directions(place)} className={PLAIN} target="_blank" rel="noreferrer">
+          <a
+            href={directions(place)}
+            className={PLAIN}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={t('emergency.directionsTo', { name: place.name })}
+          >
             {t('emergency.directions')}
           </a>
         )}

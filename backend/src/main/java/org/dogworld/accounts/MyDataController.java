@@ -28,7 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class MyDataController {
 
-    record SavedList(@NotNull @Size(max = MyDataService.MOST_SAVED) @Valid List<MyDataService.SavedItem> items) {
+    record SavedList(@NotNull @Size(max = MyDataService.MOST_SAVED) List<MyDataService.@Valid SavedItem> items) {
     }
 
     record DeleteRequest(@NotNull @Size(max = 200) String password) {

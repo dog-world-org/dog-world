@@ -39,7 +39,6 @@ export default function FoodCheckerPage() {
         placeholder={t('food.placeholder')}
         className="min-h-14 w-full rounded-xl border border-line bg-surface px-4 text-lg"
       />
-      <ListStatus query={foods} />
       <div aria-live="polite" className="mt-4 space-y-3">
         {found.map((food) => (
           <Answer key={food.slug} food={food} />
@@ -55,6 +54,8 @@ export default function FoodCheckerPage() {
         <h2 id="az" className="mb-3 text-xl font-bold">
           {t('food.all')}
         </h2>
+        {/* Loading shows here, below the box, so nothing above it moves when the list arrives. */}
+        <ListStatus query={foods} />
         <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4">
           {VERDICTS.map((verdict) => (
             <Chip
