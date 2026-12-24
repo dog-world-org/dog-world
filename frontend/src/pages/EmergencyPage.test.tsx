@@ -1,9 +1,18 @@
 import { screen, within } from '@testing-library/react'
-import { afterEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { forget } from '../auth/session'
 import { DENIED, FAILED, fakeServer, renderApp } from '../test-utils'
 
-afterEach(forget)
+// Noon in Bengaluru (06:30 UTC) unless a test says otherwise. Only the clock is faked.
+const at = (utc: string) => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(utc))
+}
+beforeEach(() => at('2026-12-24T06:30:00Z'))
+afterEach(() => {
+  forget()
+  vi.useRealTimers()
+})
 
 const place = (slug: string, name: string, more: object = {}) => ({
   slug,
@@ -143,4 +152,33 @@ test('when the list cannot be loaded, the page still says what to do', async () 
     'Call your nearest vet now.',
   )
   expect(screen.getByText(/badly hurt/)).toBeInTheDocument()
+})
+
+test('at night the page starts with the hospitals that say they are open all night', async () => {
+  at('2026-12-24T17:30:00Z') // 11 pm in Bengaluru
+  open({
+    hospitals: [
+      place('day', 'Day Clinic'),
+      place('night', 'Night Hospital', {
+        is24x7: true,
+        verified: false,
+        phones: ['+91 80 1111 2222'],
+      }),
+    ],
+  })
+
+  const night = (await screen.findByRole('heading', { name: /It is night/ })).closest('section')!
+  expect(within(night).getByRole('link', { name: /Night Hospital/ })).toHaveAttribute(
+    'href',
+    'tel:+918011112222',
+  )
+  expect(within(night).queryByText('Day Clinic')).not.toBeInTheDocument()
+  expect(within(night).getByText('Not yet checked by Dog World.')).toBeInTheDocument()
+})
+
+test('in the day there is no night card', async () => {
+  open({ hospitals: [place('night', 'Night Hospital', { is24x7: true })] })
+
+  await screen.findAllByText('Night Hospital')
+  expect(screen.queryByRole('heading', { name: /It is night/ })).not.toBeInTheDocument()
 })

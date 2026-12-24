@@ -69,7 +69,10 @@
     "allDayReported": "Reported open 24 hours: call to confirm",
     "openReported": "Listed as open now: call to confirm",
     "jump": "Jump to",
-    "whileYouWait": "First aid while you get help"
+    "whileYouWait": "First aid while you get help",
+    "afterHours": "It is night: most clinics are closed",
+    "afterHoursText": "These hospitals say they are open all night. Call before you set out.",
+    "afterHoursUnchecked": "Not yet checked by Dog World."
   },
   "common": {
     "loading": "Loading…",
@@ -229,7 +232,10 @@
       "EMAIL": "email",
       "OFFICIAL_LIST": "official list",
       "WEBSITE": "their website"
-    }
+    },
+    "history": "History",
+    "noHistory": "No changes saved yet.",
+    "revision": "Version {{version}}, {{date}}, by user {{editor}}"
   },
   "errors": {
     "unknown": "Something went wrong. Please try again.",

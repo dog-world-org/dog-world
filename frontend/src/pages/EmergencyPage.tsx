@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { loadGuides } from '../data/firstAid'
 import { readReply } from '../api'
+import { isAfterHours } from './emergency/afterHours'
 import PlaceCard, { type Place } from './emergency/PlaceCard'
 
 type Emergency = { city: string; hospitals: Place[]; rescue: Place[]; helplines: Place[] }
@@ -21,6 +22,9 @@ export default function EmergencyPage() {
   const guides = useQuery({ queryKey: ['guides'], queryFn: loadGuides, retry: 1 })
   const topGuides = (guides.data ?? []).filter((guide) => guide.urgent).slice(0, 5)
   const firstSection = SECTIONS.find((section) => contacts.data?.[section].length)
+  const allNight = isAfterHours(new Date())
+    ? (contacts.data?.hospitals ?? []).filter((place) => place.is24x7).slice(0, 3)
+    : []
 
   return (
     <div className="space-y-6">
@@ -28,6 +32,33 @@ export default function EmergencyPage() {
       <p className="rounded-2xl border-2 border-danger bg-danger-soft p-4 text-lg font-semibold text-danger-ink">
         ⚠ {t('emergency.urgent')}
       </p>
+      {allNight.length > 0 && (
+        <section
+          aria-labelledby="night"
+          className="rounded-2xl bg-primary-deep p-4 text-on-primary-deep"
+        >
+          <h2 id="night" className="text-lg font-bold">
+            {t('emergency.afterHours')}
+          </h2>
+          <p className="mb-3 opacity-90">{t('emergency.afterHoursText')}</p>
+          <ul className="space-y-2">
+            {allNight.map((place) => (
+              <li key={place.slug}>
+                <a
+                  href={`tel:${place.phones[0]?.replace(/[^\d+]/g, '')}`}
+                  className="flex min-h-12 items-center justify-between gap-3 rounded-xl bg-on-primary-deep px-4 font-semibold text-primary-deep"
+                >
+                  <span>{place.name}</span>
+                  <span>{place.phones[0]}</span>
+                </a>
+                {!place.verified && (
+                  <p className="mt-1 text-sm opacity-90">{t('emergency.afterHoursUnchecked')}</p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <nav aria-label={t('emergency.jump')} className="-mx-4 flex gap-2 overflow-x-auto px-4">
         {SECTIONS.map((section) => (
           <a

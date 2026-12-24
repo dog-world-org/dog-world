@@ -19,7 +19,6 @@
 **Not checked:** real email sending, page speed, screen readers, map tiles in a real browser on Rishi's network.
 
 **Waiting on Rishi:**
-- Review the build (UI and server) and sign off the UI (PENDING 26).
 - Vet reviewers for the 10 first aid guides; they stay hidden on a live site until a vet is named (PENDING 16).
 - Call and check the emergency contacts (PENDING 20), now possible from the admin panel's Places section.
 - Donation links for the NGOs, so the Support page can list them (PENDING 29).
@@ -285,25 +284,25 @@ Order is the build order. Days are rough. Item numbers are kept when an item mov
 3. [x] Done 2026-12-24 (V2)
 10. [x] Done 2026-12-24 (V2)
 11. [x] Done 2026-12-24: API and screens. Photo upload waits for item 14 (`photo_media_id` is not yet checked against the owner).
-12. [ ] Admin panel: dashboard, mark checked, publish, suggestions, users and roles, home notice are done (2026-12-24). Still to do: the add and edit forms for places, guides, foods, breeds and shop links (the API exists: POST and PUT under `/api/v1/admin/...`), and a revisions view
+12. [ ] Admin panel: dashboard, mark checked, publish, suggestions, users and roles, home notice and a History view of each change are done (2026-12-24). Still to do: the add and edit forms for places, guides, foods, breeds and shop links (the API exists: POST and PUT under `/api/v1/admin/...`)
 13. [x] Done 2026-12-24: all read from the API
 14. [ ] Media upload with LocalDiskStorage (resize to WebP, strip EXIF) (day 7)
 15. [ ] PWA: installable, offline cache for emergency and first aid (day 8)
 16. [ ] Content review: the V3 first pass needs a named vet for each first aid guide, food and breed (set `reviewer` and `reviewed_at`), a lawyer for the law guide, and a native speaker to check the Hindi, Kannada and Tamil names in `aliases`. Kombai, Bakharwal and Rampur Greyhound have no reliable size data yet. Web pages could only be read through search summaries in the cloud (direct fetches are blocked), so a reviewer should open each source link once. Photos still to add.
-17. [ ] Tests: JUnit 5 with Mockito and Vitest with each feature (ongoing); Playwright for key flows (not started, finish day 9)
-18. [ ] Accessibility and performance pass (WCAG 2.2 AA, Lighthouse 90+) (day 9-10)
+17. [ ] Tests: JUnit 5 with Mockito and Vitest with each feature (ongoing). Playwright key flows added 2026-12-24 (`frontend/e2e`, `npm run e2e` against a running app; 7 flows pass)
+18. [ ] Accessibility and performance pass. 2026-12-24: automatic axe checks (WCAG 2.2 AA) on 14 public pages in light and dark mode pass with no serious or critical problems. Still to do: signed-in pages, a screen reader check, and Lighthouse 90+
 19. [ ] Legal pages text: terms, privacy notice (DPDP-ready), grievance officer, medical disclaimer, affiliate disclosure (day 9)
 20. [ ] Rishi checks each emergency contact by phone and marks it verified (32 shown, one hidden draft); 24x7 claims; 1533 under GBA
 21. [ ] Email: Rishi registers with ZeptoMail; fill the mail settings, switch `dogworld.email.enabled` on and send real verification and reset emails (before going live)
-22. [ ] Emergency page, the rest: city picker, open-now hospitals nearest first, after-hours card, top 5 first aid guides (needs item 13), offline after one visit (item 15)
+22. [ ] Emergency page, the rest: after-hours card (9 pm to 8 am, 24x7 hospitals first) and the top 5 first aid guides (shown once a vet signs) are done 2026-12-24. Still to do: city picker (only when a second city is added), open-now hospitals nearest first, offline after one visit (item 15)
 24. [ ] FAQs: a lawyer reviews the 10 legal answers and the legal parts of the 17 general ones, and a vet reviews the four medical ones (injured dog, puppies alone, sterilisation and biting, dog bite); the PIB press release could not be opened (marked in its rows), so check it; the BBMP FAQ was written under the 2001 ABC Rules. Legal help: a lawyer reviews the 10 FAQ answers (set `article.reviewer` and `reviewed_at`); check the answers against the 22 Aug 2025 and 19 May 2026 Supreme Court texts and the official ABC Rules 2023 (we could read only summaries); find BNS section 356's text; add Sahavarthin's contact, and any lawyer who agrees to be listed (see README)
 25. [ ] Home vets and grooming: Rishi checks each business by phone and marks it verified; Pet Fit India details from Rishi; Tail It Easy contact; replace the Paws Nexus source if its site changes
-26. [ ] Rishi signs off the UI (screenshots in project files, `dog-world/ui-review/2026-12-15/`). The pages already read from the API (2026-12-24), so sign-off now covers the real data
+26. [x] 2026-12-24: Rishi approved the current screens as the base; later changes come as small fixes. Phone bottom bar confirmed: Home, First aid, Find a vet, Health Card, More
 27. [ ] Map tiles (the URL is now the setting `dogworld.map.tile-url`, and the security policy follows it): OpenStreetMap's own tile server is for light use only; pick a tile provider before launch. Not checked in the cloud (tiles are blocked there)
 23. [ ] My data: suggestions, download my data and delete my own account are done (2026-12-24). Saved items have an API (`/api/v1/me/saved`) but no save button on pages yet
-28. [ ] Updates waiting (audit 2026-12-24): Spring Boot 4.2.1, Flyway 13.15.0, 11 npm patch releases; TypeScript 7 is held back until typescript-eslint supports it. Also: the signed-out 401 in the browser console on first load, and an unknown `/api/...` address answers 401 to a signed-out caller instead of 404
+28. [ ] 2026-12-24: Spring Boot 4.2.1, Flyway 13.15.0 and the npm patches are in. TypeScript 7 waits until typescript-eslint supports it (8.77 allows TypeScript below 6.1). The signed-out 401 is fixed: `/auth/refresh` without a cookie answers 204. An unknown `/api/...` address still answers 401 to a signed-out caller on purpose: deny by default, and it does not reveal which addresses exist
 29. [ ] Support page: NGOs are listed only with a donation link or as type NGO (so the button always goes somewhere real). None of the seeded rescue groups has one yet, so the page shows "No organisations listed yet". Rishi to send donation pages, or decide to list rescue groups with just their website
-30. [ ] Search snippets for guides show the first 200 characters of the Markdown body; strip the Markdown or use the summary
+30. [x] 2026-12-24: Search snippets use the summary, or the body without Markdown marks
 31. [x] 2026-12-24: Search is limited per address (`dogworld.rate-limit.search-ip`, 60 a minute)
 
 ## 10. Assumptions
@@ -353,9 +352,9 @@ Order is the build order. Days are rough. Item numbers are kept when an item mov
 - **Soft delete and the right to erasure:** a deleted account keeps its name and email. Under DPDP an erasure request needs the personal fields blanked (anonymised) while the row stays; build that with "delete my account" (PENDING 23).
 - **A deleted email can sign up again** as a new account. To keep someone out, disable the account instead.
 - **Pattern rules are weaker than a leaked-password list:** a common leaked password that fits no pattern is accepted.
-- **PostgreSQL 19 is newer than Flyway has verified** (Flyway 13.14.0 is verified up to 18). Migrations work, with a warning. If something misbehaves, use PostgreSQL 18.
-- **TypeScript is held at 6.0.x:** typescript-eslint 8.76.0 still does not support TypeScript 7 (it needs below 6.1). Upgrade when it does.
-- **Flyway version is set by us** (13.14.0), ahead of the 12.11.0 that Spring Boot 4.2.0 manages. Run the tests after every Spring Boot upgrade.
+- **PostgreSQL 19 is newer than Flyway has verified** (Flyway 13.15.0 is verified up to 18). Migrations work, with a warning. If something misbehaves, use PostgreSQL 18.
+- **TypeScript is held at 6.0.x:** typescript-eslint 8.77.0 still does not support TypeScript 7 (it needs below 6.1). Upgrade when it does.
+- **Flyway version is set by us** (13.15.0), ahead of the version Spring Boot 4.2.1 manages. Run the tests after every Spring Boot upgrade.
 - **Gradle 10:** the build prints a deprecation warning (`Project.getProperties`) that comes from a plugin, not our scripts.
 - **JWT secret:** anyone who has `dogworld.jwt.secret` (and the master key) can make a token for any user. Keep it out of git and logs, use a different one per environment, and changing it signs everyone out of their access tokens.
 - **Stolen tokens:** the access token is short-lived and kept in memory; the refresh cookie cannot be read by scripts, rotates, and reuse ends that sign-in.
@@ -382,8 +381,7 @@ Order is the build order. Days are rough. Item numbers are kept when an item mov
 
 ## 12. Open questions
 
-- Should ADMINs be able to make a USER an ADMIN? (Now: only OWNERs change roles.)
-- Should an OWNER ever be removable by someone else? (Now: nobody can; only that OWNER can step down.)
+- Closed 2026-12-24: only an OWNER makes someone an ADMIN; an OWNER is removed only by a direct database change (Rishi, 2026-12-13).
 - Is there a logo?
 - Can partner NGOs share real dog photos with permission?
 - Are the launch content targets right?
@@ -406,14 +404,14 @@ Recorded 2026-12-13 on WolferHQ.
 | npm | 12.2.3 | |
 | Docker | 29.8.1 | |
 | PostgreSQL | 19.0 (Docker image `postgres:19`) | used by `integrationTest` and app checks; no local server installed |
-| Spring Boot | 4.2.0 | brings Spring Framework 7.1.0, Spring Security 7.2.0, Hibernate 7.4.15 |
+| Spring Boot | 4.2.1 (2026-12-24) | brings Spring Framework 7.1.0, Spring Security 7.2.0, Hibernate 7.4.15 |
 | Spring Modulith | 2.2.0 | |
-| Flyway (library and Gradle plugin) | 13.14.0 | |
+| Flyway (library and Gradle plugin) | 13.15.0 (2026-12-24) | |
 | PostgreSQL JDBC driver | 42.7.15 | |
 | Bouncy Castle (bcprov-jdk18on) | 1.87 | needed for Argon2id |
 | Testcontainers | 2.0.5 | `integrationTest` only |
 | Noto Sans (`@fontsource-variable/noto-sans`) | 5.3.1 | served from the jar |
-| Spring Boot mail starter | 4.2.0 | SMTP |
+| Spring Boot mail starter | 4.2.1 | SMTP |
 | Gradle versions plugin | 0.67.0 | new plugin id `io.github.ben-manes.versions` |
 | Gradle node plugin | 7.1.0 | |
 | React / React DOM | 19.3.1 | |

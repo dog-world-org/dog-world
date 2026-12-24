@@ -47,6 +47,13 @@ test('when the refresh is refused too, the user is signed out', async () => {
   expect(listener).toHaveBeenCalledWith('signedOut')
 })
 
+test('with no sign-in cookie the server answers 204 and nobody is signed in', async () => {
+  fakeServer({ 'POST /api/v1/auth/refresh': EMPTY })
+
+  await expect(refresh()).resolves.toBe('rejected')
+  await expect(authFetch('/api/v1/me')).rejects.toMatchObject({ status: 404 })
+})
+
 test('a sign out the server did not confirm is an error', async () => {
   fakeServer({ 'POST /api/v1/auth/signout': () => new Response(null, { status: 500 }) })
 

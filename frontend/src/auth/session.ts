@@ -87,6 +87,11 @@ export function refresh(): Promise<RefreshResult> {
 async function requestRefresh(): Promise<RefreshResult> {
   try {
     const response = await fetch('/api/v1/auth/refresh', { method: 'POST' })
+    // 204: this browser has no sign-in cookie.
+    if (response.status === 204) {
+      if (accessToken) ended()
+      return 'rejected'
+    }
     if (response.ok) {
       use(await response.json())
       return 'ok'

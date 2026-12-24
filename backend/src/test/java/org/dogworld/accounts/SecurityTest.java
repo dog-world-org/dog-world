@@ -436,6 +436,15 @@ class SecurityTest {
     }
 
     @Test
+    void refreshWithoutAnyCookieAnswers204SoASignedOutVisitSeesNoError() throws Exception {
+        MockHttpServletResponse reply = perform(MockMvcRequestBuilders.post("/api/v1/auth/refresh"));
+
+        assertThat(reply.getStatus()).isEqualTo(204);
+        assertThat(reply.getContentAsString()).isEmpty();
+        assertThat(reply.getCookie(AuthController.COOKIE)).isNull();
+    }
+
+    @Test
     void withRememberMeTheCookieIsKeptFor30Days() throws Exception {
         Cookie cookie = signIn(TestData.EMAIL, PASSWORD, true).getCookie(AuthController.COOKIE);
 

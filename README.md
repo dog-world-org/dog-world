@@ -75,6 +75,16 @@ java -Ddogworld.db.url=jdbc:postgresql://localhost:5433/dogworld -Ddogworld.db.u
 
 Open http://localhost:8080. The first start creates the tables, the settings and the token signing secret.
 
+### End-to-end and accessibility checks
+
+With the app running on port 8080, from `frontend/`:
+
+```bash
+E2E_EMAIL=<an account> E2E_PASSWORD=<its password> npm run e2e
+```
+
+They click through key flows (404 page, map pins, food checker, search, admin, Health Card) and run automatic WCAG 2.2 AA checks (axe) on the public pages in light and dark mode. Without `E2E_EMAIL` the signed-in tests are skipped. Set `PW_CHROMIUM` to use a Chromium that is already installed. They are not part of `gradle build`, because they need the app and its database.
+
 For development with instant reload, run these in two terminals and open http://localhost:5173:
 
 ```bash

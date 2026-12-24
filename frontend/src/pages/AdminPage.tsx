@@ -11,9 +11,11 @@ import {
   changeRole,
   changeSiteSetting,
   deleteUser,
+  changedFields,
   loadAdminPlaces,
   loadContent,
   loadDashboard,
+  loadRevisions,
   loadSiteSettings,
   loadSuggestions,
   loadTechnicalSettings,
@@ -212,6 +214,7 @@ function Places() {
                 {t('admin.markChecked')}
               </button>
             )}
+            <History kind="places" id={place.id} />
           </li>
         ))}
       </ul>
@@ -278,6 +281,7 @@ function Content() {
                   {row.vetReviewPending && (
                     <span className="ml-2 text-sm text-warn-ink">{t('review.vetPending')}</span>
                   )}
+                  <History kind={kind} id={row.id} />
                 </td>
                 <td className="px-4 py-2 text-muted">{row.kind}</td>
                 <td className="px-4 py-2">
@@ -501,5 +505,48 @@ function HomeNotice({ start }: { start: string }) {
         {save.isSuccess ? t('admin.saved') : t('admin.save')}
       </button>
     </form>
+  )
+}
+
+/** "History": who changed what and when, newest first. */
+function History({ kind, id }: { kind: string; id: number }) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const revisions = useQuery({
+    queryKey: ['admin', 'revisions', kind, id],
+    queryFn: () => loadRevisions(kind, id),
+    enabled: open,
+  })
+  if (!open)
+    return (
+      <button type="button" onClick={() => setOpen(true)} className={`${SMALL} text-primary`}>
+        {t('admin.history')}
+      </button>
+    )
+  return (
+    <div className="basis-full text-sm">
+      {revisions.isPending && <p role="status">{t('common.loading')}</p>}
+      {revisions.isError && <LoadFailed onRetry={() => revisions.refetch()} />}
+      {revisions.data?.length === 0 && <p className="text-muted">{t('admin.noHistory')}</p>}
+      <ol className="space-y-1">
+        {revisions.data?.map((revision, index, all) => {
+          const changed = changedFields(revision, all[index + 1])
+          return (
+            <li key={revision.version} className="text-muted">
+              {t('admin.revision', {
+                version: revision.version,
+                date: new Date(revision.savedAt).toLocaleString('en-IN', {
+                  timeZone: 'Asia/Kolkata',
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                }),
+                editor: revision.editorId ?? '–',
+              })}
+              {changed.length > 0 && `: ${changed.join(', ')}`}
+            </li>
+          )
+        })}
+      </ol>
+    </div>
   )
 }

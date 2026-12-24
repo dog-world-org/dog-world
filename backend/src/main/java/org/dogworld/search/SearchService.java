@@ -31,7 +31,10 @@ class SearchService {
                 from article, to_tsquery('english', :query) q
                where kind = 'FIRST_AID' and deleted_at is null and status in (:statuses) and search_vector @@ q
               union all
-              select kind, slug, title, left(body_md, 200), ts_rank(search_vector, q)
+              select kind, slug, title,
+                     coalesce(nullif(summary, ''),
+                              left(regexp_replace(body_md, '\\[([^]]*)\\]\\([^)]*\\)|[#*_>`]', '\\1', 'g'), 200)),
+                     ts_rank(search_vector, q)
                 from article, to_tsquery('english', :query) q
                where kind in ('LAW_GUIDE', 'FAQ', 'LEGAL_FAQ') and deleted_at is null and status = 'PUBLISHED'
                  and search_vector @@ q

@@ -1,9 +1,9 @@
 # Libraries without a version get it from the Spring Boot or Spring Modulith BOM.
 
 [versions]
-spring-boot = "4.2.0"
+spring-boot = "4.2.1"
 spring-modulith = "2.2.0"
-flyway = "13.14.0"
+flyway = "13.15.0"
 postgresql = "42.7.15"
 bouncycastle = "1.87"
 versions-plugin = "0.67.0"

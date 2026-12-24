@@ -182,6 +182,8 @@ Hard date: DPDP duties start **13 May 2027**. Accounts and stored personal data 
 | 2026-12-24 | A person can download all their data and delete their own account (DPDP). Deleting anonymises the account row and marks their dogs deleted; an OWNER cannot delete itself from the site. |
 | 2026-12-24 | Health Card records are one `dog` row per dog with the health record as JSON, not separate tables. |
 | 2026-12-24 | Every content change is kept as a revision (`content_revision`, one table for all kinds). |
+| 2026-12-24 | The current screens are the base for later work (Rishi approved); changes come as small fixes. Phone bottom bar stays Home, First aid, Find a vet, Health Card, More. |
+| 2026-12-24 | First aid guides stay hidden from visitors until a vet has reviewed them; visitors see "waiting for a vet" and a link to Emergency. |
 
 ## 6. Architecture
 

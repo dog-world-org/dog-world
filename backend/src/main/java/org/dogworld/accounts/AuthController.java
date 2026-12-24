@@ -118,7 +118,8 @@ class AuthController {
         requireSameOrigin(request);
         limiter.check(Limit.REFRESH_IP, request.getRemoteAddr());
         if (refreshToken == null) {
-            throw signInAgain();
+            // Nobody signed in on this browser: not an error, so a signed-out visit shows no 401.
+            return ResponseEntity.noContent().build();
         }
         return reply(authService.refresh(refreshToken, Device.of(request)).orElseThrow(AuthController::signInAgain));
     }

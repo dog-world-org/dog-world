@@ -71,6 +71,29 @@ export type TechnicalSetting = {
   description: string | null
 }
 
+export type Revision = {
+  version: number
+  editorId: number | null
+  savedAt: string
+  snapshot: Record<string, unknown>
+}
+
+/** Newest first. `kind` is places, articles, foods, breeds or shop-links. */
+export const loadRevisions = (kind: string, id: number) =>
+  authFetch<Revision[]>(`/api/v1/admin/${kind}/${id}/revisions`)
+
+/** The top-level fields (of the saved form) that differ from the version before. */
+export function changedFields(newer: Revision, older: Revision | undefined): string[] {
+  const form = (revision: Revision) =>
+    (revision.snapshot.form ?? revision.snapshot) as Record<string, unknown>
+  const now: Record<string, unknown> = { status: newer.snapshot.status, ...form(newer) }
+  if (!older) return []
+  const before: Record<string, unknown> = { status: older.snapshot.status, ...form(older) }
+  return Object.keys({ ...now, ...before }).filter(
+    (key) => JSON.stringify(now[key]) !== JSON.stringify(before[key]),
+  )
+}
+
 export type CheckMethod = 'PHONE' | 'VISIT' | 'EMAIL' | 'OFFICIAL_LIST' | 'WEBSITE'
 
 export const loadDashboard = () => authFetch<Dashboard>('/api/v1/admin/dashboard')

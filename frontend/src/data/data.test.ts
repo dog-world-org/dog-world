@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { allowedActions, type AdminUser } from './admin'
+import { allowedActions, changedFields, type AdminUser, type Revision } from './admin'
 import { filterBreeds } from './breeds'
 import { distanceKm, openNow } from './directory'
 import { age, dueSoon, type Dog } from './dogs'
@@ -216,5 +216,25 @@ describe('who may manage whom (the screen hides what the server refuses)', () =>
       remove: false,
       changeRole: false,
     })
+  })
+})
+
+describe('history of a listing', () => {
+  const revision = (version: number, status: string, form: Record<string, unknown>): Revision => ({
+    version,
+    editorId: 1,
+    savedAt: '2026-12-24T10:00:00Z',
+    snapshot: { id: 4, status, form },
+  })
+
+  test('names the fields that changed since the version before, status included', () => {
+    const older = revision(1, 'DRAFT', { name: 'Cessna', phones: ['1'], area: 'Domlur' })
+    const newer = revision(2, 'PUBLISHED', { name: 'Cessna', phones: ['1', '2'], area: 'Domlur' })
+
+    expect(changedFields(newer, older)).toEqual(['status', 'phones'])
+  })
+
+  test('the first version lists no changes', () => {
+    expect(changedFields(revision(1, 'DRAFT', { name: 'Cessna' }), undefined)).toEqual([])
   })
 })
