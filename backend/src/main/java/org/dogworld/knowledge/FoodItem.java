@@ -165,4 +165,11 @@ class FoodItem extends SoftDeletable {
         this.status = status;
         this.updatedBy = by;
     }
+
+    /** A vet's sign-off: their name (and registration number) and the day they reviewed it. */
+    void recordReview(Map<String, Object> reviewer, LocalDate on, long by) {
+        this.reviewer = Map.copyOf(reviewer);
+        this.reviewedAt = on;
+        this.updatedBy = by;
+    }
 }

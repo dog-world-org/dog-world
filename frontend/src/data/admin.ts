@@ -119,6 +119,11 @@ export const loadContent = (kind: ContentKind, words: string) =>
 export const changeContentStatus = (kind: ContentKind, id: number, status: ContentStatus) =>
   authFetch<unknown>(`/api/v1/admin/${kind}/${id}/status`, 'PUT', { status })
 
+/** A vet's sign-off, typed in by an admin after the vet has read the document. */
+export type VetReview = { name: string; registrationNo: string; reviewedAt: string }
+export const recordVetReview = (kind: ContentKind, id: number, review: VetReview) =>
+  authFetch<unknown>(`/api/v1/admin/${kind}/${id}/review`, 'PUT', review)
+
 export const loadSuggestions = () => authFetch<Page<Suggestion>>('/api/v1/admin/suggestions')
 export const reviewSuggestion = (id: number, status: 'ACCEPTED' | 'REJECTED') =>
   authFetch<unknown>(`/api/v1/admin/suggestions/${id}`, 'PUT', { status })

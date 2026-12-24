@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
 import { forget } from '../auth/session'
 import { CONTENT, dogReply } from '../test-data'
@@ -368,4 +368,47 @@ test('feeding spots say so when the official list is not entered yet', async () 
 
   expect(await screen.findByText(/No official feeding spots are listed yet/)).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Map' })).not.toBeInTheDocument()
+})
+
+test('an admin records a vet review from the document, and the guide is no longer waiting', async () => {
+  let reviewed = false
+  const row = () => ({
+    id: 7,
+    kind: 'FIRST_AID',
+    slug: 'poisoning',
+    title: 'Poisoning',
+    status: 'IN_REVIEW',
+    vetReviewPending: !reviewed,
+    updatedAt: '2026-12-24T10:00:00Z',
+  })
+  const server = fakeServer({
+    ...SIGNED_IN,
+    'GET /api/v1/me': () => Response.json({ ...USER, role: 'ADMIN' }),
+    'GET /api/v1/admin/dashboard': () =>
+      Response.json({ uncheckedPlaces: 0, openSuggestions: 0, firstAidWaitingForVet: 1, users: 1 }),
+    'GET /api/v1/admin/articles?size=100&q=': () =>
+      Response.json({ items: [row()], page: 0, size: 100, total: 1 }),
+    'PUT /api/v1/admin/articles/7/review': () => {
+      reviewed = true
+      return Response.json({ id: 7, status: 'IN_REVIEW', form: {} })
+    },
+  })
+  renderApp('/admin')
+  fireEvent.click(await screen.findByRole('button', { name: 'Content' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Record vet review' }))
+  fireEvent.change(screen.getByLabelText('Vet’s name'), { target: { value: 'Dr A. Rao' } })
+  fireEvent.change(screen.getByLabelText('Registration number (optional)'), {
+    target: { value: 'KVC-1234' },
+  })
+  fireEvent.change(screen.getByLabelText('Reviewed on'), { target: { value: '2026-12-20' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save review' }))
+
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: 'Record vet review' })).not.toBeInTheDocument(),
+  )
+  expect(sentBody(server, 'PUT', '/api/v1/admin/articles/7/review')).toEqual({
+    name: 'Dr A. Rao',
+    registrationNo: 'KVC-1234',
+    reviewedAt: '2026-12-20',
+  })
 })

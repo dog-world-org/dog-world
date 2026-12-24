@@ -22,6 +22,7 @@ import {
   loadUsers,
   markChecked,
   markUnchecked,
+  recordVetReview,
   reviewSuggestion,
   setEnabled,
   type CheckMethod,
@@ -228,6 +229,7 @@ function Content() {
   const { t } = useTranslation()
   const [kind, setKind] = useState<ContentKind>('articles')
   const [words, setWords] = useState('')
+  const [waitingOnly, setWaitingOnly] = useState(false)
   const rows = useQuery({
     queryKey: ['admin', 'content', kind, words],
     queryFn: () => loadContent(kind, words),
@@ -258,6 +260,14 @@ function Content() {
           aria-label={t('admin.searchContent')}
           className="min-h-10 flex-1 rounded-xl border border-line bg-surface px-3"
         />
+        <label className="inline-flex min-h-10 items-center gap-2">
+          <input
+            type="checkbox"
+            checked={waitingOnly}
+            onChange={(event) => setWaitingOnly(event.target.checked)}
+          />
+          {t('admin.waitingForVet')}
+        </label>
       </div>
       <ErrorMessage error={change.error} />
       {rows.isError && <LoadFailed onRetry={() => rows.refetch()} />}
@@ -274,42 +284,47 @@ function Content() {
             </tr>
           </thead>
           <tbody className="divide-y divide-hairline">
-            {rows.data?.items.map((row) => (
-              <tr key={row.id}>
-                <td className="px-4 py-2 font-medium">
-                  {row.title}
-                  {row.vetReviewPending && (
-                    <span className="ml-2 text-sm text-warn-ink">{t('review.vetPending')}</span>
-                  )}
-                  <History kind={kind} id={row.id} />
-                </td>
-                <td className="px-4 py-2 text-muted">{row.kind}</td>
-                <td className="px-4 py-2">
-                  <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-sm text-primary-ink">
-                    {t(`admin.states.${row.status}`)}
-                  </span>
-                </td>
-                <td className="px-4 py-2 text-right">
-                  {row.status === 'PUBLISHED' ? (
-                    <button
-                      type="button"
-                      onClick={() => change.mutate({ id: row.id, status: 'IN_REVIEW' })}
-                      className={`${SMALL} ring-1 ring-line`}
-                    >
-                      {t('admin.unpublish')}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => change.mutate({ id: row.id, status: 'PUBLISHED' })}
-                      className={`${SMALL} bg-primary text-on-primary`}
-                    >
-                      {t('admin.publish')}
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
+            {rows.data?.items
+              .filter((row) => !waitingOnly || row.vetReviewPending)
+              .map((row) => (
+                <tr key={row.id}>
+                  <td className="px-4 py-2 font-medium">
+                    {row.title}
+                    {row.vetReviewPending && (
+                      <span className="ml-2 text-sm text-warn-ink">{t('review.vetPending')}</span>
+                    )}
+                    <div className="flex flex-wrap gap-1">
+                      <History kind={kind} id={row.id} />
+                      {row.vetReviewPending && <VetReviewForm kind={kind} id={row.id} />}
+                    </div>
+                  </td>
+                  <td className="px-4 py-2 text-muted">{row.kind}</td>
+                  <td className="px-4 py-2">
+                    <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-sm text-primary-ink">
+                      {t(`admin.states.${row.status}`)}
+                    </span>
+                  </td>
+                  <td className="px-4 py-2 text-right">
+                    {row.status === 'PUBLISHED' ? (
+                      <button
+                        type="button"
+                        onClick={() => change.mutate({ id: row.id, status: 'IN_REVIEW' })}
+                        className={`${SMALL} ring-1 ring-line`}
+                      >
+                        {t('admin.unpublish')}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => change.mutate({ id: row.id, status: 'PUBLISHED' })}
+                        className={`${SMALL} bg-primary text-on-primary`}
+                      >
+                        {t('admin.publish')}
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
           </tbody>
         </table>
       </div>
@@ -548,5 +563,72 @@ function History({ kind, id }: { kind: string; id: number }) {
         })}
       </ol>
     </div>
+  )
+}
+
+/** Today in India, as yyyy-mm-dd, for a date box. */
+const todayInIndia = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+
+/** After a vet has read the document: their name, registration number and the day they reviewed it. */
+function VetReviewForm({ kind, id }: { kind: ContentKind; id: number }) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const [name, setName] = useState('')
+  const [registrationNo, setRegistrationNo] = useState('')
+  const [reviewedAt, setReviewedAt] = useState(todayInIndia)
+  const save = useAdminAction(() => recordVetReview(kind, id, { name, registrationNo, reviewedAt }))
+  if (!open)
+    return (
+      <button type="button" onClick={() => setOpen(true)} className={`${SMALL} text-primary`}>
+        {t('admin.recordReview')}
+      </button>
+    )
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        save.mutate(undefined)
+      }}
+      className="mt-2 space-y-2 text-left"
+    >
+      <label className="block text-sm font-semibold">
+        {t('admin.vetName')}
+        <input
+          value={name}
+          required
+          maxLength={120}
+          onChange={(event) => setName(event.target.value)}
+          className="mt-1 block min-h-10 w-full rounded-lg border border-line bg-surface px-2 font-normal"
+        />
+      </label>
+      <label className="block text-sm font-semibold">
+        {t('admin.vetNumber')}
+        <input
+          value={registrationNo}
+          maxLength={40}
+          onChange={(event) => setRegistrationNo(event.target.value)}
+          className="mt-1 block min-h-10 w-full rounded-lg border border-line bg-surface px-2 font-normal"
+        />
+      </label>
+      <label className="block text-sm font-semibold">
+        {t('admin.reviewedOn')}
+        <input
+          type="date"
+          value={reviewedAt}
+          max={todayInIndia()}
+          required
+          onChange={(event) => setReviewedAt(event.target.value)}
+          className="mt-1 block min-h-10 w-full rounded-lg border border-line bg-surface px-2 font-normal"
+        />
+      </label>
+      <ErrorMessage error={save.error} />
+      <button
+        type="submit"
+        disabled={save.isPending}
+        className={`${SMALL} bg-primary text-on-primary`}
+      >
+        {t('admin.saveReview')}
+      </button>
+    </form>
   )
 }

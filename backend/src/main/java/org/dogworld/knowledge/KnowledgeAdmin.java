@@ -101,6 +101,11 @@ public class KnowledgeAdmin {
     public record Saved<F>(long id, String status, F form) {
     }
 
+    /** What an admin types in after a vet has read a guide, food or breed (Plan.md, 2026-12-24). */
+    public record VetReview(@NotBlank @Size(max = 120) String name, @Size(max = 40) String registrationNo,
+            @NotNull LocalDate reviewedAt) {
+    }
+
     private final ArticleRepository articles;
     private final FoodItemRepository foods;
     private final BreedRepository breeds;
@@ -161,6 +166,12 @@ public class KnowledgeAdmin {
         return savedArticle(article, by);
     }
 
+    public Saved<ArticleForm> articleReview(long id, VetReview review, long by) {
+        Article article = findArticle(id);
+        article.recordReview(reviewer(review), review.reviewedAt(), by);
+        return savedArticle(article, by);
+    }
+
     public void deleteArticle(long id, long by) {
         findArticle(id).markDeleted(by, clock.instant());
         cache.clear();
@@ -209,6 +220,12 @@ public class KnowledgeAdmin {
     public Saved<FoodForm> foodStatus(long id, Article.Status status, long by) {
         FoodItem food = findFood(id);
         food.changeStatus(status, by);
+        return savedFood(food, by);
+    }
+
+    public Saved<FoodForm> foodReview(long id, VetReview review, long by) {
+        FoodItem food = findFood(id);
+        food.recordReview(reviewer(review), review.reviewedAt(), by);
         return savedFood(food, by);
     }
 
@@ -266,6 +283,12 @@ public class KnowledgeAdmin {
         return savedBreed(breed, by);
     }
 
+    public Saved<BreedForm> breedReview(long id, VetReview review, long by) {
+        Breed breed = findBreed(id);
+        breed.recordReview(reviewer(review), review.reviewedAt(), by);
+        return savedBreed(breed, by);
+    }
+
     public void deleteBreed(long id, long by) {
         findBreed(id).markDeleted(by, clock.instant());
         cache.clear();
@@ -298,6 +321,19 @@ public class KnowledgeAdmin {
     }
 
     // Shared ----------------------------------------------------------------------------------------------
+
+    /** Checks the date against today in India, and stores the name in the shape the public pages read. */
+    private Map<String, Object> reviewer(VetReview review) {
+        if (review.reviewedAt().isAfter(LocalDate.now(clock.withZone(java.time.ZoneId.of("Asia/Kolkata"))))) {
+            throw ApiProblem.badRequest("review.future", "The review date cannot be in the future.");
+        }
+        Map<String, Object> reviewer = new java.util.LinkedHashMap<>();
+        reviewer.put("name", review.name().strip());
+        if (review.registrationNo() != null && !review.registrationNo().isBlank()) {
+            reviewer.put("registration_no", review.registrationNo().strip());
+        }
+        return reviewer;
+    }
 
     /** A second row with the same short name breaks a unique index: tell the editor plainly. */
     private static <T> T save(java.util.function.Supplier<T> saving) {

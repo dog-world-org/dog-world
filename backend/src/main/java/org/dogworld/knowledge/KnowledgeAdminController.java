@@ -69,6 +69,12 @@ class KnowledgeAdminController {
         return admin.articleStatus(id, body.status(), CurrentUser.id(jwt));
     }
 
+    @PutMapping("/articles/{id}/review")
+    KnowledgeAdmin.Saved<KnowledgeAdmin.ArticleForm> articleReview(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
+            @Valid @RequestBody KnowledgeAdmin.VetReview body) {
+        return admin.articleReview(id, body, CurrentUser.id(jwt));
+    }
+
     @DeleteMapping("/articles/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void deleteArticle(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
@@ -110,6 +116,12 @@ class KnowledgeAdminController {
         return admin.foodStatus(id, body.status(), CurrentUser.id(jwt));
     }
 
+    @PutMapping("/foods/{id}/review")
+    KnowledgeAdmin.Saved<KnowledgeAdmin.FoodForm> foodReview(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
+            @Valid @RequestBody KnowledgeAdmin.VetReview body) {
+        return admin.foodReview(id, body, CurrentUser.id(jwt));
+    }
+
     @DeleteMapping("/foods/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void deleteFood(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
@@ -149,6 +161,12 @@ class KnowledgeAdminController {
     KnowledgeAdmin.Saved<KnowledgeAdmin.BreedForm> breedStatus(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
             @Valid @RequestBody StatusChange body) {
         return admin.breedStatus(id, body.status(), CurrentUser.id(jwt));
+    }
+
+    @PutMapping("/breeds/{id}/review")
+    KnowledgeAdmin.Saved<KnowledgeAdmin.BreedForm> breedReview(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
+            @Valid @RequestBody KnowledgeAdmin.VetReview body) {
+        return admin.breedReview(id, body, CurrentUser.id(jwt));
     }
 
     @DeleteMapping("/breeds/{id}")

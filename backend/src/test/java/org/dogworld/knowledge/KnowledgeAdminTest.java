@@ -118,4 +118,58 @@ class KnowledgeAdminTest {
         verify(cache).clear();
     }
 
+
+    @Test
+    void recordingAVetReviewNamesTheVetAndThenTheGuideCanBePublished() {
+        Article guide = new Article(Article.Kind.FIRST_AID, "poisoning", "Poisoning", "", DAY.minusDays(30));
+        ReflectionTestUtils.setField(guide, "id", 7L);
+        when(articles.findById(7L)).thenReturn(Optional.of(guide));
+        when(articles.saveAndFlush(guide)).thenReturn(guide);
+
+        var saved = admin.articleReview(7L, new KnowledgeAdmin.VetReview("Dr A. Rao", "KVC-1234", DAY), 2L);
+
+        assertThat(saved.form().reviewer()).containsEntry("name", "Dr A. Rao")
+                .containsEntry("registration_no", "KVC-1234");
+        assertThat(saved.form().reviewedAt()).isEqualTo(DAY);
+        assertThat(guide.getLastReviewed()).isEqualTo(DAY);
+        assertThat(guide.getStatus()).isEqualTo(Article.Status.DRAFT);
+        verify(revisions).record(eq(Revisions.Target.ARTICLE), eq(7L), any(), eq(2L));
+        assertThat(admin.articleStatus(7L, Article.Status.PUBLISHED, 2L).status()).isEqualTo("PUBLISHED");
+    }
+
+    @Test
+    void aReviewDatedInTheFutureIsRefusedAndNothingIsSaved() {
+        Article guide = new Article(Article.Kind.FIRST_AID, "poisoning", "Poisoning", "", DAY);
+        ReflectionTestUtils.setField(guide, "id", 7L);
+        when(articles.findById(7L)).thenReturn(Optional.of(guide));
+
+        assertThatThrownBy(() -> admin.articleReview(7L,
+                new KnowledgeAdmin.VetReview("Dr A. Rao", null, DAY.plusDays(1)), 2L))
+                .isInstanceOfSatisfying(ApiProblem.class, e -> assertThat(e.code()).isEqualTo("review.future"));
+        assertThat(guide.getReviewer()).isEmpty();
+        verify(articles, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void aFoodAndABreedTakeAVetReviewToo() {
+        FoodItem food = new FoodItem("grapes", "Grapes", FoodItem.Verdict.TOXIC, "Kidney failure.");
+        ReflectionTestUtils.setField(food, "id", 3L);
+        when(foods.findById(3L)).thenReturn(Optional.of(food));
+        when(foods.saveAndFlush(food)).thenReturn(food);
+        Breed breed = new Breed("indie", "Indie", Breed.Size.MEDIUM, Breed.Level.MEDIUM, Breed.Coat.SHORT,
+                Breed.Level.HIGH);
+        ReflectionTestUtils.setField(breed, "id", 4L);
+        when(breeds.findById(4L)).thenReturn(Optional.of(breed));
+        when(breeds.saveAndFlush(breed)).thenReturn(breed);
+
+        var review = new KnowledgeAdmin.VetReview("Dr B. Shah", " ", DAY);
+        var savedFood = admin.foodReview(3L, review, 2L);
+        var savedBreed = admin.breedReview(4L, review, 2L);
+
+        assertThat(savedFood.form().reviewer()).isEqualTo(Map.of("name", "Dr B. Shah"));
+        assertThat(savedFood.form().reviewedAt()).isEqualTo(DAY);
+        assertThat(savedBreed.form().reviewer()).isEqualTo(Map.of("name", "Dr B. Shah"));
+        verify(revisions).record(eq(Revisions.Target.FOOD), eq(3L), any(), eq(2L));
+        verify(revisions).record(eq(Revisions.Target.BREED), eq(4L), any(), eq(2L));
+    }
 }

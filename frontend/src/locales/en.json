@@ -235,7 +235,13 @@
     },
     "history": "History",
     "noHistory": "No changes saved yet.",
-    "revision": "Version {{version}}, {{date}}, by user {{editor}}"
+    "revision": "Version {{version}}, {{date}}, by user {{editor}}",
+    "waitingForVet": "Only waiting for a vet",
+    "recordReview": "Record vet review",
+    "vetName": "Vet’s name",
+    "vetNumber": "Registration number (optional)",
+    "reviewedOn": "Reviewed on",
+    "saveReview": "Save review"
   },
   "errors": {
     "unknown": "Something went wrong. Please try again.",
@@ -271,6 +277,9 @@
     },
     "owner": {
       "cannot_delete": "An OWNER account cannot be deleted from the site."
+    },
+    "review": {
+      "future": "The review date cannot be in the future."
     }
   },
   "listing": {
