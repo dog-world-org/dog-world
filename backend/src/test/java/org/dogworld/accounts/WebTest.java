@@ -23,7 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 /** Ping, page forwarding, headers and what anonymous callers may reach. Needs no database. */
 // The directory and knowledge modules have their own tests.
 @WebMvcTest(excludeFilters = @ComponentScan.Filter(type = FilterType.REGEX,
-        pattern = "org\\.dogworld\\.(directory|knowledge)\\..*"))
+        pattern = "org\\.dogworld\\.(directory|knowledge|healthcard|shop|search|admin)\\..*|org\\.dogworld\\.shared\\.PublicSettingsController"))
 @Import({SignInThrottle.class, AccessPolicy.class, SecurityConfig.class, JwtConfig.class, ActiveSessionValidator.class, RateLimiter.class})
 @TestSettings
 class WebTest {
@@ -32,6 +32,10 @@ class WebTest {
     MockMvc mvc;
 
     // Only here so the controllers can be created. Nothing in this class tests them.
+    // Saved items, suggestions and "my data" have their own tests.
+    @MockitoBean
+    MyDataService myData;
+
     @MockitoBean
     AuthService authService;
 
@@ -56,6 +60,30 @@ class WebTest {
     void legalHelpAndProviderListsNeedNoSignIn(String address) throws Exception {
         // Their controllers live in other modules, so "not found" here means security let the call through.
         mvc.perform(get(address)).andExpect(status().isNotFound());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/v1/settings/public", "/api/v1/first-aid", "/api/v1/first-aid/poisoning",
+            "/api/v1/foods", "/api/v1/breeds", "/api/v1/breeds/indie", "/api/v1/street-dogs/guide",
+            "/api/v1/directory", "/api/v1/directory/cessna", "/api/v1/feeding-spots", "/api/v1/ngos",
+            "/api/v1/shop-links", "/api/v1/search"})
+    void publicContentNeedsNoSignIn(String address) throws Exception {
+        // Their controllers live in other modules, so "not found" here means security let the call through.
+        mvc.perform(get(address)).andExpect(status().isNotFound());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/v1/me/dogs", "/api/v1/me/dogs/due-soon", "/api/v1/me/saved", "/api/v1/me/export",
+            "/api/v1/admin/places", "/api/v1/admin/articles", "/api/v1/admin/dashboard", "/api/v1/admin/settings",
+            "/api/v1/admin/suggestions", "/api/v1/first-aid/poisoning/extra"})
+    void privateAndAdminAddressesGet401WhenNotSignedIn(String address) throws Exception {
+        mvc.perform(get(address)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void writingToPublicContentNeedsASignIn() throws Exception {
+        mvc.perform(post("/api/v1/foods")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/directory")).andExpect(status().isUnauthorized());
     }
 
     @Test

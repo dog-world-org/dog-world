@@ -28,9 +28,10 @@ class StartupIntegrationTest extends RealDatabase {
     void startingOnAnEmptyDatabaseCreatesTheTablesAndReportsHealthy() throws Exception {
         assertThat(db.sql("select tablename from pg_tables where schemaname = 'public'").query(String.class).list())
                 .containsExactlyInAnyOrder("app_user", "user_token", "dog_world_properties", "place",
-                        "article", "flyway_schema_history");
+                        "article", "food_item", "breed", "dog", "shop_link", "suggestion", "content_revision",
+                        "media_file", "site_setting", "flyway_schema_history");
         assertThat(db.sql("select version from flyway_schema_history where success order by installed_rank")
-                .query(String.class).list()).containsExactly("1");
+                .query(String.class).list()).containsExactly("1", "2", "3");
         mvc.perform(get("/actuator/health"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"));
@@ -79,7 +80,7 @@ class StartupIntegrationTest extends RealDatabase {
         // Every table has the soft delete columns.
         assertThat(db.sql("select count(distinct table_name) from information_schema.columns where table_schema = 'public' "
                 + "and column_name in ('deleted_at', 'deleted_by') and table_name <> 'flyway_schema_history'")
-                .query(Long.class).single()).isEqualTo(5);
+                .query(Long.class).single()).isEqualTo(13);
     }
 
     @Test

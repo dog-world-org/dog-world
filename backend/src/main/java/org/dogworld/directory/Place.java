@@ -90,6 +90,10 @@ class Place extends SoftDeletable {
 
     private String verifyMethod;
 
+    private Long createdBy;
+
+    private Long updatedBy;
+
     @CreationTimestamp
     @Column(updatable = false)
     private Instant createdAt;
@@ -164,5 +168,92 @@ class Place extends SoftDeletable {
 
     Instant getVerifiedAt() {
         return verifiedAt;
+    }
+
+    Long getId() {
+        return id;
+    }
+
+    Status getStatus() {
+        return status;
+    }
+
+    String getCity() {
+        return city;
+    }
+
+    String getWard() {
+        return ward;
+    }
+
+    String getVerifiedBy() {
+        return verifiedBy;
+    }
+
+    String getVerifyMethod() {
+        return verifyMethod;
+    }
+
+    Instant getUpdatedAt() {
+        return updatedAt;
+    }
+
+    /** A details value as text, or null when it is missing or blank. */
+    String detail(String key) {
+        Object value = details.get(key);
+        return value == null || value.toString().isBlank() ? null : value.toString();
+    }
+
+    /** A details value that is a list, as text items. */
+    List<String> detailList(String key) {
+        return details.get(key) instanceof List<?> items ? items.stream().map(Object::toString).toList() : List.of();
+    }
+
+    void apply(PlaceAdmin.PlaceForm form, long by) {
+        if (id == null) {
+            createdBy = by;
+        }
+        type = form.type();
+        slug = form.slug();
+        name = form.name();
+        city = blankToNull(form.city());
+        area = blankToNull(form.area());
+        ward = blankToNull(form.ward());
+        address = blankToNull(form.address());
+        latitude = form.latitude();
+        longitude = form.longitude();
+        phones = form.phones().stream().map(String::strip).filter(p -> !p.isEmpty()).toArray(String[]::new);
+        whatsapp = blankToNull(form.whatsapp());
+        website = blankToNull(form.website());
+        hours = form.hours() == null ? Map.of() : Map.copyOf(form.hours());
+        is24x7 = form.is24x7();
+        details = form.details() == null ? Map.of() : Map.copyOf(form.details());
+        updatedBy = by;
+    }
+
+    void changeStatus(Status status, long by) {
+        this.status = status;
+        this.updatedBy = by;
+    }
+
+    /** Someone phoned or visited and confirmed the details. */
+    void markChecked(String byName, String method, Instant at, long by) {
+        verified = true;
+        verifiedAt = at;
+        verifiedBy = byName;
+        verifyMethod = method;
+        updatedBy = by;
+    }
+
+    void markUnchecked(long by) {
+        verified = false;
+        verifiedAt = null;
+        verifiedBy = null;
+        verifyMethod = null;
+        updatedBy = by;
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.strip();
     }
 }

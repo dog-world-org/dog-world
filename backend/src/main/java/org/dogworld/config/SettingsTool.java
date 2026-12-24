@@ -1,6 +1,8 @@
 package org.dogworld.config;
 
 import java.io.BufferedReader;
+import java.util.Arrays;
+import java.util.regex.Pattern;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintStream;
@@ -23,6 +25,9 @@ public final class SettingsTool {
 
     static final String USAGE = "Use: settings list  |  settings set NAME [--encrypt]";
 
+    /** Setting names are lower case words joined by dots and dashes, like dogworld.email.enabled. */
+    private static final Pattern NAME = Pattern.compile("[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)*");
+
     private SettingsTool() {
     }
 
@@ -38,7 +43,9 @@ public final class SettingsTool {
 
     static void run(String[] args, SettingsTable table, BufferedReader input, PrintStream out)
             throws IOException, SQLException {
-        if (args.length == 2 && args[1].equals("list")) {
+        if (asksForHelp(args)) {
+            out.println(USAGE);
+        } else if (args.length == 2 && args[1].equals("list")) {
             for (var setting : table.all()) {
                 // A secret is never shown.
                 String shown = setting.encrypted() && !setting.value().isEmpty() ? "(encrypted)" : setting.value();
@@ -49,6 +56,13 @@ public final class SettingsTool {
             if (args.length == 4 && !encrypt) {
                 throw new IllegalArgumentException(USAGE);
             }
+            String name = args[2];
+            // A new setting needs a migration that adds its row, so only existing names can be changed.
+            // This also stops a mistyped option such as --help from being saved as a setting.
+            if (!NAME.matcher(name).matches() || table.all().stream().noneMatch(s -> s.name().equals(name))) {
+                throw new IllegalArgumentException("There is no setting called " + name
+                        + ". Use 'settings list' to see them; a new one needs a migration that adds its row.");
+            }
             // Read, not passed as an argument, so that it does not end up in the shell history.
             out.println("Value for " + args[2] + ":");
             String value = input.readLine();
@@ -57,5 +71,9 @@ public final class SettingsTool {
         } else {
             throw new IllegalArgumentException(USAGE);
         }
+    }
+
+    private static boolean asksForHelp(String[] args) {
+        return Arrays.stream(args).anyMatch(arg -> arg.equals("--help") || arg.equals("-h") || arg.equals("help"));
     }
 }

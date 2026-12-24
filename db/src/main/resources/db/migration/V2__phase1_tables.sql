@@ -14,6 +14,7 @@
 --   5. Shop: shop_link
 --   6. People's input and admin: suggestion, content_revision, media_file, site_setting
 --   7. Settings rows
+--   8. Rough locations for the V1 listings
 
 -- 1. Search helper ------------------------------------------------------------------------------------------
 
@@ -284,7 +285,46 @@ INSERT INTO dog_world_properties (prop_key, prop_value, encrypted, description) 
     ('dogworld.health-card.max-dogs', '20', false, 'Most dogs on one account'),
     ('dogworld.media.max-bytes', '5242880', false, 'Largest picture upload, in bytes'),
     ('dogworld.rate-limit.suggestion-user', '10/1h', false, 'Suggestions sent by one user'),
-    ('dogworld.rate-limit.search-ip', '60/1m', false, 'Searches from one address');
+    ('dogworld.rate-limit.search-ip', '60/1m', false, 'Searches from one address'),
+    ('dogworld.map.tile-url', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', false,
+     'Map pictures. OpenStreetMap''s own server is for light use only: pick a provider before launch. The site''s security policy allows this host'),
+    ('dogworld.map.attribution', '© OpenStreetMap contributors', false, 'Credit shown on the map, as the tile provider asks');
 
 UPDATE dog_world_properties SET description = 'Folder for uploaded pictures (absolute path in production, e.g. /var/lib/dogworld/media)'
  WHERE prop_key = 'dogworld.media-dir';
+
+-- 8. Rough locations for the V1 listings --------------------------------------------------------------------
+
+-- The centre of each place's area, read off a map on 2026-12-15, so "nearest first" and the map work before
+-- anyone has checked exact addresses. details.location_approx tells the page to say "approximate location" and
+-- to give directions by name and address instead of by these points.
+UPDATE place p SET latitude = v.lat, longitude = v.lng,
+       details = p.details || '{"location_approx": "true"}'
+  FROM (VALUES
+    ('govt-vet-queens-road', 12.9846, 77.5983),
+    ('vet-college-hebbal', 13.0336, 77.5867),
+    ('cupa-rt-nagar', 13.0207, 77.5946),
+    ('cupa-rescue-hebbal', 13.0352, 77.5883),
+    ('charlies-care', 13.1235, 77.6337),
+    ('vosd', 12.9605, 77.6467),
+    ('praana', 12.9667, 77.716),
+    ('pfa-kengeri', 12.9123, 77.4875),
+    ('karuna', 13.034, 77.59),
+    ('cartman', 12.9338, 77.6213),
+    ('alai', 13.0283, 77.6403),
+    ('lets-live-together', 13.0618, 77.586),
+    ('mylos-rescue', 12.88, 77.628),
+    ('krupa', 12.914, 77.492),
+    ('cessna-domlur', 12.9611, 77.6388),
+    ('renee-jp-nagar', 12.879, 77.577),
+    ('jeeva-jp-nagar', 12.9077, 77.587),
+    ('sanchu-koramangala', 12.9333, 77.628),
+    ('papas-lifeline', 12.9195, 77.5937),
+    ('lucky-paws', 12.846, 77.663),
+    ('advitha', 12.852, 77.665),
+    ('sudheeksha', 13.1007, 77.5963),
+    ('rmv-clinic', 13.033, 77.568),
+    ('bangalore-pet-hospital', 12.953, 77.752),
+    ('dr-santa', 12.99, 77.733)
+  ) AS v (slug, lat, lng)
+ WHERE p.slug = v.slug AND p.deleted_at IS NULL;

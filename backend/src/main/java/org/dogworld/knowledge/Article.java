@@ -22,7 +22,7 @@ import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.type.SqlTypes;
 
-/** A row of the article table: for now the legal FAQ, later first aid and law guides. */
+/** A row of the article table: first aid guides, street dog law guide sections, the FAQs and plain pages. */
 @Entity
 @Table(name = "article")
 @SQLRestriction("deleted_at is null")
@@ -30,7 +30,7 @@ import org.hibernate.type.SqlTypes;
 class Article extends SoftDeletable {
 
     enum Kind {
-        FIRST_AID, LAW_GUIDE, GENERAL, LEGAL_FAQ, FAQ
+        FIRST_AID, LAW_GUIDE, GENERAL, LEGAL_FAQ, FAQ, PAGE
     }
 
     enum Status {
@@ -66,6 +66,28 @@ class Article extends SoftDeletable {
     private int position;
 
     private String locale = "en";
+
+    /** Words a worried person might type ("vomiting", "zeher"); a PostgreSQL text[]. */
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    private String[] signs = {};
+
+    /** Go to a vet now: listed first, and on the Emergency page. */
+    private boolean urgent;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    private List<String> redFlags = List.of();
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    private List<String> steps = List.of();
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    private List<String> donts = List.of();
+
+    private String canWait = "";
+
+    private Long createdBy;
+
+    private Long updatedBy;
 
     /** jsonb: "name" and "registration_no" of whoever signed it off. Empty until then. */
     @JdbcTypeCode(SqlTypes.JSON)
@@ -131,5 +153,84 @@ class Article extends SoftDeletable {
 
     List<Map<String, String>> getSources() {
         return sources;
+    }
+
+    Long getId() {
+        return id;
+    }
+
+    Kind getKind() {
+        return kind;
+    }
+
+    Status getStatus() {
+        return status;
+    }
+
+    String getSummary() {
+        return summary;
+    }
+
+    int getPosition() {
+        return position;
+    }
+
+    List<String> getSigns() {
+        return List.of(signs);
+    }
+
+    boolean isUrgent() {
+        return urgent;
+    }
+
+    List<String> getRedFlags() {
+        return redFlags;
+    }
+
+    List<String> getSteps() {
+        return steps;
+    }
+
+    List<String> getDonts() {
+        return donts;
+    }
+
+    String getCanWait() {
+        return canWait;
+    }
+
+    Instant getUpdatedAt() {
+        return updatedAt;
+    }
+
+    /** Copies an admin's edit onto the row. The status changes only through {@link #changeStatus}. */
+    void apply(KnowledgeAdmin.ArticleForm form, long by) {
+        if (id == null) {
+            createdBy = by;
+        }
+        kind = form.kind();
+        slug = form.slug();
+        title = form.title();
+        topic = form.topic();
+        needsVet = form.needsVet();
+        summary = form.summary() == null ? "" : form.summary();
+        body = form.body() == null ? "" : form.body();
+        position = form.position();
+        signs = form.signs().toArray(String[]::new);
+        urgent = form.urgent();
+        redFlags = List.copyOf(form.redFlags());
+        steps = List.copyOf(form.steps());
+        donts = List.copyOf(form.donts());
+        canWait = form.canWait() == null ? "" : form.canWait();
+        reviewer = form.reviewer() == null ? Map.of() : Map.copyOf(form.reviewer());
+        reviewedAt = form.reviewedAt();
+        lastReviewed = form.lastReviewed();
+        sources = Sources.clean(form.sources());
+        updatedBy = by;
+    }
+
+    void changeStatus(Status status, long by) {
+        this.status = status;
+        this.updatedBy = by;
     }
 }

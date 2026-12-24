@@ -14,6 +14,9 @@ import java.util.List;
 
 import org.dogworld.config.SettingsTable.Setting;
 import org.junit.jupiter.api.Test;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
 
 class SettingsToolTest {
 
@@ -34,6 +37,7 @@ class SettingsToolTest {
 
     @Test
     void theValueIsReadFromInputAndNotPrintedBack() throws Exception {
+        when(table.all()).thenReturn(List.of(new Setting("spring.mail.password", "", true)));
         when(table.save("spring.mail.password", "token-123", true)).thenReturn(true);
 
         run("token-123\n", "settings", "set", "spring.mail.password", "--encrypt");
@@ -48,6 +52,33 @@ class SettingsToolTest {
                 .hasMessage(SettingsTool.USAGE);
 
         org.mockito.Mockito.verifyNoInteractions(table);
+    }
+
+    @Test
+    void helpPrintsTheUsageAndSavesNothing() throws Exception {
+        run("value\n", "settings", "set", "--help");
+
+        assertThat(output.toString()).contains(SettingsTool.USAGE);
+        verify(table, never()).save(anyString(), anyString(), anyBoolean());
+    }
+
+    @Test
+    void anUnknownSettingNameIsRefusedAndNothingIsSaved() throws Exception {
+        when(table.all()).thenReturn(List.of(new Setting("server.port", "8080", false)));
+
+        assertThatThrownBy(() -> run("9090\n", "settings", "set", "server.prot"))
+                .hasMessageContaining("no setting called server.prot");
+
+        verify(table, never()).save(anyString(), anyString(), anyBoolean());
+    }
+
+    @Test
+    void aNameThatIsNotASettingNameIsRefusedEvenIfTheTableHadIt() throws Exception {
+        when(table.all()).thenReturn(List.of(new Setting("--verbose", "x", false)));
+
+        assertThatThrownBy(() -> run("1\n", "settings", "set", "--verbose"))
+                .hasMessageContaining("no setting called --verbose");
+        verify(table, never()).save(anyString(), anyString(), anyBoolean());
     }
 
     private void run(String typed, String... args) throws Exception {

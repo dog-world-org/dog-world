@@ -29,7 +29,9 @@ class RateLimiter {
         RESET_REQUEST_EMAIL("reset-request-email", "3/15m"),
         RESET_IP("reset-ip", "10/1m"),
         PASSWORD_USER("password-user", "5/15m"),
-        RESEND_USER("resend-user", "3/15m");
+        RESEND_USER("resend-user", "3/15m"),
+        SUGGESTION_USER("suggestion-user", "10/1h"),
+        DELETE_ACCOUNT_USER("password-user", "5/15m");
 
         private final String setting;
         private final String standard;
